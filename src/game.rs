@@ -1653,7 +1653,8 @@ fn camera_input(
     // Touch: one finger drags the view, two fingers pinch to zoom, a short tap assigns a skill.
     let active: Vec<Vec2> = touches.iter().map(|t| t.position()).collect();
     for t in touches.iter_just_pressed() {
-        if active.len() == 1 {
+        // None are left when a quick tap began and ended within one slow frame.
+        if active.len() <= 1 {
             touch.start = t.position();
             touch.last = t.position();
             touch.start_time = now;
