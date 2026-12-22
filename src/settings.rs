@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use chrono::Datelike;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use zemmings_core::{CLASSIC, PER_WORLD};
 
 pub const RESOLUTIONS: [(&str, u32); 5] = [
     ("Native (window size)", 0),
@@ -134,8 +135,8 @@ impl Progress {
         p.best.resize(3, vec![]);
         p.done.resize(3, vec![]);
         for w in 0..3 {
-            p.best[w].resize(10, None);
-            p.done[w].resize(10, false);
+            p.best[w].resize(PER_WORLD, None);
+            p.done[w].resize(PER_WORLD, false);
         }
         p
     }
@@ -154,8 +155,9 @@ impl Progress {
         if s.unlock_all {
             return true;
         }
-        if i == 0 {
-            return w == 0 || self.done[w - 1][9];
+        // A world opens after the one before it, and its landmark levels open with it.
+        if i == 0 || i >= CLASSIC {
+            return w == 0 || self.done[w - 1][CLASSIC - 1] || self.done[w - 1][CLASSIC..].iter().all(|d| *d);
         }
         self.done[w][i - 1]
     }
@@ -169,18 +171,18 @@ fn dir() -> PathBuf {
     base.join("zemmings")
 }
 
-fn path(name: &str) -> PathBuf {
+pub(crate) fn path(name: &str) -> PathBuf {
     dir().join(name)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_json<T: for<'a> Deserialize<'a>>(p: &PathBuf) -> Option<T> {
+pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &PathBuf) -> Option<T> {
     let text = std::fs::read_to_string(p).ok()?;
     serde_json::from_str(&text).ok()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn write_json<T: Serialize>(p: &PathBuf, v: &T) {
+pub(crate) fn write_json<T: Serialize>(p: &PathBuf, v: &T) {
     let _ = std::fs::create_dir_all(dir());
     if let Ok(text) = serde_json::to_string_pretty(v) {
         let _ = std::fs::write(p, text);
@@ -202,13 +204,13 @@ fn key(p: &PathBuf) -> String {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_json<T: for<'a> Deserialize<'a>>(p: &PathBuf) -> Option<T> {
+pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &PathBuf) -> Option<T> {
     let text = storage()?.get_item(&key(p)).ok()??;
     serde_json::from_str(&text).ok()
 }
 
 #[cfg(target_arch = "wasm32")]
-fn write_json<T: Serialize>(p: &PathBuf, v: &T) {
+pub(crate) fn write_json<T: Serialize>(p: &PathBuf, v: &T) {
     if let (Some(st), Ok(text)) = (storage(), serde_json::to_string(v)) {
         let _ = st.set_item(&key(p), &text);
     }

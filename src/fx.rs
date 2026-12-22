@@ -63,6 +63,10 @@ pub enum Fx {
     Splat(Vec3),
     Home(Vec3),
     Drop(Vec3),
+    /// Water meets lava.
+    Steam(Vec3),
+    /// Something huge comes down.
+    Quake(Vec3),
 }
 
 #[derive(Clone, Copy)]
@@ -511,6 +515,23 @@ pub fn run_fx(
                     ps.add(Puff { pos: p + Vec3::Y * r.r(0.2, 1.6), vel: Vec3::new(a.cos() * o, r.r(0.6, 3.4), a.sin() * o * 0.6 + 0.6), life: r.r(0.7, 1.8), size: (r.r(0.05, 0.12), 0.0), from: v4(c, 1.0), to: v4(c * 0.3, 0.0), light: 1.0, tile: Tile::Glow, drag: 1.6, gravity: 0.6, ..default() });
                 }
                 ps.add(Puff { pos: p + Vec3::Y, life: 0.5, size: (0.8, 3.4), from: Vec4::new(3.0, 2.2, 1.1, 0.5), to: Vec4::new(1.0, 0.6, 0.2, 0.0), light: 1.0, tile: Tile::Glow, ..default() });
+            }
+            Fx::Steam(p) => {
+                sfx.write(PlayAt(Sfx::Sizzle, p, 0.7));
+                for _ in 0..cnt(14.0) {
+                    let c = Vec3::splat(r.r(0.75, 0.95));
+                    ps.add(Puff { pos: p + Vec3::new(r.r(-0.5, 0.5), 0.4, r.r(0.0, 0.8)), vel: Vec3::new(r.r(-0.6, 0.6), r.r(1.0, 3.2), 0.2), life: r.r(0.8, 2.0), size: (0.25, 1.6), from: v4(c, 0.5), to: v4(c, 0.0), spin: r.r(-1.0, 1.0), drag: 1.4, gravity: -0.6, ..default() });
+                }
+            }
+            Fx::Quake(p) => {
+                sfx.write(PlayAt(Sfx::Boom, p, 0.8));
+                rig.shake(0.55);
+                for _ in 0..cnt(12.0) {
+                    let v = Vec3::new(r.r(-3.0, 3.0), r.r(2.0, 6.0), r.r(0.0, 2.5));
+                    let s = r.r(0.08, 0.2);
+                    let from = p + Vec3::new(r.r(-3.0, 0.5), 0.3, 0.5);
+                    throw(&mut commands, &mut r, from, v, s, false);
+                }
             }
             Fx::Drop(p) => {
                 sfx.write(PlayAt(Sfx::Spawn, p, 0.6));

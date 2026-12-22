@@ -122,6 +122,8 @@ pub struct Ground {
     cut: Vec<f32>,
     cut_goal: Vec<f32>,
     steel: Vec<bool>,
+    /// Loose snow, drawn white all through.
+    snow: Vec<bool>,
     orig: Vec<bool>,
     /// Depth of the hanging rock under each column.
     roots: Vec<f32>,
@@ -149,6 +151,11 @@ pub fn noise(p: Vec3) -> f32 {
     l(a, b, f.z) * 2.0 - 1.0
 }
 
+/// Cells that are drawn as part of the ground.
+fn packed(c: Cell) -> bool {
+    matches!(c, Cell::Earth | Cell::Steel | Cell::Snow | Cell::Crust)
+}
+
 impl Ground {
     pub fn new(sim: &Sim) -> Ground {
         let n = (sim.w * sim.h) as usize;
@@ -164,10 +171,11 @@ impl Ground {
         Ground {
             w: sim.w,
             h: sim.h,
-            fill: (0..n).map(|i| matches!(at(i), Cell::Earth | Cell::Steel) as u8 as f32).collect(),
+            fill: (0..n).map(|i| packed(at(i)) as u8 as f32).collect(),
             goal: vec![(0.0, 0.0); n],
             cut: vec![0.0; n],
             cut_goal: vec![0.0; n],
+            snow: (0..n).map(|i| at(i) == Cell::Snow).collect(),
             steel: (0..n).map(|i| at(i) == Cell::Steel).collect(),
             orig: (0..n).map(|i| matches!(at(i), Cell::Earth | Cell::Steel)).collect(),
             roots,
@@ -183,10 +191,25 @@ impl Ground {
         self.idx(x, y).is_some_and(|i| self.orig[i])
     }
 
+    /// Whether a change at this cell shows in the ground.
+    pub fn concerns(&self, sim: &Sim, x: i32, y: i32) -> bool {
+        self.idx(x, y).is_some_and(|i| self.orig[i] || self.fill[i] > 0.0 || packed(sim.get(x, y)))
+    }
+
     /// The simulation removed or restored a cell: let it crumble over `secs`.
     pub fn change(&mut self, sim: &Sim, x: i32, y: i32, secs: f32) {
         let Some(i) = self.idx(x, y) else { return };
-        let solid = matches!(sim.get(x, y), Cell::Earth | Cell::Steel);
+        let solid = packed(sim.get(x, y));
+        if solid {
+            self.snow[i] = sim.get(x, y) == Cell::Snow;
+            if let Some(j) = self.idx(x, y + 1) {
+                if self.cut_goal[j] > 0.0 {
+                    self.cut_goal[j] = 0.0;
+                    self.goal[j].1 = 1.0 / secs.max(0.01);
+                    self.moving.push((x, y + 1));
+                }
+            }
+        }
         self.goal[i] = (solid as u8 as f32, 1.0 / secs.max(0.01));
         self.moving.push((x, y));
         if !solid && self.orig[i] {
@@ -437,6 +460,13 @@ impl Ground {
         while depth < 9 && self.was_ground(cx, cy + 1 + depth) {
             depth += 1;
         }
+        let white = [(0.0, -0.3), (0.0, 0.2), (0.4, 0.0), (-0.4, 0.0)]
+            .iter()
+            .any(|(dx, dy)| self.idx((p.x + dx).floor() as i32, (p.y + dy).floor() as i32).is_some_and(|i| self.snow[i] && self.fill[i] > 0.05));
+        if k == Rock::Earth && white {
+            let c = 1.25 * ao.max(0.55);
+            return buf.vert(p, n, [c, c, c * 1.04, 1.0], 1.0);
+        }
         let depth = if p.y < 0.0 { 9.0 - p.y * 0.2 } else { depth as f32 };
         let broad = noise(Vec3::new(p.x * 0.22, p.y * 0.5, 4.0)) * 0.14;
         let mut c = tint.lerp(deep, (depth / 8.0 + broad).clamp(0.0, 1.0)) * (1.0 + broad);
@@ -446,9 +476,9 @@ impl Ground {
 }
 
 /// Pools and the falls that spill from them over the front edge.
-pub fn liquid_mesh(sim: &Sim) -> Mesh {
+pub fn liquid_mesh(sim: &Sim, kind: Cell) -> Mesh {
     let mut b = MeshBuf::default();
-    let haz = |x: i32, y: i32| x >= 0 && x < sim.w && y >= 0 && sim.get(x, y) == Cell::Hazard;
+    let haz = |x: i32, y: i32| x >= 0 && x < sim.w && y >= 0 && sim.get(x, y) == kind;
     let c = [1.0; 4];
     let z1 = HALF + 0.10;
     for x in 0..sim.w {
@@ -477,7 +507,8 @@ pub fn liquid_mesh(sim: &Sim) -> Mesh {
                 ];
                 b.idx.extend([a[2], a[3], a[1], a[2], a[1], a[0], a[4], a[5], a[3], a[4], a[3], a[2]]);
             }
-            let bottom = if haz(x, y - 1) { y as f32 } else { -12.0 };
+            // Pools spill off the edge of the world; running water ends where it lands.
+            let bottom = if haz(x, y - 1) || kind == Cell::Flood { y as f32 } else { -12.0 };
             let top = if open { top - 0.22 } else { top };
             b.quad(
                 [Vec3::new(l, bottom, z1), Vec3::new(r, bottom, z1), Vec3::new(r, top, z1), Vec3::new(l, top, z1)],

@@ -2,16 +2,18 @@
 //! Coordinates: x grows to the right, y grows upwards, cell (0,0) is bottom-left.
 
 use crate::levels::Level;
+use crate::works::{Gizmo, Stroke};
+use std::sync::Arc;
 
 pub const TPS: f32 = 20.0;
 pub const MAX_SAFE_FALL: i32 = 6;
 pub const BUILD_STEPS: u32 = 6;
 pub const BURST_TICKS: u32 = 60;
 
-const WALK: u32 = 8;
-const FALL: u32 = 3;
-const GLIDE: u32 = 7;
-const CLIMB: u32 = 10;
+pub(crate) const WALK: u32 = 8;
+pub(crate) const FALL: u32 = 3;
+pub(crate) const GLIDE: u32 = 7;
+pub(crate) const CLIMB: u32 = 10;
 const STAIRS: u32 = 12;
 const BRIDGE: u32 = 10;
 const TUNNEL: u32 = 12;
@@ -27,14 +29,26 @@ pub enum Cell {
     Steel,
     Brick,
     Hazard,
+    /// A stroke of the player's pen.
+    Ink,
+    /// A drawn rope: walkers climb it, or slide down it.
+    Rope,
+    /// Loose snow. Falls and slides as soon as nothing holds it.
+    Snow,
+    /// Running water. Deadly, but it cools lava to rock and washes ink away.
+    Flood,
+    /// Lava that water turned to rock.
+    Crust,
+    /// Part of a landmark's machinery (see `works`).
+    Machine,
 }
 
 impl Cell {
     pub fn solid(self) -> bool {
-        matches!(self, Cell::Earth | Cell::Steel | Cell::Brick)
+        !matches!(self, Cell::Air | Cell::Hazard | Cell::Rope | Cell::Flood)
     }
     pub fn diggable(self) -> bool {
-        matches!(self, Cell::Earth | Cell::Brick)
+        matches!(self, Cell::Earth | Cell::Brick | Cell::Ink | Cell::Snow)
     }
 }
 
@@ -100,6 +114,7 @@ pub enum State {
     Bridge,
     Tunnel,
     Drill,
+    Rope,
     Exiting,
     Saved,
     Dead,
@@ -129,6 +144,8 @@ pub struct Walker {
     pub burst: Option<u32>,
     pub count: u32,
     pub dug: bool,
+    /// Standing still on a landmark that is carrying it.
+    pub riding: bool,
     pub death: Option<Death>,
     pub age: u32,
 }
@@ -163,11 +180,23 @@ pub enum Event {
         skill: Skill,
     },
     Landed(u32),
+    /// A stroke was drawn; its place in `Sim::strokes`.
+    Drawn(usize),
+    /// A landmark was tapped.
+    Tapped(usize),
+    /// A landmark came to rest at a stop.
+    Arrived(usize),
+    /// Something heavy crushed this cell.
+    Smashed(i32, i32),
+    /// A column hit the ground, from its foot to its far end.
+    Toppled(i32, i32, i32),
+    /// Lava met water here.
+    Quenched(i32, i32),
 }
 
 #[derive(Clone)]
 pub struct Sim {
-    pub level: Level,
+    pub level: Arc<Level>,
     pub w: i32,
     pub h: i32,
     pub grid: Vec<Cell>,
@@ -178,7 +207,11 @@ pub struct Sim {
     pub saved: u32,
     pub dead: u32,
     pub rate: u32,
-    spawn_timer: u32,
+    pub(crate) spawn_timer: u32,
+    /// Cells the player can still draw.
+    pub ink: u32,
+    pub strokes: Vec<Stroke>,
+    pub gizmos: Vec<Gizmo>,
     pub nuking: bool,
     pub events: Vec<Event>,
     pub finished: bool,
@@ -187,7 +220,7 @@ pub struct Sim {
 
 impl Sim {
     pub fn new(level: &Level) -> Sim {
-        Sim {
+        let mut sim = Sim {
             w: level.w,
             h: level.h,
             grid: level.grid.clone(),
@@ -203,8 +236,13 @@ impl Sim {
             events: Vec::new(),
             finished: false,
             time_up: false,
-            level: level.clone(),
-        }
+            ink: level.ink,
+            strokes: Vec::new(),
+            gizmos: level.gizmos.clone(),
+            level: Arc::new(level.clone()),
+        };
+        sim.place_gizmos();
+        sim
     }
 
     pub fn get(&self, x: i32, y: i32) -> Cell {
@@ -221,7 +259,7 @@ impl Sim {
         self.get(x, y).solid()
     }
 
-    fn set(&mut self, x: i32, y: i32, c: Cell) {
+    pub(crate) fn set(&mut self, x: i32, y: i32, c: Cell) {
         if x < 0 || x >= self.w || y < 0 || y >= self.h {
             return;
         }
@@ -287,6 +325,7 @@ impl Sim {
                     burst: None,
                     count: 0,
                     dug: false,
+                    riding: false,
                     death: None,
                     age: 0,
                 });
@@ -297,6 +336,7 @@ impl Sim {
                 self.spawn_timer -= 1;
             }
         }
+        self.run_works();
         for i in 0..self.walkers.len() {
             self.update_walker(i);
         }
@@ -340,15 +380,28 @@ impl Sim {
             }
             w.burst = Some(t - 1);
         }
+        if self.get(w.x, w.y) == Cell::Flood {
+            self.die(&mut w, Death::Hazard);
+            self.walkers[i] = w;
+            return;
+        }
         if w.wait > 0 {
             w.wait -= 1;
             self.walkers[i] = w;
             return;
         }
         w.from = (w.x, w.y);
+        w.riding = false;
         // Pushed out if a block was built where it stands.
         if self.solid(w.x, w.y) && !self.solid(w.x, w.y + 1) {
             w.y += 1;
+        } else if self.get(w.x, w.y) == Cell::Snow && self.get(w.x, w.y + 1) == Cell::Snow {
+            // Buried: digs its way up.
+            w.y += 1;
+            w.state = State::Walking;
+            wait(&mut w, WALK);
+            self.walkers[i] = w;
+            return;
         }
         match w.state {
             State::Falling => self.act_fall(&mut w),
@@ -365,6 +418,7 @@ impl Sim {
             State::Bridge => self.act_bridge(&mut w),
             State::Tunnel => self.act_tunnel(&mut w),
             State::Drill => self.act_drill(&mut w),
+            State::Rope => self.act_rope(&mut w),
             _ => {}
         }
         self.walkers[i] = w;
@@ -376,7 +430,7 @@ impl Sim {
             .any(|o| o.id != me && o.state == State::Blocking && o.x == x && o.y == y)
     }
 
-    fn die(&mut self, w: &mut Walker, kind: Death) {
+    pub(crate) fn die(&mut self, w: &mut Walker, kind: Death) {
         w.state = State::Dead;
         w.death = Some(kind);
         self.dead += 1;
@@ -388,9 +442,12 @@ impl Sim {
         });
     }
 
-    fn check_cell(&mut self, w: &mut Walker) {
-        if self.get(w.x, w.y) == Cell::Hazard {
+    pub(crate) fn check_cell(&mut self, w: &mut Walker) {
+        let c = self.get(w.x, w.y);
+        if matches!(c, Cell::Hazard | Cell::Flood) {
             self.die(w, Death::Hazard);
+        } else if c == Cell::Rope && matches!(w.state, State::Walking | State::Falling) {
+            self.grab_rope(w);
         } else if (w.x, w.y) == self.level.exit {
             w.state = State::Exiting;
             wait(w, EXIT);
@@ -417,6 +474,9 @@ impl Sim {
             }
             return;
         }
+        if w.glider && self.blown(w) {
+            return self.check_cell(w);
+        }
         w.y -= 1;
         w.fall += 1;
         if w.y < 0 {
@@ -432,8 +492,12 @@ impl Sim {
         if !self.solid(w.x, w.y - 1) {
             return self.start_fall(w);
         }
+        if self.must_wait(w) {
+            wait(w, 4);
+            return;
+        }
         let nx = w.x + w.dir;
-        if self.anchor_at(nx, w.y, w.id) {
+        if self.anchor_at(nx, w.y, w.id) || self.no_entry(w) {
             w.dir = -w.dir;
             wait(w, WALK);
             return;
@@ -569,6 +633,7 @@ impl Sim {
             }
         }
         self.events.push(Event::Exploded(cx, cy));
+        self.shake_columns(cx, cy);
         self.die(w, Death::Burst);
     }
 
@@ -638,7 +703,7 @@ impl Sim {
     }
 }
 
-fn wait(w: &mut Walker, p: u32) {
+pub(crate) fn wait(w: &mut Walker, p: u32) {
     w.period = p;
     w.wait = p - 1;
 }
