@@ -237,7 +237,7 @@ fn draw_works(
             Transform::from_xyz(0.0, s.drop as f32, 0.0),
             NoFrustumCulling,
         ));
-        if !game.news.iter().any(|e| *e == Event::Drawn(i)) && sim.tick > s.tick + 2 {
+        if !game.news.contains(&Event::Drawn(i)) && sim.tick > s.tick + 2 {
             continue;
         }
         let mid = s.cells[s.cells.len() / 2];

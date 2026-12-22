@@ -39,7 +39,7 @@
     const Patched = function (...a) { const c = new Base(...a); contexts.push(c); return c; };
     Patched.prototype = Base.prototype;
     window.AudioContext = window.webkitAudioContext = Patched;
-    const resume = () => contexts.forEach(c => c.state !== 'running' && c.resume());
+    const resume = () => contexts.forEach(c => { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); });
     ['pointerdown', 'touchend', 'keydown'].forEach(e => document.addEventListener(e, resume, { capture: true }));
   })();
 </script>
@@ -62,7 +62,9 @@
         out.enqueue(chunk);
       },
     });
-    const body = new Response(res.body.pipeThrough(count), { headers: { 'Content-Type': 'application/wasm' } });
+    // Without a stream to count, take the whole file at once.
+    const bytes = res.body ? res.body.pipeThrough(count) : await res.arrayBuffer();
+    const body = new Response(bytes, { headers: { 'Content-Type': 'application/wasm' } });
     try {
       await init({ module_or_path: body });
     } catch (e) {

@@ -276,7 +276,7 @@ fn change_city(
     }
 }
 
-#[allow(clippy::type_complexity)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn mix(
     mut commands: Commands,
     mut sounds: ResMut<Sounds>,

@@ -907,7 +907,7 @@ fn load_level(
     // A player's pick beats a demo reload sent in the same frame.
     let mut req: Option<LoadLevel> = None;
     for e in ev.read() {
-        if req.map_or(true, |r| r.demo || !e.demo) {
+        if req.is_none_or(|r| r.demo || !e.demo) {
             req = Some(*e);
         }
     }
@@ -917,6 +917,9 @@ fn load_level(
     }
     game.decor_dirty = false;
     if let Some(r) = req {
+        if r.world >= game.levels.len() || r.index >= game.levels[r.world].len() {
+            return;
+        }
         game.world = r.world;
         game.index = r.index;
         game.demo = r.demo;
@@ -1492,6 +1495,7 @@ fn cell_center(x: i32, y: i32) -> Vec3 {
 }
 
 /// Rope, planks and props that move on their own.
+#[allow(clippy::type_complexity)]
 fn animate_props(
     time: Res<Time>,
     mut spin: Query<(&Spin, &mut Transform), Without<Bob>>,
@@ -1541,6 +1545,9 @@ fn camera_input(
     if !in_play {
         motion.clear();
         wheel.clear();
+        // A finger still down when play resumes neither drags nor taps until it is lifted.
+        touch.pinch = None;
+        touch.on_ui = true;
         if game.demo {
             // Follow the crowd in the attract demo.
             let alive: Vec<f32> = game
@@ -1600,7 +1607,8 @@ fn camera_input(
     }
     if active.len() == 1 {
         let p = active[0];
-        let delta = p - touch.last;
+        // The first frame after a pinch starts from the finger that stayed, so the view holds still.
+        let delta = if touch.pinch.take().is_some() { Vec2::ZERO } else { p - touch.last };
         touch.last = p;
         if p.distance(touch.start) > 14.0 {
             touch.moved = true;
@@ -1609,7 +1617,6 @@ fn camera_input(
             d.x -= delta.x * rig.dist * 0.0016;
             d.y += delta.y * rig.dist * 0.0016;
         }
-        touch.pinch = None;
     } else if active.len() == 2 {
         let span = active[0].distance(active[1]).max(1.0);
         if let Some(prev) = touch.pinch {
@@ -1992,10 +1999,11 @@ fn update_render_size(
     mut images: ResMut<Assets<Image>>,
 ) {
     let Ok(window) = windows.single() else { return };
-    let (pw, ph) = (
-        window.physical_width().max(1),
-        window.physical_height().max(1),
-    );
+    let (pw, ph) = (window.physical_width(), window.physical_height());
+    // A minimized window has no size: keep the picture as it was.
+    if pw == 0 || ph == 0 {
+        return;
+    }
     let aspect = pw as f32 / ph as f32;
     let target_h = crate::settings::RESOLUTIONS[settings.resolution.min(4)].1;
     let size = if target_h == 0 {
@@ -2003,8 +2011,10 @@ fn update_render_size(
     } else {
         UVec2::new((target_h as f32 * aspect).round() as u32, target_h)
     };
-    let size = (size.as_vec2() * smooth.scale).as_uvec2();
-    let size = size.clamp(UVec2::splat(64), UVec2::splat(8192));
+    let size = size.as_vec2() * smooth.scale;
+    // Graphics cards limit how large a picture can be; shrink both sides alike to keep its shape.
+    let limit = if cfg!(target_arch = "wasm32") { 4096.0 } else { 8192.0 };
+    let size = (size * (limit / size.max_element()).min(1.0)).as_uvec2().max(UVec2::splat(64));
     if size != view.size {
         view.size = size;
         if let Some(img) = images.get_mut(&view.image) {

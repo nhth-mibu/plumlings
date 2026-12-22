@@ -125,6 +125,9 @@ fn autoplay(mut game: ResMut<Game>, mut settings: ResMut<crate::settings::Settin
     let (Ok(w), Ok(i)) = (w.parse::<usize>(), i.parse::<usize>()) else {
         return;
     };
+    if w == 0 || i == 0 || w > game.levels.len() || i > game.levels[w - 1].len() {
+        return;
+    }
     if let Some(on) = std::env::var("ZEMMINGS_CHRISTMAS").ok().and_then(|v| v.parse::<u8>().ok()) {
         settings.christmas = on == 1;
     }
@@ -172,6 +175,7 @@ fn take_shots(
 }
 
 /// Leaves the 3D view out unless a screenshot is close.
+#[allow(clippy::too_many_arguments)]
 fn skip_drawing(shots: Res<Shots>, time: Res<Time>, mut commands: Commands, mut smooth: ResMut<Smooth>, mut clock: ResMut<TimeUpdateStrategy>, cam: Query<Entity, With<MainCam>>, mut left: Local<u32>, mut frame: Local<u32>, mut step: Local<Duration>) {
     let t = time.elapsed_secs();
     if step.is_zero() {
