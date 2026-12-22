@@ -110,11 +110,11 @@ pub fn highlights(run: &Run, level: &Level, most: usize) -> Option<Vec<Shot>> {
     let homes = || all.iter().enumerate().filter(|(_, m)| m.beat == Beat::Home);
     let lost = || all.iter().enumerate().filter(|(_, m)| matches!(m.beat, Beat::Lost(_)));
     let last = if play.sim.success() {
-        homes().nth(level.need.max(1) as usize - 1).or(homes().last())
+        homes().nth(level.need.max(1) as usize - 1).or(homes().next_back())
     } else {
-        lost().last().or(homes().last())
+        lost().next_back().or(homes().next_back())
     };
-    let last = last.or(all.iter().enumerate().last()).map(|(i, _)| i);
+    let last = last.or(all.iter().enumerate().next_back()).map(|(i, _)| i);
     let Some(last) = last else { return Some(Vec::new()) };
     let mut picked = vec![last];
 

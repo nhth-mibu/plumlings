@@ -149,12 +149,15 @@ fn open(
     reel.start(&mut commands, frame(w));
 }
 
+/// What flies about and belongs to one moment only.
+type Loose = Or<(With<Debris>, With<Flash>, With<Bubble>)>;
+
 /// Clears the stage for another moment of the level.
 #[derive(bevy::ecs::system::SystemParam)]
 struct Stagehand<'w, 's> {
     vis: ResMut<'w, VisMap>,
     doomed: Query<'w, 's, Entity, With<Doomed>>,
-    flying: Query<'w, 's, Entity, Or<(With<Debris>, With<Flash>, With<Bubble>)>>,
+    flying: Query<'w, 's, Entity, Loose>,
     particles: ResMut<'w, Particles>,
 }
 
