@@ -1033,7 +1033,7 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
 
 // ---------- per-frame HUD ----------
 
-#[allow(clippy::type_complexity)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn update_hud(
     game: Res<Game>,
     pen: Res<crate::pen::Pen>,
@@ -1329,13 +1329,14 @@ fn button_actions(
             }
             Action::RestartApp => {
                 settings.save();
-                if let Ok(exe) = std::env::current_exe() {
-                    if std::process::Command::new(exe).spawn().is_ok() {
-                        exit.write(AppExit::Success);
-                    } else {
-                        ui.notice =
-                            "Could not restart automatically. Please reopen the game.".into();
-                    }
+                let ok = std::env::current_exe()
+                    .ok()
+                    .and_then(|exe| std::process::Command::new(exe).spawn().ok())
+                    .is_some();
+                if ok {
+                    exit.write(AppExit::Success);
+                } else {
+                    ui.notice = "Could not restart automatically. Please reopen the game.".into();
                 }
             }
         }
@@ -1378,7 +1379,11 @@ fn change_setting(s: &mut Settings, key: Key, d: i32) {
             custom(s)
         }
         Key::Msaa => {
-            s.msaa = cycle(s.msaa, 3, d);
+            if WEB {
+                s.msaa = if s.msaa == 0 { 2 } else { 0 };
+            } else {
+                s.msaa = cycle(s.msaa, 3, d);
+            }
             custom(s)
         }
         Key::Detail => {

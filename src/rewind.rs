@@ -59,7 +59,7 @@ fn record(mut tape: ResMut<Tape>, game: Res<Game>) {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn wind_back(
     mut commands: Commands,
     mut tape: ResMut<Tape>,

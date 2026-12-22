@@ -386,7 +386,7 @@ impl Sim {
             }
             self.gizmos[i] = g;
         }
-        if self.tick % 2 == 0 {
+        if self.tick.is_multiple_of(2) {
             self.run_snow();
             self.run_water();
         }
@@ -621,7 +621,7 @@ impl Sim {
         for y in 0..self.h {
             for i in 0..self.w {
                 // Alternate sweeps, so heaps come out even.
-                let x = if self.tick % 4 == 0 { i } else { self.w - 1 - i };
+                let x = if self.tick.is_multiple_of(4) { i } else { self.w - 1 - i };
                 if self.get(x, y) != Cell::Snow {
                     continue;
                 }
@@ -665,7 +665,7 @@ impl Sim {
                         None => {
                             // Puddles dry up; a full pool stays.
                             let open = |s: &Sim, d: i32| !s.solid(x + d, y) && s.get(x + d, y) != Cell::Flood;
-                            if self.tick % 40 == 0 && self.get(x, y + 1) != Cell::Flood && (open(self, 1) || open(self, -1)) {
+                            if self.tick.is_multiple_of(40) && self.get(x, y + 1) != Cell::Flood && (open(self, 1) || open(self, -1)) {
                                 self.set(x, y, Cell::Air);
                             }
                             continue;

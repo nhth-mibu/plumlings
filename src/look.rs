@@ -66,13 +66,21 @@ pub struct Detail {
     pub library: Handle<Image>,
 }
 
-#[derive(bevy::render::render_resource::ShaderType, Clone, Debug)]
-pub struct DetailParams {
-    pub layers: Vec4,
-    pub surf: Vec4,
-    pub glow: Vec4,
-    /// Brightness where shade begins, 1 for ground.
-    pub ink: Vec4,
+pub use params::DetailParams;
+
+// ShaderType writes helper functions that nothing calls; the allow has to sit around them.
+#[allow(dead_code)]
+mod params {
+    use bevy::prelude::Vec4;
+
+    #[derive(bevy::render::render_resource::ShaderType, Clone, Debug)]
+    pub struct DetailParams {
+        pub layers: Vec4,
+        pub surf: Vec4,
+        pub glow: Vec4,
+        /// Brightness where shade begins, 1 for ground.
+        pub ink: Vec4,
+    }
 }
 
 impl MaterialExtension for Detail {
