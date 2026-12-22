@@ -343,6 +343,38 @@ mod tests {
         }
     }
 
+    /// Aboard a ride and in the queue for it everybody has a place of their own, and they step
+    /// off one after another.
+    #[test]
+    fn nobody_melts_together_on_rides() {
+        let mut rides = 0;
+        for lv in all_levels().iter().flatten().filter(|lv| lv.gizmos.iter().any(|g| matches!(g.kind, crate::works::Kind::Ride { .. }))) {
+            rides += 1;
+            let mut sim = Sim::new(lv);
+            let mut player = SolutionPlayer::new(lv);
+            let mut left = 0;
+            while !sim.finished {
+                player.update(&mut sim);
+                sim.step();
+                let mut places = std::collections::HashSet::new();
+                for w in sim.walkers.iter().filter(|w| w.lined && w.state == State::Walking) {
+                    assert!(places.insert((w.x, w.y, w.dir, w.side)), "{}: two in one place at {},{}", lv.name, w.x, w.y);
+                }
+                let off = |w: &&crate::sim::Walker| {
+                    let began = w.active() && !w.riding && w.from != (w.x, w.y) && w.wait + 1 == w.period;
+                    began && sim.gizmos.iter().any(|g| g.aboard(w.from.0, w.from.1) && !g.aboard(w.x, w.y))
+                };
+                let n = sim.walkers.iter().filter(off).count();
+                assert!(n <= 1 && (n == 0 || left == 0 || sim.tick - left >= 8), "{}: a crowd leaves at once", lv.name);
+                if n == 1 {
+                    left = sim.tick;
+                }
+            }
+            assert!(left > 0, "{}: nobody rode", lv.name);
+        }
+        assert!(rides >= 4);
+    }
+
     /// "Burst all" with only blockers left: the level goes on until their fuses have burned down.
     #[test]
     fn level_waits_for_the_last_fuse() {
