@@ -25,7 +25,7 @@ const ANKLE: f32 = 0.0367;
 const UPPER: f32 = 0.070;
 const FORE: f32 = 0.074;
 /// Childlike: the head is a little larger than it was sculpted.
-const HEAD: f32 = 1.13;
+static HEADS: std::sync::LazyLock<f32> = std::sync::LazyLock::new(|| std::env::var("HEAD").ok().and_then(|v| v.parse().ok()).unwrap_or(1.45));
 const SHOULDER: Vec3 = Vec3::new(0.079, 0.166, -0.002);
 
 #[derive(Component)]
@@ -192,7 +192,7 @@ pub enum Slot {
     Gasp,
 }
 const SLOTS: [&str; 17] = [
-    "top", "sleeve", "cuff", "fore", "pelvis", "skirt", "thigh", "shin", "boot", "head", "hair", "hat", "face", "brows", "lids", "sad", "gasp",
+    "top", "sleeve", "cuff", "fore", "pelvis", "skirt", "thigh", "shin", "boot", "head", "hair", "hat", "face", "brows", "eyes", "sad", "gasp",
 ];
 
 /// One costume: which mesh of cast.glb goes into each slot.
@@ -340,7 +340,7 @@ pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
                     hidden,
                 ));
                 let neck = Vec3::new(0.0, 0.205, -0.004);
-                b.spawn((Part(Head), Transform::from_translation(neck).with_scale(Vec3::splat(HEAD)), Visibility::default())).with_children(|n| {
+                b.spawn((Part(Head), Transform::from_translation(neck).with_scale(Vec3::splat(*HEADS)), Visibility::default())).with_children(|n| {
                     let o = Transform::from_translation(-neck);
                     n.spawn((own(Slot::Head, Kit::HEAD, &kit.skin), o));
                 if let Some(s) = extra(Slot::Face) {
@@ -351,13 +351,8 @@ pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
                 }
                     let faces = [(Slot::Brows, Kit::BROWS), (Slot::Sad, Kit::SAD), (Slot::Gasp, Kit::GASP)].map(|(s, i)| own(s, i, &kit.jersey).0 .0);
                     n.spawn((Mesh3d(faces[0].clone()), MeshMaterial3d(kit.jersey.clone()), Face(faces), o, NotShadowCaster));
-                    n.spawn((m(Kit::EYES), MeshMaterial3d(kit.eyes.clone()), o, NotShadowCaster));
-                    n.spawn((
-                        Part(Lids),
-                        own(Slot::Lids, Kit::LIDS, &kit.skin),
-                        Transform::from_translation(Vec3::new(0.0, 0.296, 0.048) - neck).with_rotation(Quat::from_rotation_x(-0.85)),
-                        NotShadowCaster,
-                    ));
+                    // Drawn around their own middle, so that a blink can squash them.
+                    n.spawn((Part(Lids), own(Slot::Lids, Kit::EYES, &kit.jersey), o, NotShadowCaster));
                     n.spawn((Part(Helmet), m(Kit::HELMET), MeshMaterial3d(kit.shell.clone()), o, hidden));
                     let crown = Vec3::new(0.0, 0.33, -0.012);
                     n.spawn((Part(Hair), Transform::from_translation(crown - neck), Visibility::default()))
@@ -1007,7 +1002,7 @@ pub fn sync_walkers(
                         (1.0 + (spread - 0.05).max(0.0) * 2.2).max((knee + 0.036) / 0.082),
                     );
                 }
-                PartKind::Lids => pt.rotation = Quat::from_rotation_x(-0.85 - wide + shut * (1.45 + wide)),
+                PartKind::Lids => {}
                 PartKind::Arm(i) => pt.rotation = arm[i].0,
                 PartKind::Fore(i) => pt.rotation = arm[i].1,
                 PartKind::Leg(i) => pt.rotation = leg[i].0,
@@ -1174,7 +1169,7 @@ pub fn animate_doomed(
                 PartKind::Leg(0) => pt.rotation = legs.0,
                 PartKind::Leg(_) => pt.rotation = legs.1,
                 PartKind::Shin(_) => pt.rotation = Quat::from_rotation_x(0.5),
-                PartKind::Lids => pt.rotation = Quat::from_rotation_x(-1.25),
+                PartKind::Lids => {}
                 _ => {}
             }
         }
