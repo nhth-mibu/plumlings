@@ -68,6 +68,20 @@ Grab the latest build for Windows, macOS (universal) or Linux from the **Release
 | Release rate | `+` / `-` |
 | Restart / menu | `R` / `Esc` |
 
+## Your crew
+
+Every zemming that gets home joins your crew and travels on with you; two strangers from the city walk along in each new
+level. *My crew* on the title screen shows who they are and lets you dress them. Each city has things to win:
+
+| Finish in a city | You win |
+| --- | --- |
+| One level, two levels | Its two outfits, each with a hat |
+| The landmark level | Its dance |
+| Every level | A souvenir hat |
+
+Whoever you do not dress wears the outfit of the city, or a Christmas figure while that switch is on. The crew is saved on
+your device in `crew.json`.
+
 ## Graphics processor
 
 The processor setting is applied when the game starts (there is a *Restart now* button).
@@ -98,6 +112,7 @@ pip install bpy==5.0.1 numpy scipy pillow scikit-image    # Python 3.11; the sou
 python tools/bake/textures.py   # surface library: soil, turf, ice, basalt, cloth, skin...
 python tools/bake/figure.py     # the zemming, tools, parachute, gate, hatch
 python tools/bake/cast.py       # city outfits and Christmas figures (needs fast-simplification)
+python tools/bake/hats.py       # the hats to win: a souvenir and a festive one per city
 python tools/bake/foliage.py    # trees, grass, lamps
 python tools/bake/cities.py     # nine skylines and their sky light (about 10 minutes each; --fast for previews)
 python tools/bake/cards.py      # world-select pictures, cut from the skylines
