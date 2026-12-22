@@ -1,6 +1,8 @@
 //! Menus, settings and the in-game HUD, built with Bevy UI.
 
 use crate::audio::{PlaySfx, Sfx};
+use crate::crew::Crew;
+use crate::crew_page::{self, CrewPage};
 use crate::library::asset;
 use crate::look::{city_of, InkLines, CITIES};
 use crate::game::{hex, Game, LoadLevel};
@@ -33,6 +35,7 @@ impl Plugin for UiPlugin {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Screen {
     Title,
+    Crew,
     Worlds,
     Levels,
     Play,
@@ -66,7 +69,7 @@ pub struct UiState {
 pub struct UiFont(pub Handle<Font>);
 
 #[derive(Component)]
-struct UiRoot;
+pub struct UiRoot;
 
 #[derive(Component)]
 struct ViewImage;
@@ -90,7 +93,10 @@ enum Hud {
 }
 
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
-enum Action {
+pub enum Action {
+    OpenCrew,
+    CloseCrew,
+    Crew(crew_page::Act),
     Play,
     OpenSettings,
     OpenHelp,
@@ -120,7 +126,7 @@ enum Action {
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Key {
+pub enum Key {
     Christmas,
     Zoom,
     Display,
@@ -144,7 +150,7 @@ const PANEL: Color = Color::srgba(0.018, 0.020, 0.032, 0.80);
 const EDGE: Color = Color::srgba(1.0, 1.0, 1.0, 0.11);
 const BTN: Color = Color::srgba(1.0, 1.0, 1.0, 0.09);
 const BTN_HOVER: Color = Color::srgba(1.0, 0.80, 0.46, 0.30);
-const ACCENT: Color = Color::srgb(0.98, 0.66, 0.26);
+pub const ACCENT: Color = Color::srgb(0.98, 0.66, 0.26);
 const ACCENT_HOVER: Color = Color::srgb(1.0, 0.77, 0.42);
 const INK: Color = Color::srgb(0.10, 0.06, 0.02);
 const LIGHT: Color = Color::srgb(0.90, 0.91, 0.94);
@@ -224,12 +230,12 @@ const WEB: bool = cfg!(target_arch = "wasm32");
 
 // ---------- helpers ----------
 
-struct B<'a> {
+pub struct B<'a> {
     font: &'a Handle<Font>,
 }
 
 impl B<'_> {
-    fn text(&self, s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
+    pub fn text(&self, s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
         (
             Text::new(s),
             TextFont {
@@ -291,7 +297,7 @@ fn panel(p: &mut ChildSpawnerCommands, width: f32, f: impl FnOnce(&mut ChildSpaw
     .with_children(f);
 }
 
-fn center_root(commands: &mut Commands, dim: bool) -> Entity {
+pub fn center_root(commands: &mut Commands, dim: bool) -> Entity {
     commands
         .spawn((
             UiRoot,
@@ -327,7 +333,7 @@ fn rebuild_ui(
     settings: Res<Settings>,
     adapter: Option<Res<RenderAdapterInfo>>,
     server: Res<AssetServer>,
-    crew: Res<crate::crew::Crew>,
+    (crew, crew_page): (Res<Crew>, Res<CrewPage>),
     mut shown: Local<(usize, usize, bool)>,
 ) {
     // A level can finish loading after the screen for it was built.
@@ -366,6 +372,11 @@ fn rebuild_ui(
                     });
                 panel(p, 380.0, |q| {
                     button(q, &b, "Play", Action::Play, 300.0, true);
+                    let crew_label = match crew.new.len() {
+                        0 => "My crew".to_string(),
+                        n => format!("My crew ({n} new)"),
+                    };
+                    button(q, &b, &crew_label, Action::OpenCrew, 300.0, false);
                     button(q, &b, "How to play", Action::OpenHelp, 300.0, false);
                     button(q, &b, "Settings", Action::OpenSettings, 300.0, false);
                     if !WEB {
@@ -374,6 +385,7 @@ fn rebuild_ui(
                 });
             });
         }
+        Screen::Crew => crew_page::build(&mut commands, &b, &crew, &progress, &settings, &crew_page),
         Screen::Worlds => {
             let root = center_root(&mut commands, true);
             commands.entity(root).with_children(|p| {
@@ -581,6 +593,9 @@ fn rebuild_ui(
                     }
                     if !ok && sim.level.tough {
                         button(q, &b, "Show me how", Action::Coach, 320.0, false);
+                    }
+                    if ok && !crew.new.is_empty() {
+                        button(q, &b, "Dress up my crew", Action::OpenCrew, 320.0, false);
                     }
                     button(q, &b, "Try again", Action::Restart, 320.0, false);
                     button(
@@ -1188,7 +1203,7 @@ fn update_hud(
 
 fn button_hover(mut q: Query<(&Interaction, &mut BackgroundColor, &Action), Changed<Interaction>>) {
     for (i, mut bg, a) in q.iter_mut() {
-        if matches!(a, Action::Pen | Action::Skill(_) | Action::World(_) | Action::Level(..)) {
+        if matches!(a, Action::Crew(_) | Action::CloseCrew | Action::Pen | Action::Skill(_) | Action::World(_) | Action::Level(..)) {
             continue;
         }
         let primary = bg.0 == ACCENT || bg.0 == ACCENT_HOVER;
@@ -1214,6 +1229,7 @@ fn button_actions(
     mut load: EventWriter<LoadLevel>,
     mut sfx: EventWriter<PlaySfx>,
     mut exit: EventWriter<AppExit>,
+    (mut crew, mut crew_page): (ResMut<Crew>, ResMut<CrewPage>),
 ) {
     for (i, a) in q.iter() {
         if *i != Interaction::Pressed {
@@ -1243,6 +1259,33 @@ fn button_actions(
                 }
                 ui.screen = Screen::Title;
                 ui.overlay = Overlay::None;
+            }
+            Action::OpenCrew => {
+                // Coming from a level, the way back leads to the level list.
+                let back = if ui.screen == Screen::Play { Screen::Levels } else { ui.screen };
+                if ui.screen == Screen::Play {
+                    ui.world = game.world;
+                    load.write(LoadLevel {
+                        world: game.world,
+                        index: game.index,
+                        demo: true,
+                    });
+                }
+                crew_page::open(&mut crew_page, &crew, back);
+                ui.screen = Screen::Crew;
+                ui.overlay = Overlay::None;
+            }
+            Action::CloseCrew => {
+                ui.screen = crew_page.back;
+                if !crew.new.is_empty() {
+                    crew.new.clear();
+                    crew.save();
+                }
+            }
+            Action::Crew(what) => {
+                if !crew_page::act(what, &mut crew_page, &mut crew, &progress) {
+                    sfx.write(PlaySfx(Sfx::Denied));
+                }
             }
             Action::ToWorlds => ui.screen = Screen::Worlds,
             Action::World(w) => {

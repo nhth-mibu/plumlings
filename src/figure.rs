@@ -3,12 +3,14 @@
 //! Hands and feet are placed by two-bone inverse kinematics, so feet stay planted, tools stay in
 //! both hands, and every pose blends into the next at whatever frame rate the display runs.
 
-use crate::crew::{Mood, Moods};
+use crate::crew::{Crew, Mood, Moods};
+use crate::dance::{dance, Step};
 use crate::fx::Fx;
 use crate::game::{Game, HoverRing, Kit, LevelEntity, VisMap, VisPos};
 use crate::look::{DetailMaterial, CITIES};
-use crate::settings::Settings;
+use crate::settings::{Progress, Settings};
 use crate::terrain::HALF;
+use crate::wardrobe::{dance_of, BARE};
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
@@ -61,6 +63,7 @@ pub struct WalkerVis {
     /// Looks sad: stuck, or missing somebody.
     pub sad: bool,
     heading: i32,
+    wear: Wear,
 }
 
 /// The expression a zemming wears; each is one mesh with eyebrows and mouth.
@@ -103,20 +106,20 @@ impl WalkerVis {
 }
 
 #[derive(Clone, Copy)]
-struct Pose {
-    hip: Vec3,
+pub struct Pose {
+    pub hip: Vec3,
     /// Pitch, yaw, roll of the upper body.
-    lean: Vec3,
-    head: Vec3,
-    hands: [Vec3; 2],
-    feet: [Vec3; 2],
-    toe: [f32; 2],
+    pub lean: Vec3,
+    pub head: Vec3,
+    pub hands: [Vec3; 2],
+    pub feet: [Vec3; 2],
+    pub toe: [f32; 2],
     tool: Vec3,
     tool_rot: f32,
 }
 
 impl Pose {
-    const REST: Pose = Pose {
+    pub const REST: Pose = Pose {
         hip: Vec3::new(0.0, 0.236, 0.0),
         lean: Vec3::ZERO,
         head: Vec3::ZERO,
@@ -196,48 +199,76 @@ const SLOTS: [&str; 17] = [
 ];
 
 /// One costume: which mesh of cast.glb goes into each slot.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub struct Wear(pub [Option<usize>; 17]);
 
-/// Every costume: two for each city, in the order of `CITIES`, then the Christmas cast.
-pub fn wardrobe() -> Vec<Wear> {
-    include_str!("../assets/models/cast.txt")
-        .lines()
-        .map(|line| {
-            let mut w = Wear::default();
-            for (slot, i) in line.split(' ').filter_map(|p| p.split_once('=')) {
-                if let Some(k) = SLOTS.iter().position(|s| *s == slot) {
-                    w.0[k] = i.parse().ok();
+/// Every costume by name: two for each city, in the order of `CITIES`, the Christmas cast, then the
+/// hats to win. The meshes of hats.glb are counted on from those of cast.glb.
+pub fn wardrobe() -> Vec<(&'static str, Wear)> {
+    let read = |list: &'static str, first: usize| -> Vec<(&'static str, Wear)> {
+        list.lines()
+            .map(|line| {
+                let mut w = Wear::default();
+                for (slot, i) in line.split(' ').filter_map(|p| p.split_once('=')) {
+                    if let Some(k) = SLOTS.iter().position(|s| *s == slot) {
+                        w.0[k] = i.parse().ok().map(|i: usize| i + first);
+                    }
                 }
+                (line.split(' ').next().unwrap_or_default(), w)
+            })
+            .collect()
+    };
+    let mut all = read(include_str!("../assets/models/cast.txt"), 0);
+    let garments = meshes_of(&all);
+    all.extend(read(include_str!("../assets/models/hats.txt"), garments));
+    all
+}
+
+/// How many meshes these costumes are made of.
+pub fn meshes_of(list: &[(&'static str, Wear)]) -> usize {
+    list.iter().flat_map(|w| w.1 .0).flatten().max().map_or(0, |i| i + 1)
+}
+
+/// Which costume a zemming wears: what the player picked for it, or else the Christmas figure, or
+/// else an outfit of the city.
+pub fn costume(kit: &Kit, settings: &Settings, crew: &Crew, city: usize, id: u32) -> Wear {
+    let me = crew.get(id);
+    if settings.christmas && !me.is_some_and(|m| m.dressed()) {
+        // Father Christmas, elf, reindeer, Mrs Christmas, snowman, gingerbread figure.
+        const PARTY: [usize; 6] = [0, 2, 3, 1, 4, 5];
+        return kit.wardrobe[CITIES.len() * 2 + PARTY[id as usize % 6]].1;
+    }
+    let find = |key: &Option<String>| key.as_ref().and_then(|k| kit.wardrobe.iter().find(|w| w.0 == k.as_str())).map(|w| w.1);
+    let mut wear = me.and_then(|m| find(&m.outfit)).unwrap_or(kit.wardrobe[city * 2 + id as usize % 2].1);
+    if let Some(key) = me.and_then(|m| m.hat.as_ref()) {
+        let hat = if key == BARE { Some(Wear::default()) } else { find(&Some(key.clone())) };
+        if let Some(hat) = hat {
+            // Hair is cut to fit the hat, so they come together.
+            for s in [Slot::Hat, Slot::Hair] {
+                wear.0[s as usize] = hat.0[s as usize];
             }
-            w
-        })
-        .collect()
+        }
+    }
+    wear
 }
 
-/// Which costume a zemming wears.
-fn costume(kit: &Kit, christmas: bool, city: usize, id: u32) -> &Wear {
-    // Father Christmas, elf, reindeer, Mrs Christmas, snowman, gingerbread figure.
-    const PARTY: [usize; 6] = [0, 2, 3, 1, 4, 5];
-    let i = if christmas { CITIES.len() * 2 + PARTY[id as usize % 6] } else { city * 2 + id as usize % 2 };
-    &kit.wardrobe[i]
-}
-
-/// Re-dresses everyone on the spot when the Christmas switch is flipped.
+/// Re-dresses people on the spot when the Christmas switch is flipped or they get something else to wear.
 pub fn change_clothes(
     mut commands: Commands,
     game: Res<Game>,
     kit: Res<Kit>,
-    settings: Res<Settings>,
-    roots: Query<(Entity, &WalkerVis)>,
-    mut last: Local<Option<bool>>,
+    (settings, crew): (Res<Settings>, Res<Crew>),
+    mut roots: Query<(Entity, &mut WalkerVis)>,
 ) {
-    if last.replace(settings.christmas).is_none_or(|l| l == settings.christmas) {
+    if !settings.is_changed() && !crew.is_changed() {
         return;
     }
-    for (e, w) in roots.iter() {
-        let wear = costume(&kit, settings.christmas, game.city, w.id);
-        commands.entity(e).despawn_related::<Children>().with_children(|root| dress(root, &kit, wear));
+    for (e, mut w) in roots.iter_mut() {
+        let wear = costume(&kit, &settings, &crew, game.city, w.id);
+        if w.wear != wear {
+            w.wear = wear;
+            commands.entity(e).despawn_related::<Children>().with_children(|root| dress(root, &kit, &wear));
+        }
     }
 }
 
@@ -280,6 +311,7 @@ fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32, wear: &Wear) -> Ent
                 turns: 0,
                 sad: false,
                 heading: 1,
+                wear: *wear,
             },
             Transform::default(),
             Visibility::default(),
@@ -425,6 +457,102 @@ fn reach(s: Vec3, t: Vec3, a: f32, b: f32, pole: Vec3) -> (Quat, Quat) {
     (up, up.inverse() * low)
 }
 
+type Joints = [(Quat, Quat); 2];
+
+/// Bends arms and legs so that hands and feet are where the pose wants them.
+fn limbs(ps: &Pose, hip: Vec3, lean: Quat) -> (Joints, Joints) {
+    let into = |v: Vec3| lean.inverse() * (v - hip);
+    let side = [-1.0, 1.0];
+    let arm = [0, 1].map(|i| reach(SHOULDER * Vec3::new(side[i], 1.0, 1.0), into(ps.hands[i]), UPPER, FORE, Vec3::new(side[i] * 0.55, -0.35, -1.0)));
+    let leg = [0, 1].map(|i| reach(Vec3::new(side[i] * 0.036, 0.0, 0.0), ps.feet[i] + Vec3::Y * ANKLE - hip, THIGH, SHIN, Vec3::new(side[i] * 0.12, 0.0, 1.0)));
+    (arm, leg)
+}
+
+/// Cloth follows the knees: it leans with the legs and opens with the stride.
+fn drape(ps: &Pose, hip: Vec3, leg: &Joints, flutter: f32) -> (Quat, Vec3) {
+    let z = [ps.feet[0].z - hip.z, ps.feet[1].z - hip.z];
+    let drop = (hip.y - ANKLE).max(0.08);
+    let spread = (z[0] - z[1]).abs();
+    let knee = leg.iter().map(|l| (l.0 * Vec3::NEG_Y * THIGH).z).fold(0.0, f32::max);
+    let wide = (ps.feet[1].x - ps.feet[0].x).abs();
+    let scale = Vec3::new(
+        1.0 + (wide - 0.09).max(0.0) * 2.5,
+        ((hip.y - 0.01) / 0.205).clamp(0.35, 1.08),
+        (1.0 + (spread - 0.05).max(0.0) * 2.2).max((knee + 0.036) / 0.082),
+    );
+    (Quat::from_rotation_x(-(z[0] + z[1]) * 0.35 / drop + flutter * 0.12), scale)
+}
+
+/// Somebody who shows off clothes and a dance, outside of any level.
+#[derive(Component)]
+pub struct Dancer {
+    pub dance: Option<usize>,
+    /// Which way it faces.
+    pub yaw: f32,
+    pub t: f32,
+    pose: Pose,
+}
+
+impl Dancer {
+    pub fn new(dance: Option<usize>, yaw: f32) -> Dancer {
+        Dancer { dance, yaw, t: 0.0, pose: Pose::REST }
+    }
+}
+
+pub fn animate_dancers(
+    time: Res<Time>,
+    mut q: Query<(&mut Dancer, &mut Transform, &Children), Without<Part>>,
+    mut parts: Query<(&Part, &mut Transform), Without<Dancer>>,
+    children: Query<&Children>,
+) {
+    let dt = time.delta_secs().min(0.05);
+    for (mut d, mut tf, kids) in q.iter_mut() {
+        d.t += dt;
+        let step = match d.dance {
+            Some(k) => dance(k, d.t * 2.6),
+            None => {
+                // Swaying, and a wave now and then.
+                let b = d.t * 3.4;
+                let sway = b.sin();
+                let mut pose = Pose { hip: Vec3::new(sway * 0.010, 0.230, 0.0), lean: Vec3::new(0.02, sway * 0.14, -sway * 0.06), head: Vec3::new(-0.05, 0.0, sway * 0.12), ..Pose::REST };
+                if (d.t * 0.19).fract() < 0.34 {
+                    pose.hands[1] = Vec3::new(0.150 + (d.t * 13.0).sin() * 0.030, 0.525, 0.030);
+                }
+                Step { pose, hop: 0.0, spin: 0.0 }
+            }
+        };
+        let (k, kl) = (1.0 - (-dt * 20.0).exp(), 1.0 - (-dt * 34.0).exp());
+        d.pose.toward(&step.pose, k, kl);
+        let ps = d.pose;
+        let lean = Quat::from_euler(EulerRot::YXZ, ps.lean.y, ps.lean.x, ps.lean.z);
+        let (arm, leg) = limbs(&ps, ps.hip, lean);
+        tf.translation.y = step.hop;
+        tf.rotation = Quat::from_rotation_y(d.yaw + step.spin);
+        let blink = (d.t * 0.31).fract() * 26.0;
+        let shut = if blink < 1.0 { (blink * PI).sin() } else { 0.0 };
+        let mut stack: Vec<Entity> = kids.iter().collect();
+        while let Some(c) = stack.pop() {
+            if let Ok(ch) = children.get(c) {
+                stack.extend(ch.iter());
+            }
+            let Ok((part, mut pt)) = parts.get_mut(c) else { continue };
+            match part.0 {
+                PartKind::Hips => pt.translation = ps.hip,
+                PartKind::Body => pt.rotation = lean,
+                PartKind::Head => pt.rotation = Quat::from_euler(EulerRot::YXZ, ps.head.y, ps.head.x, ps.head.z),
+                PartKind::Skirt => (pt.rotation, pt.scale) = drape(&ps, ps.hip, &leg, 0.0),
+                PartKind::Lids => pt.rotation = Quat::from_rotation_x(-0.85 + shut * 1.45),
+                PartKind::Arm(i) => pt.rotation = arm[i].0,
+                PartKind::Fore(i) => pt.rotation = arm[i].1,
+                PartKind::Leg(i) => pt.rotation = leg[i].0,
+                PartKind::Shin(i) => pt.rotation = leg[i].1,
+                PartKind::Foot(i) => pt.rotation = (leg[i].0 * leg[i].1).inverse() * Quat::from_rotation_x(ps.toe[i]),
+                _ => {}
+            }
+        }
+    }
+}
+
 /// Where a foot is at gait phase `f` (0..1): planted for the first half, swinging for the rest.
 fn stride(f: f32, half: f32, lift: f32) -> (f32, f32, f32) {
     let f = f.rem_euclid(1.0);
@@ -443,7 +571,7 @@ fn stride(f: f32, half: f32, lift: f32) -> (f32, f32, f32) {
 pub fn sync_walkers(
     mut commands: Commands,
     game: Res<Game>,
-    (kit, settings, moods, mut faces): (Res<Kit>, Res<Settings>, Res<Moods>, Query<(&Face, &mut Mesh3d)>),
+    (kit, settings, moods, crew, progress, mut faces): (Res<Kit>, Res<Settings>, Res<Moods>, Res<Crew>, Res<Progress>, Query<(&Face, &mut Mesh3d)>),
     mut vis: ResMut<VisMap>,
     mut vpos: ResMut<VisPos>,
     time: Res<Time>,
@@ -463,7 +591,7 @@ pub fn sync_walkers(
     for w in &sim.walkers {
         let present = vis.0.get(&w.id).copied();
         if w.active() && present.is_none() {
-            let e = spawn_walker(&mut commands, &kit, w.id, costume(&kit, settings.christmas, game.city, w.id));
+            let e = spawn_walker(&mut commands, &kit, w.id, &costume(&kit, &settings, &crew, game.city, w.id));
             vis.0.insert(w.id, e);
         } else if !w.active() {
             if let Some(e) = present {
@@ -534,6 +662,7 @@ pub fn sync_walkers(
         let stoop = ((1.95 - wv.room) / 0.95).clamp(0.0, 1.0);
 
         let mut pose = Pose::REST;
+        let steps = dance_of(crew.get(wv.id).and_then(|m| m.dance.as_deref()), game.city, &progress);
         let mut stiff: f32 = 16.0;
         let horizontal = moving && !w.riding && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
         let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel);
@@ -621,6 +750,13 @@ pub fn sync_walkers(
                         spin = dir * TAU * q * q * (3.0 - 2.0 * q);
                     }
                 }
+                // Those who know a dance break into it on the way: the feet walk on, the rest dances.
+                if let Some(k) = steps.filter(|_| (beat * 0.10 + id * 0.281).fract() < 0.34 && q >= 1.0 && zip > 0.9) {
+                    let step = dance(k, beat * 2.6 + id * 0.5);
+                    pose.hands = step.pose.hands;
+                    pose.lean = step.pose.lean * 0.8 + Vec3::Y * out * 0.35;
+                    pose.head = step.pose.head + Vec3::Y * out * 0.8;
+                }
                 target_yaw = dir * 1.32;
             } else if w.state == State::Walking && look == Look::Sad {
                 // Trudging: feet hardly leave the ground, everything hangs.
@@ -669,6 +805,13 @@ pub fn sync_walkers(
                 pose.hands[1] = Vec3::new(0.150 + (beat * 13.0).sin() * 0.030, 0.525, 0.030);
             }
             target_yaw = dir * 0.40;
+            if let Some(k) = steps {
+                // Waiting is a chance to dance.
+                let step = dance(k, beat * 2.6 + id * 0.2);
+                pose = step.pose;
+                (hop, spin) = (step.hop * zip, step.spin);
+                stiff = 24.0;
+            }
         } else if w.state == State::Blocking {
             let br = (t * 1.9 + id).sin();
             pose.hip.y += br * 0.0012;
@@ -854,7 +997,7 @@ pub fn sync_walkers(
         wv.spread += (spot - wv.spread) * (1.0 - (-live * 7.0).exp());
         pos += Vec3::new(wv.spread.x, 0.0, wv.spread.y);
         if w.state == State::Walking {
-            if glad && (wv.joy > 0.0 || mood == Some(Mood::Glad)) && w.burst.is_none() {
+            if glad && (wv.joy > 0.0 || mood == Some(Mood::Glad)) && w.burst.is_none() && !(idle && steps.is_some()) {
                 let j = (t * 9.0 + id).sin();
                 pose.hands = cheer(0.02 * j);
                 pose.head.x -= 0.10;
@@ -943,14 +1086,7 @@ pub fn sync_walkers(
         // Solve the skeleton.
         let hip = ps.hip + Vec3::Y * wv.give.clamp(-0.09, 0.03);
         let lean = Quat::from_euler(EulerRot::YXZ, ps.lean.y, ps.lean.x - wv.give.min(0.0) * 3.0, ps.lean.z);
-        let into = |v: Vec3| lean.inverse() * (v - hip);
-        let mut arm = [(Quat::IDENTITY, Quat::IDENTITY); 2];
-        let mut leg = [(Quat::IDENTITY, Quat::IDENTITY); 2];
-        for i in 0..2 {
-            let s = i as f32 * 2.0 - 1.0;
-            arm[i] = reach(SHOULDER * Vec3::new(s, 1.0, 1.0), into(ps.hands[i]), UPPER, FORE, Vec3::new(s * 0.55, -0.35, -1.0));
-            leg[i] = reach(Vec3::new(s * 0.036, 0.0, 0.0), ps.feet[i] + Vec3::Y * ANKLE - hip, THIGH, SHIN, Vec3::new(s * 0.12, 0.0, 1.0));
-        }
+        let (arm, leg) = limbs(&ps, hip, lean);
         wv.blink -= live;
         if wv.blink < -0.13 {
             wv.blink = 1.6 + ((id * 7.7 + t).sin() * 0.5 + 0.5) * 3.2;
@@ -993,20 +1129,7 @@ pub fn sync_walkers(
                     pt.rotation = q;
                     pt.translation = brow - q * (brow + Vec3::new(0.0, 0.205, -0.004));
                 }
-                PartKind::Skirt => {
-                    // Cloth follows the knees: it leans with the legs and opens with the stride.
-                    let z = [ps.feet[0].z - hip.z, ps.feet[1].z - hip.z];
-                    let drop = (hip.y - ANKLE).max(0.08);
-                    let spread = (z[0] - z[1]).abs();
-                    pt.rotation = Quat::from_rotation_x(-(z[0] + z[1]) * 0.35 / drop + wv.hair.x * 0.12);
-                    let knee = leg.iter().map(|l| (l.0 * Vec3::NEG_Y * THIGH).z).fold(0.0, f32::max);
-                    let wide = (ps.feet[1].x - ps.feet[0].x).abs();
-                    pt.scale = Vec3::new(
-                        1.0 + (wide - 0.09).max(0.0) * 2.5,
-                        ((hip.y - 0.01) / 0.205).clamp(0.35, 1.08),
-                        (1.0 + (spread - 0.05).max(0.0) * 2.2).max((knee + 0.036) / 0.082),
-                    );
-                }
+                PartKind::Skirt => (pt.rotation, pt.scale) = drape(&ps, hip, &leg, wv.hair.x),
                 PartKind::Lids => pt.rotation = Quat::from_rotation_x(-0.85 - wide + shut * (1.45 + wide)),
                 PartKind::Arm(i) => pt.rotation = arm[i].0,
                 PartKind::Fore(i) => pt.rotation = arm[i].1,

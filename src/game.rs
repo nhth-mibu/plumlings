@@ -1,7 +1,7 @@
 //! The 3D level scene: ground, scenery, camera, input and the fixed-tick simulation.
 
 use crate::audio::{PlaySfx, Sfx};
-use crate::figure::{animate_doomed, change_clothes, sync_walkers, wardrobe, Doomed, Wear, SCALE};
+use crate::figure::{animate_doomed, change_clothes, meshes_of, sync_walkers, wardrobe, Doomed, Wear, SCALE};
 use crate::fx::{self, Fx, Particles, Rng};
 use crate::library::asset;
 use crate::look::*;
@@ -251,13 +251,15 @@ pub struct Kit {
     pub parts: Vec<Handle<Mesh>>,
     fine: Vec<Handle<Mesh>>,
     light: Vec<Handle<Mesh>>,
-    /// Garments, hats and faces; `wardrobe` says who wears which.
+    /// Garments, hats and faces; `wardrobe` says by name who wears which.
     pub cast: Vec<Handle<Mesh>>,
     cast_fine: Vec<Handle<Mesh>>,
     cast_light: Vec<Handle<Mesh>>,
-    pub wardrobe: Vec<Wear>,
+    pub wardrobe: Vec<(&'static str, Wear)>,
     plants: Vec<Handle<Mesh>>,
     pub lines: Handle<Mesh>,
+    /// Something to stand on.
+    pub disc: Handle<Mesh>,
     deck: Handle<Mesh>,
     quad: Handle<Mesh>,
     torus: Handle<Mesh>,
@@ -464,9 +466,18 @@ pub fn setup_scene(
     // Phones never use the heavy copy, so they do not download it.
     let fine = if cfg!(target_arch = "wasm32") { light.clone() } else { load("models/zemming.glb", Kit::COUNT) };
     let wardrobe = wardrobe();
-    let garments = wardrobe.iter().flat_map(|w| w.0).flatten().max().map_or(0, |i| i + 1);
-    let cast_light = load("models/cast_lo.glb", garments);
-    let cast_fine = if cfg!(target_arch = "wasm32") { cast_light.clone() } else { load("models/cast.glb", garments) };
+    // The first of the hats to win follows the last Christmas figure.
+    let garments = meshes_of(&wardrobe[..CITIES.len() * 2 + 6]);
+    let hats = meshes_of(&wardrobe) - garments;
+    let mut cast_light = load("models/cast_lo.glb", garments);
+    cast_light.extend(load("models/hats_lo.glb", hats));
+    let cast_fine = if cfg!(target_arch = "wasm32") {
+        cast_light.clone()
+    } else {
+        let mut fine = load("models/cast.glb", garments);
+        fine.extend(load("models/hats.glb", hats));
+        fine
+    };
     let plants = load("models/foliage.glb", PLANTS);
 
     let plain = |c: &str, rough: f32, metal: f32| StandardMaterial {
@@ -653,6 +664,7 @@ pub fn setup_scene(
         light,
         plants,
         lines: meshes.add(chute_lines()),
+        disc: meshes.add(Cylinder::new(1.0, 1.0)),
         deck: meshes.add(deck_mesh()),
         quad: meshes.add(Rectangle::new(1.0, 1.0)),
         torus: meshes.add(Torus::new(0.93, 1.0)),
@@ -1559,7 +1571,7 @@ fn camera_input(
         // A finger still down when play resumes neither drags nor taps until it is lifted.
         touch.pinch = None;
         touch.on_ui = true;
-        if game.demo {
+        if game.demo && ui.screen != Screen::Crew {
             // Follow the crowd in the attract demo.
             let alive: Vec<f32> = game
                 .sim
