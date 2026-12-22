@@ -1,7 +1,7 @@
 //! What a level is, and the player for the solution each one carries. Solutions are used by the
 //! tests, the title demo and the picture hints. The levels themselves are in `classic` and `landmarks`.
 
-use crate::sim::{Cell, Event, Sim, Skill, State};
+use crate::sim::{Cell, Event, Sim, Skill, State, SKILLS};
 use crate::works::{Cue, CuePlayer, Gizmo, Mark, Todo};
 
 #[derive(Clone, Debug)]
@@ -19,7 +19,7 @@ pub struct Level {
     pub need: u32,
     pub rate: u32,
     pub time_s: u32,
-    pub skills: [u32; 8],
+    pub skills: [u32; SKILLS],
     pub solution: Vec<Step>,
     /// Cells of ink the player may draw.
     pub ink: u32,
@@ -146,13 +146,9 @@ impl SolutionPlayer {
                         continue;
                     }
                 }
-                let ground = matches!(
-                    st.skill,
-                    Skill::Block | Skill::Stairs | Skill::Bridge | Skill::Tunnel | Skill::Drill
-                );
                 let state_ok = match st.need_state {
                     Some(s) => w.state == s,
-                    None => !ground || w.state == State::Walking,
+                    None => !st.skill.on_ground() || w.state == State::Walking,
                 };
                 if !state_ok {
                     continue;
@@ -289,7 +285,7 @@ mod tests {
     fn timed_door_shuts_and_reopens() {
         let mut lv = all_levels()[1][2].clone();
         (lv.gizmos[1].x, lv.gizmos[1].y) = (12, 4);
-        lv.skills = [0; 8];
+        lv.skills = [0; SKILLS];
         let mut sim = Sim::new(&lv);
         let (mut opened, mut shut) = (0, 0);
         for _ in 0..1500 {

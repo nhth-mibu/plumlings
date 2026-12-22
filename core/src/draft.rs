@@ -1,7 +1,7 @@
 //! Building blocks for levels: the ground, what stands on it, and the moves that solve it.
 
 use crate::levels::{Level, Step, Who};
-use crate::sim::{Cell, Skill, State};
+use crate::sim::{Cell, Skill, State, SKILLS};
 use crate::works::{Act, Cue, Gizmo, Kind, Prop, When};
 
 pub(crate) struct Draft {
@@ -24,7 +24,7 @@ pub(crate) fn draft(world: usize, index: usize, name: &str, hint: &str, h: i32, 
         need: 8,
         rate: 50,
         time_s: 300,
-        skills: [0; 8],
+        skills: [0; SKILLS],
         solution: vec![],
         ink: 0,
         gizmos: vec![],
@@ -140,6 +140,11 @@ impl Draft {
         let n = self.lv.solution.len();
         self.go(Skill::Block, x, y, dir).burst(n, 4)
     }
+    /// Whoever helps since step `n` gets other work, this many ticks after the step before this one.
+    pub fn free(self, n: usize, skill: Skill, delay: u32) -> Self {
+        let state = if self.lv.solution[n].skill == Skill::Boost { State::Boost } else { State::Catch };
+        self.step(Step { skill, at: None, dir: 1, need_state: Some(state), who: Who::Same(n), seq: true, delay })
+    }
     pub fn skills(mut self, list: &[(Skill, u32)]) -> Self {
         for (s, n) in list {
             self = self.skill(*s, *n);
@@ -167,6 +172,19 @@ impl Draft {
         let target = self.lv.gizmos.len() - 1;
         self.lv.gizmos[target].wired = true;
         self.gizmo(Prop::Lever, x, y, 1, Kind::Lever { target, pulled: false })
+    }
+    /// A plate that works the gizmo added last, for as long as somebody stands on it.
+    pub fn plate(mut self, x: i32, y: i32) -> Self {
+        let target = self.lv.gizmos.len() - 1;
+        self.lv.gizmos[target].wired = true;
+        self.gizmo(Prop::Plate, x, y, 1, Kind::Plate { target, down: false })
+    }
+    /// A steel tower across the way, whose door is open while somebody stands on the plate.
+    pub fn guarded(self, x: i32, y: i32, plate: (i32, i32)) -> Self {
+        self.fill(x, y, 4, 6, Cell::Steel)
+            .fill(x, y, 4, 3, Cell::Air)
+            .gizmo(Prop::Door, x, y, 1, Kind::Door { h: 3, hold: 1, open: false, clock: 0 })
+            .plate(plate.0, plate.1)
     }
     /// The gizmo added last runs by itself, whatever the player taps.
     pub fn wired(mut self) -> Self {
