@@ -1,9 +1,8 @@
-//! Level generator and the 30 built-in levels. Each level is assembled from
-//! terrain segments, and every segment also records the moves that solve it,
-//! so each level ships with a verified solution (used by tests and the title demo).
+//! What a level is, and the player for the solution each one carries. Solutions are used by the
+//! tests, the title demo and the picture hints. The levels themselves are in `classic` and `landmarks`.
 
-use crate::sim::{Cell, Sim, Skill, State};
-use crate::works::{Cue, CuePlayer, Gizmo};
+use crate::sim::{Cell, Event, Sim, Skill, State};
+use crate::works::{Cue, CuePlayer, Gizmo, Mark, Todo};
 
 #[derive(Clone, Debug)]
 pub struct Level {
@@ -27,6 +26,8 @@ pub struct Level {
     pub gizmos: Vec<Gizmo>,
     /// Strokes and taps that belong to the solution.
     pub cues: Vec<Cue>,
+    /// Hard enough to offer the picture hint.
+    pub tough: bool,
 }
 
 /// Levels per world: ten classic ones, then one landmark level for each of its three cities.
@@ -54,23 +55,13 @@ pub enum Who {
 pub struct Step {
     pub skill: Skill,
     pub at: Option<(i32, i32)>,
+    /// The way the walker faces at `at`.
+    pub dir: i32,
     pub need_state: Option<State>,
     pub who: Who,
+    /// Waits for the step before it, and then `delay` ticks. Otherwise `delay` counts from the start.
     pub seq: bool,
     pub delay: u32,
-}
-
-impl Step {
-    pub(crate) fn at(skill: Skill, x: i32, y: i32) -> Step {
-        Step {
-            skill,
-            at: Some((x, y)),
-            need_state: None,
-            who: Who::Any,
-            seq: true,
-            delay: 0,
-        }
-    }
 }
 
 pub const WORLD_NAMES: [&str; 3] = ["Meadow Isles", "Frost Glacier", "Ember Peaks"];
@@ -80,648 +71,9 @@ pub const WORLD_BLURB: [&str; 3] = [
     "Lava and ash. Tight counts and fast crowds.",
 ];
 
-#[derive(Clone, Copy, Debug)]
-enum Seg {
-    Flat(i32),
-    Exit(i32),
-    ExitAt(i32, i32),
-    Bump(i32),
-    Gap(i32),
-    Up(i32),
-    Down(i32),
-    Hill(i32, i32),
-    SteelHill(i32, i32),
-    Shaft(i32, i32),
-    Tower(i32, i32),
-    BurstWall,
-}
-
-const TOP: i32 = -1;
-
-struct Spec {
-    name: &'static str,
-    hint: &'static str,
-    start_h: i32,
-    segs: Vec<Seg>,
-    count: u32,
-    need: u32,
-    rate: u32,
-    time: u32,
-    skills: Vec<(Skill, u32)>,
-    hold: Option<i32>,
-    spawn_skills: Vec<(Skill, u32)>,
-    entrance_x: i32,
-    extra: Vec<Step>,
-}
-
-fn spec(name: &'static str, hint: &'static str, segs: Vec<Seg>) -> Spec {
-    Spec {
-        name,
-        hint,
-        start_h: 4,
-        segs,
-        count: 10,
-        need: 7,
-        rate: 50,
-        time: 240,
-        skills: vec![],
-        hold: None,
-        spawn_skills: vec![],
-        entrance_x: 3,
-        extra: vec![],
-    }
-}
-
-impl Spec {
-    fn h(mut self, h: i32) -> Self {
-        self.start_h = h;
-        self
-    }
-    fn n(mut self, count: u32, need: u32) -> Self {
-        self.count = count;
-        self.need = need;
-        self
-    }
-    fn rate(mut self, r: u32) -> Self {
-        self.rate = r;
-        self
-    }
-    fn time(mut self, t: u32) -> Self {
-        self.time = t;
-        self
-    }
-    fn sk(mut self, s: &[(Skill, u32)]) -> Self {
-        self.skills = s.to_vec();
-        self
-    }
-    fn hold(mut self, x: i32) -> Self {
-        self.hold = Some(x);
-        self
-    }
-    fn spawn(mut self, s: Skill, n: u32) -> Self {
-        self.spawn_skills.push((s, n));
-        self
-    }
-}
-
-fn build(sp: Spec, world: usize, index: usize) -> Level {
-    let mut cols: Vec<i32> = Vec::new();
-    let mut ops: Vec<(i32, i32, i32, i32, Cell)> = Vec::new();
-    let mut steps: Vec<Step> = Vec::new();
-    let mut h = sp.start_h;
-    let mut exit = (0, 0);
-    let worker = if sp.hold.is_some() {
-        Who::Nth(0)
-    } else {
-        Who::Any
-    };
-    let flat_ok = |cols: &Vec<i32>, from: i32, h: i32| -> bool {
-        from >= 0 && (from as usize..cols.len()).all(|i| cols[i] == h)
-    };
-    for seg in sp.segs.iter().copied() {
-        let x0 = cols.len() as i32;
-        match seg {
-            Seg::Flat(n) => cols.extend(std::iter::repeat_n(h, n as usize)),
-            Seg::Exit(n) => {
-                cols.extend(std::iter::repeat_n(h, n as usize));
-                exit = (x0 + n / 2, h);
-            }
-            Seg::ExitAt(n, off) => {
-                cols.extend(std::iter::repeat_n(h, n as usize));
-                exit = (x0 + off, h);
-            }
-            Seg::Bump(n) => {
-                for i in 0..n {
-                    cols.push(if i == 0 || i == n - 1 { h } else { h + 1 });
-                }
-            }
-            Seg::Gap(n) => {
-                cols.extend(std::iter::repeat_n(0, n as usize));
-                ops.push((x0, 0, n, 2.min(h - 2).max(1), Cell::Hazard));
-                let first = steps.len();
-                let mut s = Step::at(Skill::Bridge, x0 - 1, h);
-                s.who = worker;
-                steps.push(s);
-                if n > 6 {
-                    let mut s = Step::at(Skill::Bridge, x0 + 3, h);
-                    s.need_state = Some(State::Bridge);
-                    s.who = Who::Same(first);
-                    steps.push(s);
-                }
-            }
-            Seg::Up(dh) => {
-                assert!(
-                    flat_ok(&cols, x0 - dh, h),
-                    "{}: no room for stairs",
-                    sp.name
-                );
-                let mut s = Step::at(Skill::Stairs, x0 - dh, h);
-                s.who = worker;
-                steps.push(s);
-                h += dh;
-            }
-            Seg::Down(dh) => h -= dh,
-            Seg::Hill(hh, n) => {
-                cols.extend(std::iter::repeat_n(h + hh, n as usize));
-                let mut s = Step::at(Skill::Tunnel, x0 - 1, h);
-                s.who = worker;
-                steps.push(s);
-            }
-            Seg::SteelHill(hh, n) => {
-                assert!(
-                    flat_ok(&cols, x0 - hh, h),
-                    "{}: no room for stairs",
-                    sp.name
-                );
-                cols.extend(std::iter::repeat_n(h + hh, n as usize));
-                ops.push((x0, h, n, hh, Cell::Steel));
-                let mut s = Step::at(Skill::Stairs, x0 - hh, h);
-                s.who = worker;
-                steps.push(s);
-            }
-            Seg::Shaft(d, n) => {
-                cols.extend(std::iter::repeat_n(h, n as usize));
-                ops.push((x0 + 2, h - d, n - 2, 2, Cell::Air));
-                ops.push((x0 + n - 2, h - d + 2, 1, TOP, Cell::Steel));
-                let mut s = Step::at(Skill::Drill, x0 + 3, h);
-                s.who = worker;
-                steps.push(s);
-                h -= d;
-            }
-            Seg::Tower(hh, n) => {
-                cols.extend(std::iter::repeat_n(h + hh, n as usize));
-                ops.push((x0, h, 1, hh, Cell::Steel));
-                let mut t = h + hh - 2;
-                while t > h {
-                    cols.push(t);
-                    t -= 2;
-                }
-            }
-            Seg::BurstWall => {
-                cols.extend([h, h]);
-                ops.push((x0, h, 2, TOP, Cell::Earth));
-                let first = steps.len();
-                let mut s = Step::at(Skill::Block, x0 - 1, h);
-                s.who = worker;
-                steps.push(s);
-                steps.push(Step {
-                    skill: Skill::Burst,
-                    at: None,
-                    need_state: Some(State::Blocking),
-                    who: Who::Same(first),
-                    seq: true,
-                    delay: 4,
-                });
-            }
-        }
-    }
-    let w = cols.len() as i32;
-    let maxh = cols.iter().copied().max().unwrap_or(4);
-    let hgt = (maxh + 9).max(18);
-    let mut grid = vec![Cell::Air; (w * hgt) as usize];
-    for (x, &c) in cols.iter().enumerate() {
-        for y in 0..c {
-            grid[(y * w + x as i32) as usize] = Cell::Earth;
-        }
-    }
-    for (x, y, rw, rh, c) in ops {
-        let rh = if rh == TOP { hgt - y } else { rh };
-        for yy in y..y + rh {
-            for xx in x..x + rw {
-                if xx >= 0 && xx < w && yy >= 0 && yy < hgt {
-                    grid[(yy * w + xx) as usize] = c;
-                }
-            }
-        }
-    }
-    let ex = sp.entrance_x;
-    let entrance = (ex, cols[ex as usize] + 4);
-
-    // Final solution order: spawn skills, then the hold blocker, then the route, then release the hold.
-    let mut solution: Vec<Step> = Vec::new();
-    for (s, n) in &sp.spawn_skills {
-        solution.push(Step {
-            skill: *s,
-            at: None,
-            need_state: None,
-            who: Who::FirstSpawns(*n),
-            seq: false,
-            delay: 0,
-        });
-    }
-    let offset = solution.len() + usize::from(sp.hold.is_some());
-    if let Some(bx) = sp.hold {
-        solution.push(Step {
-            skill: Skill::Block,
-            at: Some((bx, sp.start_h)),
-            need_state: None,
-            who: Who::Nth(1),
-            seq: false,
-            delay: 0,
-        });
-    }
-    let hold_idx = offset.wrapping_sub(1);
-    for (i, mut s) in steps.into_iter().enumerate() {
-        if let Who::Same(j) = s.who {
-            s.who = Who::Same(j + offset);
-        }
-        if i == 0 {
-            s.seq = false;
-        }
-        solution.push(s);
-    }
-    if sp.hold.is_some() {
-        solution.push(Step {
-            skill: Skill::Burst,
-            at: None,
-            need_state: Some(State::Blocking),
-            who: Who::Same(hold_idx),
-            seq: true,
-            delay: 60,
-        });
-    }
-    solution.extend(sp.extra);
-
-    let mut skills = [0u32; 8];
-    for (s, n) in sp.skills {
-        skills[s.index()] = n;
-    }
-    Level {
-        name: sp.name.to_string(),
-        hint: sp.hint.to_string(),
-        world,
-        index,
-        w,
-        h: hgt,
-        grid,
-        entrance,
-        exit,
-        count: sp.count,
-        need: sp.need,
-        rate: sp.rate,
-        time_s: sp.time,
-        skills,
-        solution,
-        // A little ink for shortcuts; the first level needs none.
-        ink: if world == 0 && index == 0 { 0 } else { 4 },
-        gizmos: Vec::new(),
-        cues: Vec::new(),
-    }
-}
-
-use Seg::*;
-use Skill::*;
-
-fn specs() -> Vec<Vec<Spec>> {
-    let meadow = vec![
-        spec(
-            "First Steps",
-            "Just watch them walk. Zemmings love the glowing gate.",
-            vec![Flat(12), Bump(6), Flat(6), Down(2), Exit(12)],
-        )
-        .n(10, 5),
-        spec(
-            "Mind the Gap",
-            "Click Bridge, then click a walker right at the water's edge.",
-            vec![Flat(14), Gap(4), Exit(14)],
-        )
-        .sk(&[(Bridge, 2)]),
-        spec(
-            "Step Up",
-            "Start Stairs a few cells before the wall.",
-            vec![Flat(12), Up(3), Flat(8), Down(3), Exit(12)],
-        )
-        .sk(&[(Stairs, 2)]),
-        spec(
-            "Leap of Faith",
-            "That drop is too deep. Give gliders a parachute.",
-            vec![Flat(14), Down(11), Exit(14)],
-        )
-        .h(14)
-        .sk(&[(Glide, 10)])
-        .spawn(Glide, 8),
-        spec(
-            "Climb Time",
-            "Climbers scale the steel tower. Hand out Climb early.",
-            vec![Flat(14), Tower(10, 4), Exit(12)],
-        )
-        .sk(&[(Climb, 9)])
-        .spawn(Climb, 8),
-        spec(
-            "Dig Deep",
-            "The gate is in the cave below. Drill down.",
-            vec![Flat(10), Shaft(5, 12), Exit(12)],
-        )
-        .h(8)
-        .sk(&[(Drill, 2)]),
-        spec(
-            "Through the Hill",
-            "Too tall for stairs. Tunnel through.",
-            vec![Flat(12), Hill(9, 6), Exit(12)],
-        )
-        .n(12, 8)
-        .sk(&[(Tunnel, 2), (Stairs, 2)]),
-        spec(
-            "Turn Around",
-            "The gate is behind them. Use Block to turn the crowd.",
-            vec![ExitAt(26, 4), Gap(6), Flat(4)],
-        )
-        .n(12, 10)
-        .sk(&[(Block, 2)]),
-        spec(
-            "Pop the Wall",
-            "Block next to the wall, then Burst the blocker.",
-            vec![Flat(14), BurstWall, Exit(12)],
-        )
-        .sk(&[(Block, 1), (Burst, 1)]),
-        spec(
-            "Meadow Finale",
-            "Bridge, stairs, then drill. In that order.",
-            vec![
-                Flat(12),
-                Gap(5),
-                Flat(8),
-                Up(4),
-                Flat(10),
-                Shaft(4, 10),
-                Exit(10),
-            ],
-        )
-        .n(16, 12)
-        .time(300)
-        .sk(&[(Bridge, 2), (Stairs, 2), (Drill, 2), (Block, 1)]),
-    ];
-    let frost = vec![
-        spec(
-            "Cold Open",
-            "One bridge is not enough. Click the bridger again mid-build.",
-            vec![Flat(10), Gap(8), Exit(10)],
-        )
-        .n(10, 8)
-        .sk(&[(Bridge, 2)]),
-        spec(
-            "Steel Nerves",
-            "Steel cannot be dug. Pick the right tool for each obstacle.",
-            vec![Flat(12), SteelHill(4, 5), Flat(8), Hill(8, 4), Exit(10)],
-        )
-        .n(12, 8)
-        .sk(&[(Stairs, 1), (Tunnel, 1), (Drill, 2)]),
-        spec(
-            "Ice Shelf",
-            "Up the shelf, over the meltwater.",
-            vec![Flat(10), Up(5), Flat(8), Gap(5), Flat(6), Down(3), Exit(10)],
-        )
-        .h(6)
-        .n(14, 10)
-        .sk(&[(Stairs, 1), (Bridge, 1), (Block, 1)]),
-        spec(
-            "Frozen Network",
-            "Two layers of ice tunnels. Two drills, no spares.",
-            vec![Flat(10), Shaft(4, 10), Shaft(4, 10), Exit(8)],
-        )
-        .h(12)
-        .n(14, 10)
-        .sk(&[(Drill, 2)]),
-        spec(
-            "Athletes",
-            "Climb the spire, then bridge the crevasse.",
-            vec![Flat(12), Tower(11, 4), Flat(6), Gap(4), Exit(10)],
-        )
-        .n(12, 9)
-        .sk(&[(Climb, 12), (Bridge, 1)])
-        .spawn(Climb, 12),
-        spec(
-            "Hold Them Back",
-            "They pour out fast. Block the crowd while one walker builds, then pop the blocker.",
-            vec![Flat(16), Gap(6), Flat(6), Up(5), Exit(12)],
-        )
-        .n(20, 15)
-        .rate(90)
-        .sk(&[(Bridge, 1), (Block, 1), (Stairs, 1), (Burst, 1)])
-        .hold(10),
-        spec(
-            "Crevasse",
-            "Drill into the ice, then bridge from inside the tunnel.",
-            vec![Flat(10), Shaft(5, 12), Gap(5), Exit(10)],
-        )
-        .h(10)
-        .n(13, 10)
-        .sk(&[(Drill, 1), (Bridge, 1), (Tunnel, 1)]),
-        spec(
-            "Glacier Wall",
-            "Tunnel, stairs, and a long bridge.",
-            vec![
-                Flat(12),
-                Hill(10, 5),
-                Flat(8),
-                SteelHill(4, 4),
-                Flat(8),
-                Gap(7),
-                Exit(10),
-            ],
-        )
-        .n(16, 12)
-        .time(300)
-        .sk(&[(Tunnel, 1), (Stairs, 1), (Bridge, 2)]),
-        spec(
-            "Avalanche",
-            "Pop through the snow wall, then drill down.",
-            vec![Flat(12), BurstWall, Flat(6), Shaft(6, 10), Exit(10)],
-        )
-        .h(10)
-        .n(14, 10)
-        .sk(&[(Block, 1), (Burst, 1), (Drill, 1), (Stairs, 1)]),
-        spec(
-            "Frost Finale",
-            "Everything you learned, in one long trek.",
-            vec![
-                Flat(12),
-                Gap(5),
-                Flat(8),
-                Up(5),
-                Flat(6),
-                Hill(9, 4),
-                Flat(6),
-                Shaft(4, 10),
-                Gap(8),
-                Exit(10),
-            ],
-        )
-        .h(6)
-        .n(20, 14)
-        .time(360)
-        .sk(&[
-            (Bridge, 3),
-            (Stairs, 1),
-            (Tunnel, 1),
-            (Drill, 1),
-            (Block, 1),
-        ]),
-    ];
-    let ember = vec![
-        spec(
-            "Hot Steps",
-            "Two lava pools, two bridges.",
-            vec![Flat(10), Gap(5), Flat(5), Gap(5), Exit(10)],
-        )
-        .n(15, 12)
-        .rate(60)
-        .sk(&[(Bridge, 2)]),
-        spec(
-            "Magma Chamber",
-            "Drill into the chamber, cross the magma, climb out.",
-            vec![Flat(10), Shaft(6, 12), Gap(6), Flat(8), Up(4), Exit(10)],
-        )
-        .h(12)
-        .n(16, 12)
-        .sk(&[(Drill, 1), (Bridge, 1), (Stairs, 1)]),
-        spec(
-            "Ash Cliffs",
-            "Climb the basalt spire and glide into the valley.",
-            vec![Flat(12), Tower(10, 3), Flat(4), Down(10), Exit(12)],
-        )
-        .h(14)
-        .n(12, 9)
-        .sk(&[(Climb, 12), (Glide, 12)])
-        .spawn(Climb, 11)
-        .spawn(Glide, 11),
-        spec(
-            "Obsidian",
-            "Obsidian cannot be dug. Build over it.",
-            vec![
-                Flat(12),
-                SteelHill(5, 4),
-                Flat(6),
-                SteelHill(3, 3),
-                Flat(6),
-                Gap(6),
-                Exit(10),
-            ],
-        )
-        .n(15, 12)
-        .sk(&[(Stairs, 2), (Bridge, 1)]),
-        spec(
-            "Fuse",
-            "Two ash walls, two pops.",
-            vec![Flat(14), BurstWall, Flat(8), BurstWall, Exit(10)],
-        )
-        .n(15, 10)
-        .sk(&[(Block, 2), (Burst, 2)]),
-        spec(
-            "Holdout",
-            "A fast crowd and a lava pit. Hold them until the way is clear.",
-            vec![Flat(16), Gap(6), Flat(8), Hill(9, 4), Exit(8)],
-        )
-        .n(22, 16)
-        .rate(95)
-        .sk(&[(Bridge, 1), (Block, 1), (Tunnel, 1), (Burst, 1)])
-        .hold(10),
-        spec(
-            "Lava Tubes",
-            "Two layers of tubes, then a lava river.",
-            vec![Flat(10), Shaft(5, 10), Shaft(5, 10), Gap(6), Exit(10)],
-        )
-        .h(14)
-        .n(18, 14)
-        .sk(&[(Drill, 2), (Bridge, 1)]),
-        spec(
-            "Inferno Ridge",
-            "Up, up, through, down and across.",
-            vec![
-                Flat(12),
-                Up(6),
-                Flat(8),
-                Up(6),
-                Flat(8),
-                Hill(10, 4),
-                Flat(6),
-                Down(6),
-                Flat(6),
-                Gap(6),
-                Exit(10),
-            ],
-        )
-        .h(5)
-        .n(18, 14)
-        .time(300)
-        .sk(&[(Stairs, 2), (Tunnel, 1), (Bridge, 1)]),
-        spec(
-            "Volcano Heart",
-            "Hold the crowd, double bridge the magma, drill to the gate.",
-            vec![Flat(16), Gap(9), Flat(6), Shaft(5, 10), Exit(10)],
-        )
-        .h(12)
-        .n(24, 18)
-        .rate(90)
-        .time(300)
-        .sk(&[(Bridge, 2), (Block, 1), (Burst, 1), (Drill, 1)])
-        .hold(10),
-        spec(
-            "Grand Eruption",
-            "The final trek. Every skill, no waste.",
-            vec![
-                Flat(14),
-                Gap(6),
-                Flat(8),
-                Up(5),
-                Flat(6),
-                Hill(9, 4),
-                Flat(6),
-                BurstWall,
-                Flat(6),
-                Shaft(5, 10),
-                Gap(7),
-                Exit(10),
-            ],
-        )
-        .h(8)
-        .n(30, 20)
-        .rate(70)
-        .time(420)
-        .sk(&[
-            (Bridge, 3),
-            (Stairs, 1),
-            (Tunnel, 1),
-            (Block, 2),
-            (Burst, 1),
-            (Drill, 1),
-        ]),
-    ];
-    let mut v = vec![meadow, frost, ember];
-    // Level 1-8: the crowd must be turned back towards a gate behind the entrance.
-    let turn = &mut v[0][7];
-    turn.entrance_x = 14;
-    turn.extra.push(Step {
-        skill: Block,
-        at: Some((20, 4)),
-        need_state: None,
-        who: Who::Any,
-        seq: false,
-        delay: 0,
-    });
-    v
-}
-
 /// All levels, as worlds[world][level].
 pub fn all_levels() -> Vec<Vec<Level>> {
-    specs()
-        .into_iter()
-        .enumerate()
-        .map(|(wi, list)| {
-            list.into_iter()
-                .enumerate()
-                .map(|(li, sp)| {
-                    let mut lv = build(sp, wi, li);
-                    // 1-8 has no route steps of its own besides the extra blocker.
-                    if wi == 0 && li == 7 {
-                        lv.solution.retain(|s| s.skill == Skill::Block);
-                    }
-                    lv
-                })
-                .chain(crate::landmarks::levels(wi))
-                .collect()
-        })
-        .collect()
+    (0..3).map(|w| crate::classic::levels(w).into_iter().chain(crate::landmarks::levels(w)).collect()).collect()
 }
 
 /// Plays a level's built-in solution step by step.
@@ -730,6 +82,8 @@ pub struct SolutionPlayer {
     done: Vec<Option<(u32, u32)>>,
     given: Vec<u32>,
     cues: CuePlayer,
+    /// The moves made so far.
+    pub log: Vec<Mark>,
 }
 
 impl SolutionPlayer {
@@ -738,11 +92,12 @@ impl SolutionPlayer {
             done: vec![None; level.solution.len()],
             given: vec![0; level.solution.len()],
             cues: CuePlayer::default(),
+            log: Vec::new(),
         }
     }
 
     pub fn update(&mut self, sim: &mut Sim) {
-        self.cues.update(sim);
+        self.cues.update(sim, &mut self.log);
         let steps = sim.level.solution.clone();
         for (i, st) in steps.iter().enumerate() {
             if self.done[i].is_some() {
@@ -755,12 +110,18 @@ impl SolutionPlayer {
                     _ => {}
                 }
             }
+            if !st.seq && sim.tick < st.delay {
+                continue;
+            }
             if let Who::FirstSpawns(n) = st.who {
                 for wi in 0..sim.walkers.len() {
                     if sim.walkers[wi].id < n
                         && self.given[i] <= sim.walkers[wi].id
                         && sim.assign(wi, st.skill)
                     {
+                        if self.given[i] == 0 {
+                            self.log.push(mark(sim, wi, st.skill));
+                        }
                         self.given[i] = sim.walkers[wi].id + 1;
                     }
                 }
@@ -781,7 +142,7 @@ impl SolutionPlayer {
                     continue;
                 }
                 if let Some((x, y)) = st.at {
-                    if w.x != x || w.y != y || w.dir != 1 {
+                    if w.x != x || w.y != y || w.dir != st.dir {
                         continue;
                     }
                 }
@@ -797,12 +158,48 @@ impl SolutionPlayer {
                     continue;
                 }
                 if sim.assign(wi, st.skill) {
+                    self.log.push(mark(sim, wi, st.skill));
                     self.done[i] = Some((sim.tick, sim.walkers[wi].id));
                     break;
                 }
             }
         }
     }
+}
+
+fn mark(sim: &Sim, i: usize, skill: Skill) -> Mark {
+    let w = &sim.walkers[i];
+    Mark { tick: sim.tick, at: (w.x as f32 + 0.5, w.y as f32), dir: w.dir, todo: Todo::Give(skill) }
+}
+
+/// How a level is solved, in pictures: the moves in order, and the way the last one home walked.
+#[derive(Clone, Debug, Default)]
+pub struct Plan {
+    pub marks: Vec<Mark>,
+    pub route: Vec<(i32, i32)>,
+}
+
+pub fn plan(level: &Level) -> Plan {
+    let mut sim = Sim::new(level);
+    let mut player = SolutionPlayer::new(level);
+    let mut trails: Vec<Vec<(i32, i32)>> = Vec::new();
+    let mut last = 0;
+    while !sim.finished {
+        player.update(&mut sim);
+        sim.step();
+        for e in sim.events.drain(..) {
+            if let Event::Saved(id) = e {
+                last = id as usize;
+            }
+        }
+        trails.resize(sim.walkers.len(), Vec::new());
+        for (w, t) in sim.walkers.iter().zip(&mut trails) {
+            if w.active() && t.last() != Some(&(w.x, w.y)) {
+                t.push((w.x, w.y));
+            }
+        }
+    }
+    Plan { marks: player.log, route: trails.get(last).cloned().unwrap_or_default() }
 }
 
 /// Runs a level to the end, optionally playing its solution. Returns the number saved.
@@ -858,6 +255,53 @@ mod tests {
         assert!(fails.is_empty(), "unsolved: {:?}", fails);
     }
 
+    /// Later levels ask for more moves, and later worlds for more than earlier ones.
+    #[test]
+    fn levels_get_harder() {
+        let moves: Vec<Vec<usize>> = all_levels().iter().map(|w| w[..CLASSIC].iter().map(|l| plan(l).marks.len()).collect()).collect();
+        println!("moves: {moves:?}");
+        let sum = |m: &[usize]| m.iter().sum::<usize>();
+        for m in &moves {
+            assert!(sum(&m[7..]) > sum(&m[..3]), "{m:?}");
+        }
+        assert!(moves.windows(2).all(|m| sum(&m[1]) > sum(&m[0])), "{moves:?}");
+    }
+
+    #[test]
+    fn vents_are_survived_in_the_pauses_only() {
+        let lv = &all_levels()[1][0];
+        let (packed, strolling) = (run_level(lv, true), {
+            let mut slow = lv.clone();
+            slow.cues.clear();
+            run_level(&slow, true)
+        });
+        assert!(packed.saved >= lv.need && strolling.saved < lv.need);
+    }
+
+    /// A timed door shuts again, but never on somebody, and its lever works a second time.
+    #[test]
+    fn timed_door_shuts_and_reopens() {
+        let mut lv = all_levels()[1][2].clone();
+        lv.gizmos[1].x = 10;
+        lv.skills = [0; 8];
+        let mut sim = Sim::new(&lv);
+        let (mut opened, mut shut) = (0, 0);
+        for _ in 0..1500 {
+            sim.step();
+            for e in sim.events.drain(..) {
+                match e {
+                    Event::Tapped(0 | 1) => opened += 1,
+                    Event::Arrived(0) => shut += 1,
+                    _ => {}
+                }
+            }
+            for w in sim.walkers.iter().filter(|w| w.active()) {
+                assert!(!sim.solid(w.x, w.y), "a door fell on {}", w.id);
+            }
+        }
+        assert!(opened > 2 && shut > 1, "{opened} {shut}");
+    }
+
     #[test]
     fn levels_need_skills() {
         let mut trivial = Vec::new();
@@ -868,7 +312,7 @@ mod tests {
                 }
                 let sim = run_level(&lv, false);
                 if sim.saved >= lv.need {
-                    trivial.push(lv.name.clone());
+                    trivial.push(format!("{} {}/{}", lv.name, sim.saved, lv.need));
                 }
             }
         }

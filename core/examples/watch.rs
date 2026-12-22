@@ -9,7 +9,8 @@ fn main() {
     let mut player = SolutionPlayer::new(lv);
     while !sim.finished {
         if sim.tick.is_multiple_of(every) {
-            println!("t={} out={} saved={} dead={} ink={}", sim.tick, sim.out(), sim.saved, sim.dead, sim.ink);
+            let vents: Vec<_> = sim.gizmos.iter().filter(|g| matches!(g.kind, Kind::Jet { .. })).map(|g| if g.blowing() { "on" } else { "off" }).collect();
+            println!("t={} out={} saved={} dead={} ink={} vents={vents:?}", sim.tick, sim.out(), sim.saved, sim.dead, sim.ink);
             for y in (0..sim.h).rev() {
                 let row: String = (0..sim.w)
                     .map(|x| {
@@ -18,6 +19,16 @@ fn main() {
                         }
                         if (x, y) == lv.exit {
                             return 'E';
+                        }
+                        if sim.scalding(x, y) {
+                            return '!';
+                        }
+                        if let Some(g) = sim.gizmos.iter().find(|g| (g.y == y) && (g.x..g.x + g.w).contains(&x)) {
+                            match g.kind {
+                                Kind::Lever { .. } => return 'L',
+                                Kind::Jet { .. } => return 'v',
+                                _ => {}
+                            }
                         }
                         match sim.get(x, y) {
                             Cell::Air => '.',
@@ -37,11 +48,18 @@ fn main() {
                 println!("{row}");
             }
         }
+        let n = player.log.len();
         player.update(&mut sim);
+        for m in &player.log[n..] {
+            println!("  t={} {:?} at {:?} facing {}", m.tick, m.todo, m.at, m.dir);
+        }
         sim.step();
         for e in sim.events.drain(..) {
-            if let Event::Died { x, y, kind, .. } = e {
-                println!("died {kind:?} at {x},{y}");
+            match e {
+                Event::Died { id, x, y, kind } => println!("  t={} {id} died {kind:?} at {x},{y}", sim.tick),
+                Event::Saved(id) => println!("  t={} {id} home", sim.tick),
+                Event::Tapped(i) => println!("  t={} {:?} {i}", sim.tick, sim.gizmos[i].prop),
+                _ => {}
             }
         }
     }

@@ -215,6 +215,9 @@ pub enum Prop {
     Pearl,
     Sluice,
     Turtle,
+    Door,
+    Lever,
+    Vent,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -257,10 +260,18 @@ pub enum Kind {
     Sluice { h: i32, open: bool },
     /// Air that carries gliders along.
     Wind { h: i32, push: (i32, i32) },
+    /// Shut until a lever opens it; after `hold` ticks it falls shut again (0: never).
+    Door { h: i32, hold: u32, open: bool, clock: u32 },
+    /// Whoever walks past pulls it, and that sets off gizmo `target`.
+    Lever { target: usize, pulled: bool },
+    /// Quiet for `off` ticks, then deadly for `on`.
+    Jet { h: i32, on: u32, off: u32, clock: u32 },
 }
 
 pub const SWING: u32 = 14;
 pub const TOPPLE: u32 = 18;
+/// How long before it blows a vent starts to hiss.
+pub const HISS: u32 = 24;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Gizmo {
@@ -271,23 +282,35 @@ pub struct Gizmo {
     pub from: (i32, i32),
     pub wait: u32,
     pub period: u32,
+    /// Set off by a lever, so tapping it does nothing.
+    pub wired: bool,
     pub kind: Kind,
 }
 
 impl Gizmo {
     pub fn new(prop: Prop, x: i32, y: i32, w: i32, kind: Kind) -> Gizmo {
-        Gizmo { prop, x, y, w, from: (x, y), wait: 0, period: 1, kind }
+        Gizmo { prop, x, y, w, from: (x, y), wait: 0, period: 1, wired: false, kind }
     }
 
     /// Whether a tap does anything right now.
     pub fn ready(&self) -> bool {
+        !self.wired && self.idle()
+    }
+
+    fn idle(&self) -> bool {
         match &self.kind {
             Kind::Ride { going, .. } => !going,
             Kind::Hand { swing, .. } => *swing == 0,
             Kind::Ball { fate, .. } => *fate == Fate::Ready,
             Kind::Sluice { open, .. } => !open,
-            Kind::Column { .. } | Kind::Wind { .. } => false,
+            Kind::Door { open, .. } => !open,
+            Kind::Column { .. } | Kind::Wind { .. } | Kind::Lever { .. } | Kind::Jet { .. } => false,
         }
+    }
+
+    /// Whether a vent is blowing right now.
+    pub fn blowing(&self) -> bool {
+        matches!(self.kind, Kind::Jet { off, clock, .. } if clock >= off)
     }
 
     /// Where it is drawn, given the fraction of time since the last tick.
@@ -313,7 +336,7 @@ impl Gizmo {
             Kind::Ball { .. } => vec![(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)],
             Kind::Column { h, fate: Fate::Ready, .. } => (0..*h).map(|k| (x, y + k)).collect(),
             Kind::Column { h, dir, fate: Fate::Done, .. } => (1..=*h).map(|k| (x + dir * k, y)).collect(),
-            Kind::Sluice { h, open: false } => (0..*h).map(|k| (x, y + k)).collect(),
+            Kind::Sluice { h, open: false } | Kind::Door { h, open: false, .. } => (0..*h).map(|k| (x, y + k)).collect(),
             _ => vec![],
         }
     }
@@ -336,8 +359,12 @@ impl Sim {
     }
 
     pub fn tap(&mut self, i: usize) -> bool {
+        self.gizmos.get(i).is_some_and(|g| g.ready()) && self.set_off(i)
+    }
+
+    fn set_off(&mut self, i: usize) -> bool {
         let Some(mut g) = self.gizmos.get(i).cloned() else { return false };
-        if !g.ready() {
+        if !g.idle() {
             return false;
         }
         match &mut g.kind {
@@ -350,6 +377,12 @@ impl Sim {
             Kind::Ball { fate, .. } => *fate = Fate::Going,
             Kind::Sluice { open, h } => {
                 *open = true;
+                let gate: Vec<_> = (0..*h).map(|k| (g.x, g.y + k)).collect();
+                self.put(&gate, Cell::Machine, Cell::Air);
+            }
+            Kind::Door { h, hold, open, clock } => {
+                *open = true;
+                *clock = *hold;
                 let gate: Vec<_> = (0..*h).map(|k| (g.x, g.y + k)).collect();
                 self.put(&gate, Cell::Machine, Cell::Air);
             }
@@ -381,10 +414,15 @@ impl Sim {
                     Kind::Hand { .. } => self.run_hand(i, &mut g),
                     Kind::Ball { .. } => self.run_ball(&mut g),
                     Kind::Column { .. } => self.run_column(&mut g),
+                    Kind::Door { .. } => self.run_door(i, &mut g),
+                    Kind::Jet { on, off, ref mut clock, .. } => *clock = (*clock + 1) % (on + off),
                     _ => {}
                 }
             }
             self.gizmos[i] = g;
+        }
+        for i in 0..self.gizmos.len() {
+            self.run_lever(i);
         }
         if self.tick.is_multiple_of(2) {
             self.run_snow();
@@ -475,6 +513,45 @@ impl Sim {
             self.swing(g);
             self.events.push(Event::Tapped(i));
         }
+    }
+
+    fn run_door(&mut self, i: usize, g: &mut Gizmo) {
+        let (x, y) = (g.x, g.y);
+        let Kind::Door { h, hold, open, clock } = &mut g.kind else { return };
+        if !*open || *hold == 0 {
+            return;
+        }
+        *clock = clock.saturating_sub(1);
+        // Never falls shut on somebody.
+        let h = *h;
+        if *clock == 0 && !self.walkers.iter().any(|w| w.active() && w.x == x && (y..y + h).contains(&w.y)) {
+            *open = false;
+            self.put(&g.cells(), Cell::Air, Cell::Machine);
+            self.events.push(Event::Arrived(i));
+        }
+    }
+
+    fn run_lever(&mut self, i: usize) {
+        let g = &self.gizmos[i];
+        let Kind::Lever { target, pulled } = g.kind else { return };
+        // Swings back once its door has fallen shut.
+        let shut = matches!(self.gizmos.get(target), Some(Gizmo { kind: Kind::Door { open: false, .. }, .. }));
+        let mut now = pulled && !shut;
+        if !now && self.walkers.iter().any(|w| w.active() && (w.x, w.y) == (g.x, g.y)) {
+            now = true;
+            self.set_off(target);
+            self.events.push(Event::Tapped(i));
+        }
+        if let Kind::Lever { pulled, .. } = &mut self.gizmos[i].kind {
+            *pulled = now;
+        }
+    }
+
+    /// Whether a vent is blowing through this cell.
+    pub fn scalding(&self, x: i32, y: i32) -> bool {
+        self.gizmos.iter().any(|g| {
+            matches!(g.kind, Kind::Jet { h, .. } if g.blowing() && (g.x..g.x + g.w).contains(&x) && (g.y..g.y + h).contains(&y))
+        })
     }
 
     fn run_ball(&mut self, g: &mut Gizmo) {
@@ -718,12 +795,32 @@ impl Sim {
 
 // ---------- solutions ----------
 
+/// One move of a solution, as it was played.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mark {
+    pub tick: u32,
+    pub at: (f32, f32),
+    /// The way the zemming faced.
+    pub dir: i32,
+    pub todo: Todo,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Todo {
+    Give(Skill),
+    Draw(Vec<(f32, f32)>),
+    Tap,
+    Rate(i32),
+}
+
 #[derive(Clone, Debug)]
 pub enum When {
     /// This many ticks after the previous cue.
     After(u32),
     /// Someone stands here.
     At(i32, i32),
+    /// The game has run for this many ticks.
+    Tick(u32),
     /// A landmark waits at its first stop with at least this many aboard.
     Aboard(usize, usize),
 }
@@ -749,12 +846,18 @@ pub(crate) struct CuePlayer {
     since: u32,
 }
 
+/// Where a finger goes to set off a landmark.
+fn grip(g: &Gizmo) -> (f32, f32) {
+    (g.x as f32 + g.w as f32 * 0.5, g.y as f32 + 1.0)
+}
+
 impl CuePlayer {
-    pub fn update(&mut self, sim: &mut Sim) {
+    pub fn update(&mut self, sim: &mut Sim, log: &mut Vec<Mark>) {
         let level = sim.level.clone();
         let Some(cue) = level.cues.get(self.next) else { return };
         let due = match cue.when {
             When::After(n) => sim.tick >= self.since + n,
+            When::Tick(t) => sim.tick >= t,
             When::At(x, y) => sim.walkers.iter().any(|w| w.active() && (w.x, w.y) == (x, y)),
             When::Aboard(i, n) => sim.gizmos.get(i).is_some_and(|g| {
                 let home = matches!(g.kind, Kind::Ride { at: 0, going: false, .. });
@@ -773,6 +876,12 @@ impl CuePlayer {
             }
         };
         if ok {
+            let (at, todo) = match &cue.act {
+                Act::Draw(p) => (p[0], Todo::Draw(p.clone())),
+                Act::Tap(i) => (grip(&sim.gizmos[*i]), Todo::Tap),
+                Act::Rate(r) => ((level.entrance.0 as f32 + 0.5, level.entrance.1 as f32), Todo::Rate(*r)),
+            };
+            log.push(Mark { tick: sim.tick, at, dir: 1, todo });
             self.next += 1;
             self.since = sim.tick;
         }

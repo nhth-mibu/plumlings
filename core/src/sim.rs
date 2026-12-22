@@ -382,7 +382,7 @@ impl Sim {
             }
             w.burst = Some(t - 1);
         }
-        if self.get(w.x, w.y) == Cell::Flood {
+        if self.get(w.x, w.y) == Cell::Flood || self.scalding(w.x, w.y) {
             self.die(&mut w, Death::Hazard);
             self.walkers[i] = w;
             return;
@@ -597,7 +597,7 @@ impl Sim {
             w.count = 0;
             wait(w, TUNNEL);
             self.check_cell(w);
-        } else if c == Cell::Steel || w.dug || w.count >= 3 {
+        } else if c.solid() || w.dug || w.count >= 3 {
             w.state = State::Walking;
             self.act_walk(w);
         } else {
