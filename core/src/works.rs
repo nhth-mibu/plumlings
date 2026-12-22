@@ -139,7 +139,7 @@ impl Sim {
             w.state = State::Falling;
             wait(w, 1);
         } else if w.count == 1 {
-            if self.solid(w.x, w.y - 1) {
+            if self.firm(w.x, w.y - 1) {
                 w.state = State::Walking;
                 wait(w, 2);
             } else {
@@ -159,7 +159,7 @@ impl Sim {
             w.y += 1;
             wait(w, CLIMB);
         } else {
-            let ledge = |s: i32| self.solid(w.x + s, w.y - 1) && !self.solid(w.x + s, w.y);
+            let ledge = |s: i32| self.firm(w.x + s, w.y - 1) && !self.firm(w.x + s, w.y);
             if ledge(w.dir) || ledge(-w.dir) {
                 if !ledge(w.dir) {
                     w.dir = -w.dir;
