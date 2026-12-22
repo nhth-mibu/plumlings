@@ -873,4 +873,28 @@ mod tests {
         }
         assert!(trivial.is_empty(), "solvable without skills: {:?}", trivial);
     }
+
+    #[test]
+    fn climbers_only_climb_real_walls() {
+        for lv in all_levels().iter().flatten() {
+            for solve in [false, true] {
+                let mut sim = Sim::new(lv);
+                sim.skills[Skill::Climb.index()] += lv.count;
+                let mut player = SolutionPlayer::new(lv);
+                while !sim.finished {
+                    if solve {
+                        player.update(&mut sim);
+                    }
+                    for i in 0..sim.walkers.len() {
+                        sim.assign(i, Skill::Climb);
+                    }
+                    sim.step();
+                    for w in sim.walkers.iter().filter(|w| w.state == State::Climbing) {
+                        let wall = w.x + w.dir;
+                        assert!((0..sim.w).contains(&wall), "{}: climbs thin air at {},{}", lv.name, w.x, w.y);
+                    }
+                }
+            }
+        }
+    }
 }

@@ -507,7 +507,8 @@ impl Sim {
         } else if !self.solid(nx, w.y + 1) && !self.solid(w.x, w.y + 1) {
             w.x = nx;
             w.y += 1;
-        } else if w.climber {
+        } else if w.climber && (0..self.w).contains(&nx) {
+            // The edge of the level turns walkers back, but there is no wall to climb.
             w.state = State::Climbing;
             wait(w, CLIMB);
             return;
