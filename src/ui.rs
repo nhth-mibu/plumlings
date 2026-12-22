@@ -884,10 +884,15 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                 ..default()
             })
             .with_children(|bar| {
+                // A little wider than its buttons: rounding at some window sizes would push the last
+                // one onto a new line, out of sight.
+                let offered = lv.skills.iter().filter(|n| **n > 0).count() + (lv.ink > 0) as usize;
                 bar.spawn((
                     Node {
                         flex_direction: FlexDirection::Row,
                         flex_wrap: FlexWrap::Wrap,
+                        width: Val::Px(640.0 + 100.0 * offered as f32),
+                        max_width: Val::Percent(100.0),
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
                         padding: UiRect::all(Val::Px(10.0)),
