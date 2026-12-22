@@ -290,6 +290,7 @@ fn setup(mut commands: Commands, mut race: ResMut<Race>, mut images: ResMut<Asse
     commands.insert_resource(Cuts(cuts.collect()));
 }
 
+#[allow(clippy::too_many_arguments)]
 /// Puts the cut-outs where the earlier run had its figures at this moment.
 fn haunt(
     mut commands: Commands,

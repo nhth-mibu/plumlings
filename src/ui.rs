@@ -598,7 +598,7 @@ fn rebuild_ui(
                         if let Some(t) = out.time {
                             let line = match out.rival {
                                 Some(r) => versus(t, r),
-                                None => format!("Your ghost will run {}. Try to beat it!", clock(t)),
+                                None => format!("Your {} is now the ghost to beat", clock(t)),
                             };
                             q.spawn(b.text(line, 18.0, hex("9fd4ff")));
                         }
@@ -694,7 +694,7 @@ fn rebuild_ui(
                     }
                     q.spawn(Node { height: Val::Px(10.0), ..default() });
                     q.spawn(b.text("Pen (9): drag to draw with living ink. Across is a bridge or a ramp, upright is a wall, and upright beside a ledge is a rope. Tap a landmark with a gold marker to work it. Hold Rewind (Z) to turn back time. A lever opens the door of its colour. Vents hiss before they blow. Very hard levels have a Hint button that draws the way.", 18.0, GOLD));
-                    q.spawn(b.text("Every level has three stars: one for bringing everyone home, one for using few tools and one for being fast. You can earn them one at a time. Your fastest run comes back as a blue ghost to race.", 18.0, GOLD));
+                    q.spawn(b.text("Three stars per level: everyone home, few tools, and fast. Earn them one by one. Your fastest run comes back as a blue ghost to race.", 18.0, GOLD));
                     q.spawn(b.text("Keys: 1-8 skills · 9 pen · Z rewind · Space pause · F fast · R restart · +/- release rate · H hint · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, SOFT));
                     button(q, &b, "Close", Action::CloseOverlay, 220.0, true);
                 });
