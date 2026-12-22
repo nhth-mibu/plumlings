@@ -351,6 +351,11 @@ impl Sim {
         }
     }
 
+    /// From "Burst all" until nobody is left to go off.
+    pub fn bursting(&self) -> bool {
+        self.nuking && !self.finished && self.out() > 0
+    }
+
     pub fn step(&mut self) {
         if self.finished {
             return;

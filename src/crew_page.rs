@@ -4,6 +4,7 @@
 use crate::crew::{full_crew, Crew, Member};
 use crate::figure::{animate_dancers, costume, dress, Dancer, Wear, SCALE};
 use crate::game::{CamRig, Game, Kit};
+use crate::icons::Icon;
 use crate::look::CITIES;
 use crate::settings::{Progress, Settings};
 use crate::ui::{center_root, Action, Screen, UiState, ACCENT, B};
@@ -181,6 +182,14 @@ fn inked(p: &mut ChildSpawnerCommands, action: Action, width: Val, height: f32, 
     .with_children(f);
 }
 
+/// A picture and a word side by side.
+fn worded(c: &mut ChildSpawnerCommands, b: &B, icon: Icon, label: &str, size: f32) {
+    c.spawn(Node { align_items: AlignItems::Center, column_gap: Val::Px(9.0), ..default() }).with_children(|c| {
+        c.spawn(b.icon(icon, size * 1.15, BLACK));
+        c.spawn(b.text(label, size, BLACK));
+    });
+}
+
 fn row(gap: f32) -> Node {
     Node { flex_direction: FlexDirection::Row, width: Val::Percent(100.0), align_items: AlignItems::Center, justify_content: JustifyContent::SpaceBetween, column_gap: Val::Px(gap), ..default() }
 }
@@ -233,7 +242,7 @@ fn roll_call(q: &mut ChildSpawnerCommands, b: &B, crew: &Crew, page: &CrewPage) 
         q.spawn(b.text(format!("Not forgotten: {}{more}.", last.join(", ")), 15.0, FAINT));
     }
     inked(q, Action::CloseCrew, Val::Percent(100.0), 46.0, PALE, |c| {
-        c.spawn(b.text("Back", 20.0, BLACK));
+        worded(c, b, Icon::Back, "Back", 20.0);
     });
 }
 
@@ -269,7 +278,7 @@ fn portrait(q: &mut ChildSpawnerCommands, b: &B, crew: &Crew, p: &Progress, sett
         }
         q.spawn(b.text("Those you dress travel first, and keep it on at Christmas too.", 14.0, FAINT));
         inked(q, Action::Crew(Act::Same), Val::Percent(100.0), 44.0, PALE, |c| {
-            c.spawn(b.text("The same for everyone", 18.0, BLACK));
+            worded(c, b, Icon::Crew, "The same for everyone", 18.0);
         });
     } else {
         q.spawn(b.text("The wardrobe", 40.0, BLACK));
@@ -279,7 +288,7 @@ fn portrait(q: &mut ChildSpawnerCommands, b: &B, crew: &Crew, p: &Progress, sett
     let every = all().filter(|i| i.exists(p)).count();
     let fresh = crew.new.len();
     inked(q, Action::Crew(Act::Collection), Val::Percent(100.0), 54.0, ACCENT, |c| {
-        c.spawn(b.text("Collection", 20.0, BLACK));
+        worded(c, b, Icon::Shirt, "Collection", 20.0);
         let new = if fresh > 0 { format!(", {fresh} new") } else { String::new() };
         c.spawn(b.text(format!("{have} of {every} won{new}"), 14.0, PLUM));
     });
@@ -302,7 +311,7 @@ fn collection(r: &mut ChildSpawnerCommands, b: &B, crew: &Crew, p: &Progress) {
             let who = crew.joined().next().is_some();
             r.spawn(b.text(if who { "Pick something you have won to put it on." } else { "Bring somebody home first, then dress them up here." }, 17.0, PLUM));
             inked(r, Action::Crew(Act::Collection), Val::Px(130.0), 40.0, PALE, |c| {
-                c.spawn(b.text("Close", 19.0, BLACK));
+                worded(c, b, Icon::Cross, "Close", 19.0);
             });
         });
         for (city, place) in CITIES.iter().enumerate() {
