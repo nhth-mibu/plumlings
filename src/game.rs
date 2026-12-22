@@ -6,7 +6,7 @@ use crate::fx::{self, Fx, Particles, Rng};
 use crate::library::asset;
 use crate::look::*;
 use crate::settings::{Progress, Settings};
-use crate::terrain::{deck_mesh, liquid_mesh, Ground, MeshBuf, Rock};
+use crate::terrain::{deck_mesh, liquid_key, liquid_mesh, Ground, MeshBuf, Rock};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::asset::RenderAssetUsages;
 use bevy::core_pipeline::tonemapping::Tonemapping;
@@ -179,7 +179,7 @@ struct RimLight;
 #[derive(Component)]
 struct Matte;
 #[derive(Component)]
-struct HazardSurface;
+struct HazardSurface(u64);
 #[derive(Component)]
 struct Spin(f32);
 #[derive(Component)]
@@ -906,7 +906,7 @@ fn load_level(
     }
     commands.spawn((
         LevelEntity,
-        HazardSurface,
+        HazardSurface(liquid_key(&game.sim, Cell::Hazard)),
         Mesh3d(meshes.add(liquid_mesh(&game.sim, Cell::Hazard))),
         MeshMaterial3d(kit.water[world].clone()),
         Transform::default(),
@@ -1140,7 +1140,7 @@ fn rebuild_terrain(
     mut game: ResMut<Game>,
     time: Res<Time>,
     mut chunks: Query<(&GroundChunk, &mut Mesh3d), Without<HazardSurface>>,
-    hazard: Query<&Mesh3d, With<HazardSurface>>,
+    mut hazard: Query<(&Mesh3d, &mut HazardSurface)>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut decor: Query<(&Decor, &mut Visibility)>,
     decks: Query<(Entity, &Deck)>,
@@ -1170,9 +1170,14 @@ fn rebuild_terrain(
         return;
     }
     g.liquid_dirty = false;
-    if let Ok(m) = hazard.single() {
-        if let Some(mesh) = meshes.get_mut(&m.0) {
-            *mesh = liquid_mesh(&g.sim, Cell::Hazard);
+    // Pools that did not change keep their mesh.
+    let key = liquid_key(&g.sim, Cell::Hazard);
+    if let Ok((m, mut was)) = hazard.single_mut() {
+        if was.0 != key {
+            was.0 = key;
+            if let Some(mesh) = meshes.get_mut(&m.0) {
+                *mesh = liquid_mesh(&g.sim, Cell::Hazard);
+            }
         }
     }
     // Plants stand while their ground does (rewinding brings both back).

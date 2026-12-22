@@ -3,7 +3,7 @@
 use crate::audio::{PlayAt, PlaySfx, Sfx};
 use crate::fx::{Particles, Puff, Tile};
 use crate::game::{Game, Kit, LevelEntity, MainCam, Play, RenderView};
-use crate::terrain::{liquid_mesh, MeshBuf};
+use crate::terrain::{liquid_key, liquid_mesh, MeshBuf};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
@@ -42,8 +42,9 @@ struct StrokeVis {
     t: f32,
 }
 
+/// Running water, with the `liquid_key` it was built from.
 #[derive(Component)]
-struct FloodSurface;
+struct FloodSurface(u64);
 
 /// Where a point on the screen meets the lane the zemmings walk in.
 pub fn on_lane(cam: &Camera, at: &GlobalTransform, p: Vec2) -> Option<Vec2> {
@@ -182,7 +183,7 @@ fn draw_works(
     kit: Res<Kit>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut strokes: Query<(Entity, &StrokeVis, &mut Mesh3d), Without<FloodSurface>>,
-    mut flood: Query<&mut Mesh3d, With<FloodSurface>>,
+    mut flood: Query<(&mut Mesh3d, &mut Visibility, &mut FloodSurface)>,
     mut ps: ResMut<Particles>,
     mut at: EventWriter<PlayAt>,
 ) {
@@ -191,16 +192,22 @@ fn draw_works(
     }
     game.works_dirty = false;
     let sim = &game.sim;
-    let water = liquid_mesh(sim, Cell::Flood);
-    if let Ok(mut m) = flood.single_mut() {
-        m.0 = meshes.add(water);
+    // Snow and machines change the level all the time; the water mesh only follows the water.
+    let key = liquid_key(sim, Cell::Flood);
+    if let Ok((mut m, mut vis, mut was)) = flood.single_mut() {
+        if was.0 != key {
+            was.0 = key;
+            m.0 = meshes.add(liquid_mesh(sim, Cell::Flood));
+            *vis = if key == 0 { Visibility::Hidden } else { Visibility::Inherited };
+        }
     } else {
         commands.spawn((
-            FloodSurface,
+            FloodSurface(key),
             LevelEntity,
-            Mesh3d(meshes.add(water)),
+            Mesh3d(meshes.add(liquid_mesh(sim, Cell::Flood))),
             MeshMaterial3d(kit.water[0].clone()),
             Transform::default(),
+            if key == 0 { Visibility::Hidden } else { Visibility::Inherited },
             NoFrustumCulling,
             NotShadowCaster,
         ));

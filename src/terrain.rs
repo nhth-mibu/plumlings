@@ -477,6 +477,18 @@ impl Ground {
     }
 }
 
+/// Where a liquid stands and what surrounds it, as one number: the same number, the same mesh.
+/// Zero when there is none.
+pub fn liquid_key(sim: &Sim, kind: Cell) -> u64 {
+    let mut key = 0u64;
+    for (i, _) in sim.grid.iter().enumerate().filter(|(_, c)| **c == kind) {
+        let (x, y) = (i as i32 % sim.w, i as i32 / sim.w);
+        let walls = (sim.solid(x - 1, y) as u64) << 2 | (sim.solid(x + 1, y) as u64) << 1 | sim.solid(x, y - 1) as u64;
+        key = (key ^ ((i as u64 + 1) << 3 | walls)).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(23);
+    }
+    key
+}
+
 /// Pools and the falls that spill from them over the front edge.
 pub fn liquid_mesh(sim: &Sim, kind: Cell) -> Mesh {
     let mut b = MeshBuf::default();
