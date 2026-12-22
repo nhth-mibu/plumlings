@@ -6,19 +6,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#8ed6ff">
+<meta name="theme-color" content="#0b0d14">
 <style>
-  html, body { margin: 0; height: 100%; background: #8ed6ff; overflow: hidden; overscroll-behavior: none; }
-  body { font: 600 17px/1.4 system-ui, sans-serif; color: #1f1638; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; height: 100%; background: #0b0d14; overflow: hidden; overscroll-behavior: none; }
+  body { font: 600 17px/1.4 system-ui, sans-serif; color: #e6e8ef; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* Full screen on phones, tablets and foldables in any posture; keep clear of notches and hinges' safe areas. */
   #stage { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
   #stage > div { width: 100%; height: 100%; }
   canvas#zemmings { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
-  #loader { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(#8ed6ff, #c9ecff); z-index: 5; transition: opacity .4s; }
+  #loader { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(#1b2342, #7a4a5c 70%, #e0a070); z-index: 5; transition: opacity .4s; }
   #loader .box { text-align: center; padding: 24px; }
-  #loader h1 { font-size: clamp(44px, 12vw, 92px); margin: 0 0 6px; color: #fff; text-shadow: 3px 5px 0 rgba(40,20,80,.35); letter-spacing: .5px; }
-  #bar { width: min(320px, 70vw); height: 14px; border-radius: 8px; background: rgba(255,255,255,.6); overflow: hidden; margin: 18px auto 8px; }
-  #bar i { display: block; height: 100%; width: 0; background: #e0322f; transition: width .2s; }
+  #loader h1 { font-size: clamp(44px, 12vw, 92px); margin: 0 0 6px; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,.45); letter-spacing: .5px; }
+  #bar { width: min(320px, 70vw); height: 14px; border-radius: 8px; background: rgba(255,255,255,.18); overflow: hidden; margin: 18px auto 8px; }
+  #bar i { display: block; height: 100%; width: 0; background: #faa842; transition: width .2s; }
   #msg { min-height: 1.4em; }
 </style>
 </head>

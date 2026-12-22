@@ -2,3 +2,5 @@
 *.png
 !assets/**/*.png
 /web/pkg
+/web/assets
+__pycache__/

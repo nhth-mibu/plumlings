@@ -1,11 +1,21 @@
 //! Developer hooks, driven by environment variables (used for automated screenshots):
 //! ZEMMINGS_AUTOPLAY=2-5  starts level 2-5 and plays its built-in solution.
+//! ZEMMINGS_STEP=0.05  runs on a fixed clock and draws the 3D view only around each screenshot,
+//!                      which keeps software-rendered checks quick and repeatable.
+//! ZEMMINGS_CLOSE=9  keeps the camera that close to whoever is using a skill.
+//! ZEMMINGS_CHRISTMAS=0  city outfits, 1: Christmas figures (with ZEMMINGS_AUTOPLAY).
+//! ZEMMINGS_PARADE=0  lines up eight costumes from that number on, facing the camera.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
-use crate::game::{Game, LoadLevel};
+use crate::figure::{dress, SCALE};
+use crate::game::{CamRig, Game, Kit, LoadLevel, MainCam, Smooth};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::prelude::*;
+use bevy::time::TimeUpdateStrategy;
+use bevy::render::view::RenderLayers;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot};
+use std::time::Duration;
+use zemmings_core::{State, Walker};
 
 pub struct DevPlugin;
 
@@ -28,10 +38,49 @@ impl Plugin for DevPlugin {
         app.insert_resource(Shots(shots))
             .add_systems(PostStartup, autoplay)
             .add_systems(Update, take_shots);
+        if let Some(d) = std::env::var("ZEMMINGS_CLOSE").ok().and_then(|v| v.parse::<f32>().ok()) {
+            app.add_systems(Update, move |game: Res<Game>, mut rig: ResMut<CamRig>| {
+                let busy = |w: &&Walker| w.active() && w.state != State::Walking;
+                let Some(w) = game.sim.walkers.iter().find(|w| w.burst.is_some()).or(game.sim.walkers.iter().find(busy)) else {
+                    return;
+                };
+                rig.goal_target = Vec3::new(w.x as f32 + 0.5, w.y as f32 + 1.2, 0.0);
+                rig.target = rig.goal_target;
+                rig.goal_dist = d;
+                rig.dist = d;
+            });
+        }
+        if let Some(first) = std::env::var("ZEMMINGS_PARADE").ok().and_then(|v| v.parse::<usize>().ok()) {
+            app.add_systems(
+                Update,
+                move |mut commands: Commands, kit: Res<Kit>, time: Res<Time>, mut rig: ResMut<CamRig>, mut done: Local<bool>| {
+                    let middle = Vec3::new(20.0, 14.0, 6.0);
+                    rig.goal_target = middle + Vec3::Y * 0.15;
+                    rig.target = rig.goal_target;
+                    rig.goal_dist = 10.5;
+                    rig.dist = rig.goal_dist;
+                    if *done || time.elapsed_secs() < 0.5 {
+                        return;
+                    }
+                    *done = true;
+                    for (i, wear) in kit.wardrobe.iter().skip(first).take(8).enumerate() {
+                        let at = middle + Vec3::new((i % 4) as f32 * 1.5 - 2.25, 0.35 - (i / 4) as f32 * 1.95, 0.0);
+                        let turn = Quat::from_rotation_y([0.35, -0.35][i % 2]);
+                        commands
+                            .spawn((Transform::from_translation(at).with_rotation(turn).with_scale(Vec3::splat(SCALE)), Visibility::default()))
+                            .with_children(|root| dress(root, &kit, wear));
+                    }
+                },
+            );
+        }
+        if let Some(step) = std::env::var("ZEMMINGS_STEP").ok().and_then(|v| v.parse().ok()) {
+            app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(step)))
+                .add_systems(Last, skip_drawing);
+        }
     }
 }
 
-fn autoplay(mut game: ResMut<Game>, mut ui: ResMut<UiState>, mut load: EventWriter<LoadLevel>) {
+fn autoplay(mut game: ResMut<Game>, mut settings: ResMut<crate::settings::Settings>, mut ui: ResMut<UiState>, mut load: EventWriter<LoadLevel>) {
     let Ok(v) = std::env::var("ZEMMINGS_AUTOPLAY") else {
         return;
     };
@@ -41,6 +90,9 @@ fn autoplay(mut game: ResMut<Game>, mut ui: ResMut<UiState>, mut load: EventWrit
     let (Ok(w), Ok(i)) = (w.parse::<usize>(), i.parse::<usize>()) else {
         return;
     };
+    if let Some(on) = std::env::var("ZEMMINGS_CHRISTMAS").ok().and_then(|v| v.parse::<u8>().ok()) {
+        settings.christmas = on == 1;
+    }
     game.autoplay = std::env::var("ZEMMINGS_NOSOLVE").is_err();
     ui.screen = Screen::Play;
     ui.overlay = Overlay::None;
@@ -81,5 +133,32 @@ fn take_shots(
         } else {
             i += 1;
         }
+    }
+}
+
+/// Leaves the 3D view out unless a screenshot is close.
+fn skip_drawing(shots: Res<Shots>, time: Res<Time>, mut commands: Commands, mut smooth: ResMut<Smooth>, mut clock: ResMut<TimeUpdateStrategy>, cam: Query<Entity, With<MainCam>>, mut left: Local<u32>, mut frame: Local<u32>, mut step: Local<Duration>) {
+    let t = time.elapsed_secs();
+    if step.is_zero() {
+        if let TimeUpdateStrategy::ManualDuration(d) = *clock {
+            *step = d;
+        }
+    }
+    let next = shots.0.iter().map(|s| s.1 - t).fold(9.0, f32::min);
+    *clock = TimeUpdateStrategy::ManualDuration(if next < 1.0 { *step } else { Duration::from_millis(100) });
+    if next < 0.3 || t < 0.2 {
+        *left = 4;
+    }
+    *left = left.saturating_sub(1);
+    // Pictures, meshes and shaders get ready during the first, slowed-down frames.
+    *frame += 1;
+    let warm_up = *frame < 60;
+    if warm_up {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    smooth.scale = if *left > 0 { 1.0 } else { 0.05 };
+    smooth.pinned = true;
+    for c in cam.iter() {
+        commands.entity(c).insert(RenderLayers::layer(if *left > 0 || warm_up { 0 } else { 31 }));
     }
 }

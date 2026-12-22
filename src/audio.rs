@@ -1,227 +1,294 @@
-//! Tiny synthesizer: every sound effect is generated at startup, so the game needs no audio files.
+//! Sound: recorded-style effects placed in space, ambience for each world and music for each city.
+//!
+//! Every file is produced by tools/bake/sounds.py and tools/bake/music.py. Nothing is sampled.
 
-use bevy::audio::{AudioSource, PlaybackSettings, Volume};
+use crate::game::{Game, LevelEntity};
+use crate::library::asset;
+use crate::look::CITIES;
+use crate::settings::Settings;
+use bevy::audio::{AudioSinkPlayback, PlaybackMode, SpatialScale, Volume};
 use bevy::prelude::*;
-use std::f32::consts::TAU;
-use std::sync::Arc;
-
-const RATE: u32 = 44_100;
+use std::collections::HashMap;
+use zemmings_core::{Cell, State};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Sfx {
     Spawn,
     Assign,
+    Step,
     Land,
     Splat,
     Splash,
+    Sizzle,
     Boom,
     Saved,
-    Build,
-    Dig,
+    Pick,
+    Crumble,
+    Hammer,
+    Plank,
+    Axe,
+    Chute,
     Click,
     Win,
     Lose,
     Denied,
-    Boing,
     Whee,
-    Gulp,
+    Yelp,
 }
 
-const ALL: [Sfx; 16] = [
-    Sfx::Boing,
-    Sfx::Whee,
-    Sfx::Gulp,
-    Sfx::Spawn,
-    Sfx::Assign,
-    Sfx::Land,
-    Sfx::Splat,
-    Sfx::Splash,
-    Sfx::Boom,
-    Sfx::Saved,
-    Sfx::Build,
-    Sfx::Dig,
-    Sfx::Click,
-    Sfx::Win,
-    Sfx::Lose,
-    Sfx::Denied,
+/// Effect, file stem, number of takes, shortest gap between plays, volume, pitch spread.
+type Spec = (Sfx, &'static str, usize, f32, f32, f32);
+
+#[rustfmt::skip]
+const SPECS: [Spec; 21] = [
+    (Sfx::Spawn,   "spawn",   2, 0.08, 0.55, 0.08),
+    (Sfx::Assign,  "assign",  1, 0.05, 0.50, 0.0),
+    (Sfx::Step,    "step",    4, 0.045, 0.75, 0.12),
+    (Sfx::Land,    "land",    3, 0.05, 0.85, 0.08),
+    (Sfx::Splat,   "splat",   1, 0.08, 1.0, 0.06),
+    (Sfx::Splash,  "splash",  2, 0.08, 1.0, 0.08),
+    (Sfx::Sizzle,  "sizzle",  2, 0.08, 1.0, 0.08),
+    (Sfx::Boom,    "boom",    2, 0.07, 1.0, 0.05),
+    (Sfx::Saved,   "saved",   3, 0.08, 0.7, 0.0),
+    (Sfx::Pick,    "pick",    4, 0.05, 0.95, 0.08),
+    (Sfx::Crumble, "crumble", 3, 0.08, 0.85, 0.10),
+    (Sfx::Hammer,  "hammer",  4, 0.05, 0.85, 0.05),
+    (Sfx::Plank,   "plank",   3, 0.05, 0.85, 0.08),
+    (Sfx::Axe,     "axe",     3, 0.05, 0.7, 0.08),
+    (Sfx::Chute,   "chute",   2, 0.10, 0.95, 0.05),
+    (Sfx::Click,   "click",   1, 0.03, 0.5, 0.0),
+    (Sfx::Win,     "win",     1, 0.5, 0.85, 0.0),
+    (Sfx::Lose,    "lose",    1, 0.5, 0.8, 0.0),
+    (Sfx::Denied,  "denied",  1, 0.05, 0.5, 0.0),
+    (Sfx::Whee,    "whee",    2, 0.15, 0.6, 0.06),
+    (Sfx::Yelp,    "yelp",    3, 0.10, 0.65, 0.08),
 ];
+
+/// Interface sounds and anything else without a place.
+#[derive(Event)]
+pub struct PlaySfx(pub Sfx);
+
+/// A sound at a point in the level, with its own loudness.
+#[derive(Event)]
+pub struct PlayAt(pub Sfx, pub Vec3, pub f32);
 
 #[derive(Resource)]
 pub struct Sounds {
-    handles: Vec<(Sfx, Handle<AudioSource>)>,
-    last: Vec<(Sfx, f32)>,
+    takes: HashMap<(Sfx, usize), Vec<Handle<AudioSource>>>,
+    last: HashMap<Sfx, f32>,
+    seed: u32,
+    /// Follows the volume setting.
     pub volume: f32,
+    pub music: f32,
+    /// Dips the music under explosions.
+    duck: f32,
+    city: Option<usize>,
 }
 
-#[derive(Event)]
-pub struct PlaySfx(pub Sfx);
+/// Loops that fade with what is happening on screen.
+#[derive(Component, Clone, Copy, PartialEq)]
+enum Bed {
+    Air,
+    Falls,
+    Drill,
+    Fuse,
+    Flutter,
+}
+
+#[derive(Component)]
+struct Music {
+    level: f32,
+    leaving: bool,
+}
+
+#[derive(Component)]
+struct Fade(f32);
 
 pub struct AudioFxPlugin;
 
 impl Plugin for AudioFxPlugin {
     fn build(&self, app: &mut App) {
         app.add_event::<PlaySfx>()
+            .add_event::<PlayAt>()
             .add_systems(Startup, setup)
-            .add_systems(Update, play);
+            .add_systems(Update, (play, change_city, mix).chain());
     }
 }
 
-fn setup(mut commands: Commands, mut sources: ResMut<Assets<AudioSource>>) {
-    let handles = ALL
-        .iter()
-        .map(|s| {
-            let bytes = wav(&synth(*s));
-            (
-                *s,
-                sources.add(AudioSource {
-                    bytes: Arc::from(bytes.into_boxed_slice()),
-                }),
-            )
-        })
-        .collect();
+const WORLDS: [&str; 3] = ["meadow", "frost", "ember"];
+
+fn setup(mut commands: Commands, server: Res<AssetServer>) {
+    let mut takes = HashMap::new();
+    for (s, stem, n, ..) in SPECS {
+        for (w, world) in WORLDS.iter().enumerate() {
+            // Footsteps depend on the ground; everything else is shared.
+            let list = (0..n)
+                .map(|i| {
+                    let name = if s == Sfx::Step { format!("step_{world}{i}") } else { format!("{stem}{i}") };
+                    server.load(asset(&format!("audio/{name}.ogg")))
+                })
+                .collect();
+            takes.insert((s, w), list);
+        }
+    }
     commands.insert_resource(Sounds {
-        handles,
-        last: Vec::new(),
+        takes,
+        last: HashMap::new(),
+        seed: 9,
         volume: 0.7,
+        music: 0.6,
+        duck: 0.0,
+        city: None,
     });
+    for (bed, file) in [(Bed::Drill, "drill"), (Bed::Fuse, "fuse"), (Bed::Flutter, "flutter")] {
+        commands.spawn((
+            bed,
+            Fade(0.0),
+            AudioPlayer::new(server.load(asset(&format!("audio/{file}.ogg")))),
+            PlaybackSettings { volume: Volume::SILENT, ..PlaybackSettings::LOOP },
+        ));
+    }
 }
 
 fn play(
     mut commands: Commands,
-    mut ev: EventReader<PlaySfx>,
+    mut ui: EventReader<PlaySfx>,
+    mut at: EventReader<PlayAt>,
     mut sounds: ResMut<Sounds>,
+    game: Res<Game>,
     time: Res<Time>,
 ) {
     let now = time.elapsed_secs();
-    for PlaySfx(s) in ev.read() {
+    // The title screen's demo plays quietly behind the menu.
+    let back = if game.demo { 0.28 } else { 1.0 };
+    let list: Vec<(Sfx, Option<Vec3>, f32)> =
+        ui.read().map(|e| (e.0, None, 1.0)).chain(at.read().map(|e| (e.0, Some(e.1), e.2 * back))).collect();
+    for (s, pos, vol) in list {
         if sounds.volume <= 0.001 {
             continue;
         }
-        if let Some((_, t)) = sounds.last.iter().find(|(k, _)| k == s) {
-            if now - *t < 0.06 {
-                continue;
+        let Some((_, _, n, gap, base, spread)) = SPECS.iter().find(|k| k.0 == s) else { continue };
+        if sounds.last.get(&s).is_some_and(|t| now - *t < *gap) {
+            continue;
+        }
+        sounds.last.insert(s, now);
+        sounds.seed = sounds.seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let r = (sounds.seed >> 9) as usize;
+        let Some(h) = sounds.takes.get(&(s, game.world)).and_then(|t| t.get(r % n)).cloned() else { continue };
+        let pitch = 1.0 + ((r / 7 % 100) as f32 / 50.0 - 1.0) * spread;
+        if s == Sfx::Boom {
+            sounds.duck = 1.0;
+        }
+        let set = PlaybackSettings {
+            mode: PlaybackMode::Despawn,
+            volume: Volume::Linear(sounds.volume * vol * base),
+            speed: pitch,
+            spatial: pos.is_some(),
+            spatial_scale: Some(SpatialScale::new(0.034)),
+            ..default()
+        };
+        let mut e = commands.spawn((AudioPlayer::new(h), set));
+        if let Some(p) = pos {
+            e.insert(Transform::from_translation(p));
+        }
+    }
+}
+
+/// Swaps music and ambience when the view moves to another city.
+fn change_city(
+    mut commands: Commands,
+    mut sounds: ResMut<Sounds>,
+    game: Res<Game>,
+    server: Res<AssetServer>,
+    mut old: Query<&mut Music>,
+    beds: Query<(Entity, &Bed)>,
+) {
+    if sounds.city == Some(game.city) {
+        return;
+    }
+    sounds.city = Some(game.city);
+    for mut m in old.iter_mut() {
+        m.leaving = true;
+    }
+    let looped = PlaybackSettings { volume: Volume::SILENT, ..PlaybackSettings::LOOP };
+    commands.spawn((
+        Music { level: 0.0, leaving: false },
+        AudioPlayer::new(server.load(asset(&format!("audio/music_{}.ogg", CITIES[game.city].id)))),
+        looped,
+    ));
+    for (e, b) in beds.iter() {
+        if matches!(b, Bed::Air | Bed::Falls) {
+            commands.entity(e).despawn();
+        }
+    }
+    let falls = if game.world == 2 { "lava" } else { "falls" };
+    for (bed, file) in [(Bed::Air, format!("air_{}", WORLDS[game.world])), (Bed::Falls, falls.to_string())] {
+        commands.spawn((
+            bed,
+            Fade(0.0),
+            AudioPlayer::new(server.load(asset(&format!("audio/{file}.ogg")))),
+            looped,
+        ));
+    }
+}
+
+#[allow(clippy::type_complexity)]
+fn mix(
+    mut commands: Commands,
+    mut sounds: ResMut<Sounds>,
+    settings: Res<Settings>,
+    game: Res<Game>,
+    rig: Res<crate::game::CamRig>,
+    time: Res<Time>,
+    mut music: Query<(Entity, &mut Music, &mut AudioSink)>,
+    mut beds: Query<(&Bed, &mut Fade, &mut AudioSink), Without<Music>>,
+    _level: Query<(), With<LevelEntity>>,
+) {
+    let dt = time.delta_secs().min(0.1);
+    sounds.music = settings.music as f32 / 10.0;
+    sounds.duck = (sounds.duck - dt * 0.8).max(0.0);
+    let calm = if game.paused { 0.5 } else { 1.0 };
+    for (e, mut m, mut sink) in music.iter_mut() {
+        let goal = if m.leaving { 0.0 } else { 1.0 };
+        m.level += (goal - m.level).clamp(-dt * 0.6, dt * 0.45);
+        if m.leaving && m.level <= 0.001 {
+            commands.entity(e).despawn();
+            continue;
+        }
+        sink.set_volume(Volume::Linear(sounds.music * 0.62 * m.level * calm * (1.0 - 0.72 * sounds.duck)));
+    }
+    let active = |f: &dyn Fn(&zemmings_core::Walker) -> bool| {
+        let n = game.sim.walkers.iter().filter(|w| w.active() && f(w)).count() as f32;
+        (n / 2.0).sqrt().min(1.0)
+    };
+    let run = game.running_any() as u8 as f32;
+    let demo = if game.demo { 0.25 } else { 1.0 };
+    for (b, mut f, mut sink) in beds.iter_mut() {
+        let goal = match b {
+            Bed::Air => 0.55,
+            Bed::Falls => {
+                // Louder the more liquid is near the middle of the view.
+                let c = rig.target.x as i32;
+                let n = (c - 14..c + 14)
+                    .filter(|x| *x >= 0 && *x < game.sim.w && (0..game.sim.h).any(|y| game.sim.get(*x, y) == Cell::Hazard))
+                    .count();
+                0.5 * (n as f32 / 8.0).min(1.0) * if game.demo { 0.6 } else { 1.0 }
             }
-        }
-        sounds.last.retain(|(k, _)| k != s);
-        sounds.last.push((*s, now));
-        if let Some((_, h)) = sounds.handles.iter().find(|(k, _)| k == s) {
-            let v = sounds.volume;
-            commands.spawn((
-                AudioPlayer::new(h.clone()),
-                PlaybackSettings::DESPAWN.with_volume(Volume::Linear(v)),
-            ));
-        }
+            Bed::Drill => 0.65 * active(&|w| w.state == State::Drill) * run * demo,
+            Bed::Fuse => 0.5 * active(&|w| w.burst.is_some()) * run * demo,
+            Bed::Flutter => 0.5 * active(&|w| w.glider && w.state == State::Falling && w.fall > 1) * run * demo,
+        };
+        let rate = if matches!(b, Bed::Air | Bed::Falls) { 0.6 } else { 12.0 };
+        f.0 += (goal - f.0) * (1.0 - (-dt * rate).exp());
+        sink.set_volume(Volume::Linear(f.0 * sounds.volume));
     }
 }
 
-fn env(t: f32, attack: f32, len: f32) -> f32 {
-    if t < attack {
-        t / attack
-    } else {
-        (1.0 - (t - attack) / (len - attack)).max(0.0).powf(2.0)
+#[cfg(not(target_arch = "wasm32"))]
+pub fn ship_audio(reg: &bevy::asset::io::embedded::EmbeddedAssetRegistry) {
+    use std::path::{Path, PathBuf};
+    let files: &[(&str, &[u8])] = &include!(concat!(env!("OUT_DIR"), "/audio_files.rs"));
+    for (name, bytes) in files {
+        reg.insert_asset(PathBuf::from(name), Path::new(name), bytes.to_vec());
     }
-}
-
-struct Noise(u32);
-impl Noise {
-    fn next(&mut self) -> f32 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 17;
-        self.0 ^= self.0 << 5;
-        (self.0 as f32 / u32::MAX as f32) * 2.0 - 1.0
-    }
-}
-
-fn tone(len: f32, mut f: impl FnMut(f32) -> f32) -> Vec<f32> {
-    let n = (len * RATE as f32) as usize;
-    (0..n).map(|i| f(i as f32 / RATE as f32)).collect()
-}
-
-fn notes(seq: &[(f32, f32)], dur: f32) -> Vec<f32> {
-    let mut out = Vec::new();
-    for (freq, vol) in seq {
-        out.extend(tone(dur, |t| {
-            let e = env(t, 0.01, dur);
-            vol * e * ((TAU * freq * t).sin() * 0.7 + (TAU * freq * 2.0 * t).sin() * 0.2)
-        }));
-    }
-    out
-}
-
-fn synth(s: Sfx) -> Vec<f32> {
-    let mut n = Noise(0x1234_5678);
-    match s {
-        Sfx::Spawn => tone(0.12, |t| {
-            let f = 500.0 + 900.0 * t / 0.12;
-            0.35 * env(t, 0.005, 0.12) * (TAU * f * t).sin()
-        }),
-        Sfx::Assign => tone(0.1, |t| {
-            0.3 * env(t, 0.003, 0.1) * ((TAU * 880.0 * t).sin() + 0.5 * (TAU * 1320.0 * t).sin())
-        }),
-        Sfx::Click => tone(0.05, |t| {
-            0.25 * env(t, 0.002, 0.05) * (TAU * 1200.0 * t).sin()
-        }),
-        Sfx::Denied => tone(0.14, |t| {
-            0.25 * env(t, 0.003, 0.14) * ((TAU * 180.0 * t).sin().signum() * 0.4)
-        }),
-        Sfx::Land => tone(0.08, |t| {
-            0.3 * env(t, 0.002, 0.08) * (TAU * (160.0 - 600.0 * t) * t).sin()
-        }),
-        Sfx::Splat => tone(0.25, |t| {
-            0.4 * env(t, 0.002, 0.25)
-                * ((TAU * (220.0 - 500.0 * t) * t).sin() * 0.6 + n.next() * 0.4)
-        }),
-        Sfx::Splash => tone(0.4, |t| {
-            0.35 * env(t, 0.01, 0.4) * n.next() * (0.5 + 0.5 * (TAU * 30.0 * t).sin())
-        }),
-        Sfx::Boom => tone(0.6, |t| {
-            0.6 * env(t, 0.003, 0.6) * (n.next() * 0.7 + (TAU * (90.0 - 60.0 * t) * t).sin() * 0.6)
-        }),
-        Sfx::Saved => notes(&[(784.0, 0.3), (1175.0, 0.3)], 0.09),
-        Sfx::Build => tone(0.07, |t| {
-            0.3 * env(t, 0.002, 0.07) * ((TAU * 420.0 * t).sin() * 0.7 + n.next() * 0.3)
-        }),
-        Sfx::Dig => tone(0.09, |t| {
-            0.3 * env(t, 0.002, 0.09) * n.next() * (TAU * 90.0 * t).sin().abs()
-        }),
-        Sfx::Win => notes(
-            &[(523.0, 0.3), (659.0, 0.3), (784.0, 0.3), (1047.0, 0.35)],
-            0.14,
-        ),
-        Sfx::Boing => tone(0.55, |t| {
-            let f = 180.0 + 120.0 * (TAU * 14.0 * t).sin() * (1.0 - t / 0.55);
-            0.4 * env(t, 0.005, 0.55) * (TAU * f * t).sin()
-        }),
-        Sfx::Whee => tone(0.8, |t| {
-            let f = 500.0 + 1700.0 * (t / 0.8).powf(0.7);
-            0.3 * env(t, 0.02, 0.8) * (TAU * f * t + 3.0 * (TAU * 6.0 * t).sin()).sin()
-        }),
-        Sfx::Gulp => tone(0.5, |t| {
-            let f = 260.0 - 180.0 * t + 60.0 * (TAU * 9.0 * t).sin();
-            0.35 * env(t, 0.01, 0.5) * (TAU * f * t).sin()
-        }),
-        Sfx::Lose => notes(&[(440.0, 0.3), (392.0, 0.3), (330.0, 0.3)], 0.2),
-    }
-}
-
-fn wav(samples: &[f32]) -> Vec<u8> {
-    let data_len = (samples.len() * 2) as u32;
-    let mut b = Vec::with_capacity(44 + data_len as usize);
-    b.extend_from_slice(b"RIFF");
-    b.extend_from_slice(&(36 + data_len).to_le_bytes());
-    b.extend_from_slice(b"WAVEfmt ");
-    b.extend_from_slice(&16u32.to_le_bytes());
-    b.extend_from_slice(&1u16.to_le_bytes());
-    b.extend_from_slice(&1u16.to_le_bytes());
-    b.extend_from_slice(&RATE.to_le_bytes());
-    b.extend_from_slice(&(RATE * 2).to_le_bytes());
-    b.extend_from_slice(&2u16.to_le_bytes());
-    b.extend_from_slice(&16u16.to_le_bytes());
-    b.extend_from_slice(b"data");
-    b.extend_from_slice(&data_len.to_le_bytes());
-    for s in samples {
-        let v = (s.clamp(-1.0, 1.0) * 32767.0) as i16;
-        b.extend_from_slice(&v.to_le_bytes());
-    }
-    b
 }
