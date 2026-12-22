@@ -169,27 +169,32 @@ impl SolutionPlayer {
 
 fn mark(sim: &Sim, i: usize, skill: Skill) -> Mark {
     let w = &sim.walkers[i];
-    Mark { tick: sim.tick, at: (w.x as f32 + 0.5, w.y as f32), dir: w.dir, todo: Todo::Give(skill) }
+    Mark { tick: sim.tick, at: (w.x as f32 + 0.5, w.y as f32), dir: w.dir, todo: Todo::Give(skill), beat: sim.beat() }
 }
 
-/// How a level is solved, in pictures: the moves in order, and the way the last one home walked.
+/// How a level is solved, in pictures: the moves in order, and the shortest way home.
 #[derive(Clone, Debug, Default)]
 pub struct Plan {
     pub marks: Vec<Mark>,
     pub route: Vec<(i32, i32)>,
+    /// Bricks laid on the way.
+    pub built: Vec<(i32, i32)>,
 }
 
 pub fn plan(level: &Level) -> Plan {
     let mut sim = Sim::new(level);
     let mut player = SolutionPlayer::new(level);
     let mut trails: Vec<Vec<(i32, i32)>> = Vec::new();
-    let mut last = 0;
+    let mut home = Vec::new();
+    let mut built = Vec::new();
     while !sim.finished {
         player.update(&mut sim);
         sim.step();
         for e in sim.events.drain(..) {
-            if let Event::Saved(id) = e {
-                last = id as usize;
+            match e {
+                Event::Saved(id) => home.push(id as usize),
+                Event::Placed(x, y) => built.push((x, y)),
+                _ => {}
             }
         }
         trails.resize(sim.walkers.len(), Vec::new());
@@ -199,7 +204,8 @@ pub fn plan(level: &Level) -> Plan {
             }
         }
     }
-    Plan { marks: player.log, route: trails.get(last).cloned().unwrap_or_default() }
+    let route = home.into_iter().map(|i| std::mem::take(&mut trails[i])).min_by_key(Vec::len).unwrap_or_default();
+    Plan { marks: player.log, route, built }
 }
 
 /// Runs a level to the end, optionally playing its solution. Returns the number saved.
@@ -282,7 +288,7 @@ mod tests {
     #[test]
     fn timed_door_shuts_and_reopens() {
         let mut lv = all_levels()[1][2].clone();
-        lv.gizmos[1].x = 10;
+        (lv.gizmos[1].x, lv.gizmos[1].y) = (12, 4);
         lv.skills = [0; 8];
         let mut sim = Sim::new(&lv);
         let (mut opened, mut shut) = (0, 0);

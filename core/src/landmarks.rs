@@ -123,6 +123,7 @@ fn istanbul() -> Draft {
         // A minaret stands in the way; the warm air in front of it rises.
         .fill(22, 0, 2, 19, Steel)
         .ends((3, 14), (84, 13))
+        .tough()
         .crowd(14, 11, 50)
         .skills(&[(Skill::Glide, 12), (Skill::Climb, 1), (Skill::Bridge, 1), (Skill::Stairs, 1)])
         .gatehouse(52, 8, 0, (68, 8))
@@ -143,6 +144,7 @@ fn shanghai() -> Draft {
         .fill(24, 5, 2, 15, Earth)
         .fill(32, 5, 2, 15, Earth)
         .ends((12, 5), (90, 5))
+        .tough()
         .crowd(16, 12, 55)
         .skills(&[(Skill::Bridge, 2), (Skill::Block, 1), (Skill::Burst, 1)])
         .fill(62, 0, 8, 3, Hazard)
@@ -164,6 +166,7 @@ fn hanoi() -> Draft {
         .fill(4, 14, 1, 5, Steel)
         .fill(5, 15, 6, 3, Flood)
         .ends((3, 6), (80, 11))
+        .tough()
         .crowd(14, 10, 55)
         .skills(&[(Skill::Block, 1), (Skill::Climb, 1), (Skill::Stairs, 1)])
         .ink(4)

@@ -324,18 +324,18 @@ fn feel(
 }
 
 /// Where a point in the level is on the interface.
-struct Eye {
+pub struct Eye {
     cam: Camera,
     at: GlobalTransform,
     scale: Vec2,
 }
 
 impl Eye {
-    fn new(cam: &Query<(&Camera, &GlobalTransform), With<MainCam>>, windows: &Query<&Window, With<PrimaryWindow>>, view: &RenderView, ui: f32) -> Option<Eye> {
+    pub fn new(cam: &Query<(&Camera, &GlobalTransform), With<MainCam>>, windows: &Query<&Window, With<PrimaryWindow>>, view: &RenderView, ui: f32) -> Option<Eye> {
         let ((cam, at), w) = (cam.single().ok()?, windows.single().ok()?);
         Some(Eye { cam: cam.clone(), at: *at, scale: Vec2::new(w.width() / view.size.x as f32, w.height() / view.size.y as f32) / ui })
     }
-    fn see(&self, p: Vec3) -> Option<Vec2> {
+    pub fn see(&self, p: Vec3) -> Option<Vec2> {
         Some(self.cam.world_to_viewport(&self.at, p).ok()? * self.scale)
     }
 }

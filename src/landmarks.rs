@@ -8,13 +8,13 @@ use crate::terrain::MeshBuf;
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
-use zemmings_core::{Event, Fate, Gizmo, Kind, Prop, SWING, TOPPLE};
+use zemmings_core::{Event, Fate, Gizmo, Kind, Prop, HISS, SWING, TOPPLE};
 
 pub struct LandmarkPlugin;
 
 impl Plugin for LandmarkPlugin {
     fn build(&self, app: &mut App) {
-        app.add_event::<Tap>().add_systems(Update, (tap, build, run, breeze).chain().after(Play));
+        app.add_event::<Tap>().add_systems(Update, (tap, build, run, breeze, steam).chain().after(Play));
     }
 }
 
@@ -56,8 +56,9 @@ fn middle(g: &Gizmo) -> Vec3 {
             v(x + 0.5 + arms[*at].0 as f32 * k, y + 0.8 + arms[*at].1 as f32 * k, 0.0)
         }
         Kind::Ball { .. } => v(x + 1.0, y + 1.0, 0.0),
-        Kind::Column { h, .. } | Kind::Sluice { h, .. } => v(x + 0.5, y + *h as f32 * 0.5, 0.0),
-        Kind::Wind { h, .. } => v(x + g.w as f32 * 0.5, y + *h as f32 * 0.5, 0.0),
+        Kind::Lever { .. } => v(x + 0.5, y + 1.0, 0.0),
+        Kind::Column { h, .. } | Kind::Sluice { h, .. } | Kind::Door { h, .. } => v(x + 0.5, y + *h as f32 * 0.5, 0.0),
+        Kind::Wind { h, .. } | Kind::Jet { h, .. } => v(x + g.w as f32 * 0.5, y + *h as f32 * 0.5, 0.0),
     }
 }
 
@@ -166,8 +167,13 @@ fn girder(b: &mut MeshBuf, p: Vec3, q: Vec3, w: f32, c: [f32; 4]) {
     }
 }
 
-/// The part that moves, around the origin; see `pose` for where that goes.
-fn moving(g: &Gizmo) -> MeshBuf {
+/// Doors and their levers share a colour.
+fn paint(door: usize) -> [f32; 4] {
+    [RED, BLUE, GOLD][door / 2 % 3]
+}
+
+/// The part that moves of gizmo `i`, around the origin; see `pose` for where that goes.
+fn moving(i: usize, g: &Gizmo) -> MeshBuf {
     let mut m = MeshBuf::default();
     let b = &mut m;
     let w = g.w as f32;
@@ -302,7 +308,26 @@ fn moving(g: &Gizmo) -> MeshBuf {
                 blob(b, v(x, -0.25, s * 1.55), v(0.60, 0.14, 0.42), MOSS);
             }
         }
-        Prop::Wind => {}
+        Prop::Door => {
+            let Kind::Door { h, .. } = g.kind else { return m };
+            let h = h as f32;
+            for k in 0..5 {
+                let z = -1.1 + k as f32 * 0.55;
+                beam(b, v(0.5, 0.0, z), v(0.5, h, z), 0.10, BLACK);
+            }
+            for y in [0.5, h * 0.5, h - 0.35] {
+                slab(b, v(0.36, y - 0.10, -1.25), v(0.64, y + 0.10, 1.25), IRON);
+            }
+            // A shield in the colour of its lever, facing the player.
+            slab(b, v(0.02, h * 0.5 - 0.62, 1.22), v(0.98, h * 0.5 + 0.62, 1.44), paint(i));
+            blob(b, v(0.5, h * 0.5, 1.46), v(0.24, 0.24, 0.10), WHITE);
+        }
+        Prop::Lever => {
+            let Kind::Lever { target, .. } = g.kind else { return m };
+            beam(b, Vec3::ZERO, v(0.0, 1.9, 0.0), 0.09, BLACK);
+            blob(b, v(0.0, 2.05, 0.0), Vec3::splat(0.32), paint(target));
+        }
+        Prop::Wind | Prop::Vent => {}
     }
     m
 }
@@ -406,6 +431,30 @@ fn still(g: &Gizmo) -> MeshBuf {
             slab(b, v(x - 0.4, t, -2.0), v(x + 1.4, t + 0.25, 2.0), RED);
             slab(b, v(x - 0.7, t + 0.25, -2.3), v(x + 1.7, t + 0.45, 2.3), [0.08, 0.22, 0.12, 1.0]);
         }
+        (Prop::Lever, Kind::Lever { target, .. }) => {
+            slab(b, v(x - 0.05, y - 0.05, -1.35), v(x + 1.05, y + 0.38, -0.55), IRON);
+            slab(b, v(x + 0.05, y + 0.36, -1.25), v(x + 0.95, y + 0.46, -0.65), paint(*target));
+        }
+        (Prop::Door, Kind::Door { h, .. }) => {
+            // The back wall of the gatehouse, and the posts its roof rests on.
+            let h = *h as f32;
+            slab(b, v(x + 0.05, y - 0.2, -1.95), v(x + 3.95, y + h + 0.1, -1.45), [0.30, 0.31, 0.42, 1.0]);
+            for px in [x + 0.05, x + 3.45] {
+                slab(b, v(px, y - 0.2, -1.55), v(px + 0.5, y + h + 0.1, -1.15), STONE);
+            }
+        }
+        (Prop::Vent, _) => {
+            // A stone lip around a grate.
+            slab(b, v(x - 0.12, y - 0.10, -1.25), v(x + w + 0.12, y + 0.07, 1.42), STONE);
+            slab(b, v(x + 0.10, y - 0.05, -1.05), v(x + w - 0.10, y + 0.10, 1.22), BLACK);
+            for k in 0..(g.w * 3) {
+                let px = x + 0.25 + k as f32 * (w - 0.5) / (g.w * 3 - 1) as f32;
+                beam(b, v(px, y + 0.10, -1.05), v(px, y + 0.10, 1.22), 0.05, IRON);
+            }
+            for px in [x - 0.12, x + w - 0.13] {
+                slab(b, v(px, y - 0.75, 1.30), v(px + 0.25, y - 0.10, 1.46), RED);
+            }
+        }
         (Prop::Wind, Kind::Wind { push, .. }) if push.1 == 0 => {
             // Windsock on a pole.
             let p = v(x - 1.0, y - 1.0, -1.5);
@@ -470,7 +519,7 @@ fn build(mut commands: Commands, game: Res<Game>, kit: Res<Kit>, mut meshes: Res
     commands.spawn((LevelEntity, Mesh3d(meshes.add(dressing(here).into_mesh())), MeshMaterial3d(kit.shell.clone()), Transform::default()));
     for (i, g) in game.sim.gizmos.iter().enumerate() {
         let mat = MeshMaterial3d(kit.shell.clone());
-        commands.spawn((LevelEntity, Moving(i), Mesh3d(meshes.add(moving(g).into_mesh())), mat.clone(), Transform::default()));
+        commands.spawn((LevelEntity, Moving(i), Mesh3d(meshes.add(moving(i, g).into_mesh())), mat.clone(), Transform::default()));
         // A windsock needs ground to stand on.
         let still = if g.prop == Prop::Wind && !game.sim.solid(g.x - 1, g.y - 1) { MeshBuf::default() } else { still(g) };
         commands.spawn((LevelEntity, Mesh3d(meshes.add(still.into_mesh())), mat.clone(), Transform::default()));
@@ -515,7 +564,8 @@ fn pose(g: &Gizmo, alpha: f32, t: f32) -> Transform {
             let q = Quat::from_rotation_z(-d * p * FRAC_PI_2);
             Transform::from_translation(hinge + q * v(-d * 0.5, 0.0, 0.0)).with_rotation(q)
         }
-        Kind::Sluice { .. } | Kind::Wind { .. } => Transform::from_xyz(px, py, 0.0),
+        Kind::Lever { .. } => Transform::from_xyz(px + 0.5, py + 0.35, -0.95),
+        Kind::Sluice { .. } | Kind::Wind { .. } | Kind::Door { .. } | Kind::Jet { .. } => Transform::from_xyz(px, py, 0.0),
     }
 }
 
@@ -527,7 +577,7 @@ fn run(
     mut marks: Query<(&Marker, &mut Transform, &mut Visibility), Without<Moving>>,
     mut at: EventWriter<PlayAt>,
     mut fx: EventWriter<Fx>,
-    mut lift: Local<f32>,
+    mut eased: Local<Vec<f32>>,
 ) {
     let t = time.elapsed_secs();
     let alpha = game.acc.clamp(0.0, 1.0);
@@ -535,11 +585,20 @@ fn run(
     for (m, mut tf) in parts.iter_mut() {
         let Some(g) = game.sim.gizmos.get(m.0) else { continue };
         *tf = pose(g, alpha, t);
-        if let Kind::Sluice { h, open } = g.kind {
-            // The gate is hauled up into its frame.
-            let goal = if open { h as f32 } else { 0.0 };
-            *lift += (goal - *lift) * (1.0 - (-time.delta_secs() * 3.0).exp());
-            tf.translation.y += *lift;
+        if eased.len() <= m.0 {
+            eased.resize(m.0 + 1, 0.0);
+        }
+        let ease = &mut eased[m.0];
+        let mut follow = |goal: f32, pace: f32| {
+            *ease += (goal - *ease) * (1.0 - (-time.delta_secs() * pace).exp());
+            *ease
+        };
+        match g.kind {
+            // Gates are hauled up into their frames.
+            Kind::Sluice { h, open } => tf.translation.y += follow(if open { h as f32 } else { 0.0 }, 3.0),
+            Kind::Door { h, open, .. } => tf.translation.y += follow(if open { h as f32 - 0.1 } else { 0.0 }, 7.0),
+            Kind::Lever { pulled, .. } => tf.rotation = Quat::from_rotation_z(follow(if pulled { -0.65 } else { 0.65 }, 9.0)),
+            _ => {}
         }
         if let Kind::Ball { fate: Fate::Going, .. } = g.kind {
             if game.ticking && (t * 14.0).fract() < time.delta_secs() * 14.0 {
@@ -603,6 +662,52 @@ fn breeze(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut owed:
                 to: Vec4::new(1.0, 0.98, 0.94, 0.0),
                 tile: Tile::Streak,
                 stretch: 0.22,
+                ..default()
+            });
+        }
+    }
+}
+
+/// Vents hiss, then blow.
+fn steam(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut at: EventWriter<PlayAt>, mut owed: Local<f32>, mut was: Local<Vec<bool>>) {
+    if !game.ticking {
+        return;
+    }
+    *owed += time.delta_secs() * 130.0;
+    let n = owed.floor();
+    *owed -= n;
+    let fire = game.world == 2;
+    let mut r = ps.rng();
+    was.resize(game.sim.gizmos.len(), false);
+    for (g, was) in game.sim.gizmos.iter().zip(was.iter_mut()) {
+        let Kind::Jet { h, off, clock, .. } = g.kind else { continue };
+        let (on, soon) = (g.blowing(), clock + HISS >= off);
+        if on && !*was {
+            at.write(PlayAt(if fire { Sfx::Sizzle } else { Sfx::Splash }, middle(g), if game.demo { 0.2 } else { 0.7 }));
+        }
+        *was = on;
+        if !on && !soon {
+            continue;
+        }
+        let (w, h) = (g.w as f32, h as f32);
+        for _ in 0..if on { n as i32 } else { (n * 0.3) as i32 + (r.f() < 0.3) as i32 } {
+            let life = if on { r.r(0.45, 0.65) } else { r.r(0.3, 0.6) };
+            let up = if on { h / 0.55 * r.r(0.75, 1.1) } else { r.r(0.8, 1.8) };
+            let (from, to) = if fire {
+                (Vec4::new(1.0, 0.72, 0.18, 0.95), Vec4::new(0.85, 0.12, 0.02, 0.0))
+            } else {
+                (Vec4::new(0.95, 0.99, 1.0, 0.85), Vec4::new(0.70, 0.86, 0.96, 0.0))
+            };
+            ps.add(Puff {
+                pos: v(g.x as f32 + r.r(0.15, 0.85) * w, g.y as f32 + 0.1, r.r(-0.8, 1.0)),
+                vel: v(r.r(-0.5, 0.5), up, 0.0),
+                life,
+                size: if on { (0.42, r.r(0.8, 1.3)) } else { (0.12, 0.35) },
+                from,
+                to,
+                light: if fire { 0.8 } else { 0.0 },
+                tile: Tile::Smoke,
+                spin: r.r(-2.0, 2.0),
                 ..default()
             });
         }

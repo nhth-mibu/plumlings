@@ -118,6 +118,8 @@ pub struct Game {
     pub pen: bool,
     /// Time crawls while a stroke is being drawn.
     pub slow: bool,
+    /// The picture hint is up.
+    pub coached: bool,
     /// Time runs backwards.
     pub winding: bool,
     /// Ink, water or machinery changed since they were last drawn.
@@ -165,6 +167,10 @@ pub struct CamRig {
     pub intro: Option<f32>,
     /// Zoom setting already worked into `goal_dist`.
     pub zoom: f32,
+    /// Asks for a view of the whole level.
+    pub survey: bool,
+    /// Where the camera goes back to after that.
+    pub before: Option<(Vec3, f32)>,
 }
 
 /// How long a level shows itself whole, and how long moving in takes.
@@ -720,6 +726,8 @@ pub fn setup_scene(
         trauma: 0.0,
         intro: None,
         zoom: 1.0,
+        survey: false,
+        before: None,
     });
     let levels = all_levels();
     let sim = Sim::new(&levels[0][0]);
@@ -749,6 +757,7 @@ pub fn setup_scene(
         ticking: false,
         pen: false,
         slow: false,
+        coached: false,
         winding: false,
         works_dirty: true,
         news: Vec::new(),
@@ -920,6 +929,8 @@ fn load_level(
         if r.world >= game.levels.len() || r.index >= game.levels[r.world].len() {
             return;
         }
+        // Trying again keeps the hint; another level starts without.
+        game.coached &= !r.demo && (r.world, r.index) == (game.world, game.index);
         game.world = r.world;
         game.index = r.index;
         game.demo = r.demo;
@@ -984,6 +995,7 @@ fn load_level(
         rig.dist = rig.goal_dist * 1.35;
         rig.yaw = rig.goal_yaw + 0.3;
         rig.trauma = 0.0;
+        rig.before = None;
         rig.intro = (!game.demo).then_some(0.0);
     }
 
@@ -1193,9 +1205,8 @@ fn spawn_scenery(commands: &mut Commands, sim: &Sim, lv: &Level, kit: &Kit, city
             // Nor where a landmark moves, or anything hangs overhead or walls it in.
             let busy = busy
                 || sim.gizmos.iter().any(|g| g.prop != Prop::Wind && (g.x - 3..=g.x + g.w + 2).contains(&xi))
-                || (lv.index >= CLASSIC
-                    && ((2..15).any(|k| sim.get(xi, yi + k).solid())
-                        || [-1, 1].iter().all(|d| (1..5).any(|k| sim.get(xi + d * k, yi + 1).solid()))));
+                || ((2..15).any(|k| sim.get(xi, yi + k).solid())
+                        || [-1, 1].iter().all(|d| (1..5).any(|k| sim.get(xi + d * k, yi + 1).solid())));
             if busy || xi - last_big < 2 {
                 continue;
             }
@@ -1694,6 +1705,15 @@ fn camera_apply(
         rig.goal_dist = (rig.goal_dist * zoom / rig.zoom).clamp(6.0, 110.0);
         rig.zoom = zoom;
     }
+    // How far back the whole level fits, with room at the sides, and above and below for the bars.
+    let half = (FOV * 0.5).tan();
+    let b = rig.bounds;
+    let fit = ((b.x * 0.5 + 1.5) / (half * aspect)).max(b.y * 0.5 / (half * 0.72)) / *aspect_k;
+    if std::mem::take(&mut rig.survey) {
+        rig.before = rig.before.or(Some((rig.goal_target, rig.goal_dist)));
+        rig.goal_target = Vec3::new(b.x * 0.5, b.y * 0.5, 0.0);
+        rig.goal_dist = fit;
+    }
     let k = 1.0 - (-time.delta_secs() * 6.0).exp();
     let gt = rig.goal_target;
     let gd = rig.goal_dist;
@@ -1703,11 +1723,7 @@ fn camera_apply(
     rig.yaw += (gy - rig.yaw) * k;
     if let Some(t) = rig.intro {
         // The whole level first, entrance to exit, then in to the zemmings.
-        let half = (FOV * 0.5).tan();
-        let b = rig.bounds;
-        // Room at the sides, and above and below for the bars.
-        let fit = ((b.x * 0.5 + 1.5) / (half * aspect)).max(b.y * 0.5 / (half * 0.72));
-        let wide = (fit / *aspect_k).max(gd);
+        let wide = fit.max(gd);
         let u = ((t - INTRO_HOLD) / INTRO_EASE).clamp(0.0, 1.0);
         let u = u * u * (3.0 - 2.0 * u);
         rig.dist = wide * (gd / wide).powf(u);
@@ -1888,6 +1904,9 @@ fn keyboard_play(
     }
     if keys.just_pressed(KeyCode::KeyF) {
         game.fast = !game.fast;
+    }
+    if keys.just_pressed(KeyCode::KeyH) && game.level().tough {
+        game.coached = !game.coached;
     }
     if keys.just_pressed(KeyCode::KeyR) {
         let (w, i) = (game.world, game.index);

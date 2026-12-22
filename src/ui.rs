@@ -86,6 +86,7 @@ enum Hud {
     Fps,
     Hint,
     Info,
+    CoachBtn,
 }
 
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
@@ -102,6 +103,7 @@ enum Action {
     Pen,
     Rewind,
     UndoFail,
+    Coach,
     TurnPage,
     RateDown,
     RateUp,
@@ -495,6 +497,7 @@ fn rebuild_ui(
                             } else {
                                 format!("Save {} of {}", lv.need, lv.count)
                             };
+                            let s = if open && lv.tough { format!("{s}  Very hard") } else { s };
                             c.spawn(b.text(s, 16.0, ink));
                         });
                     }
@@ -576,6 +579,9 @@ fn rebuild_ui(
                             GOLD,
                         ));
                     }
+                    if !ok && sim.level.tough {
+                        button(q, &b, "Show me how", Action::Coach, 320.0, false);
+                    }
                     button(q, &b, "Try again", Action::Restart, 320.0, false);
                     button(
                         q,
@@ -635,8 +641,8 @@ fn rebuild_ui(
                             });
                     }
                     q.spawn(Node { height: Val::Px(10.0), ..default() });
-                    q.spawn(b.text("Pen (9): drag to draw with living ink. Across is a bridge or a ramp, upright is a wall, and upright beside a ledge is a rope. Tap a landmark with a gold marker to work it. Hold Rewind (Z) to turn back time.", 18.0, GOLD));
-                    q.spawn(b.text("Keys: 1-8 skills · 9 pen · Z rewind · Space pause · F fast · R restart · +/- release rate · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, SOFT));
+                    q.spawn(b.text("Pen (9): drag to draw with living ink. Across is a bridge or a ramp, upright is a wall, and upright beside a ledge is a rope. Tap a landmark with a gold marker to work it. Hold Rewind (Z) to turn back time. A lever opens the door of its colour. Vents hiss before they blow. Very hard levels have a Hint button that draws the way.", 18.0, GOLD));
+                    q.spawn(b.text("Keys: 1-8 skills · 9 pen · Z rewind · Space pause · F fast · R restart · +/- release rate · H hint · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, SOFT));
                     button(q, &b, "Close", Action::CloseOverlay, 220.0, true);
                 });
             });
@@ -888,7 +894,7 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
             .with_children(|bar| {
                 // A little wider than its buttons: rounding at some window sizes would push the last
                 // one onto a new line, out of sight.
-                let offered = lv.skills.iter().filter(|n| **n > 0).count() + (lv.ink > 0) as usize;
+                let offered = lv.skills.iter().filter(|n| **n > 0).count() + (lv.ink > 0) as usize + lv.tough as usize;
                 bar.spawn((
                     Node {
                         flex_direction: FlexDirection::Row,
@@ -1027,6 +1033,29 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                     .with_children(|c| {
                         c.spawn(b.text("Rewind", 18.0, LIGHT));
                     });
+                    // The hardest levels show how they are done, if asked.
+                    if lv.tough {
+                        row.spawn((
+                            Button,
+                            Action::Coach,
+                            Hud::CoachBtn,
+                            Node {
+                                min_width: Val::Px(84.0),
+                                height: Val::Px(48.0),
+                                margin: UiRect::all(Val::Px(4.0)),
+                                border: UiRect::all(Val::Px(2.0)),
+                                justify_content: JustifyContent::Center,
+                                align_items: AlignItems::Center,
+                                ..default()
+                            },
+                            BackgroundColor(GOLD),
+                            BorderColor(Color::NONE),
+                            BorderRadius::all(Val::Px(12.0)),
+                        ))
+                        .with_children(|c| {
+                            c.spawn(b.text("Hint", 18.0, INK));
+                        });
+                    }
                     button(row, b, "Menu", Action::Menu, 84.0, false);
                 });
             });
@@ -1121,7 +1150,7 @@ fn update_hud(
                         InkFail::NoHold => "Ink needs something to hold on to",
                     }
                     .into()
-                } else if game.paused {
+                } else if game.paused && !game.coached {
                     "Paused".into()
                 } else {
                     String::new()
@@ -1131,6 +1160,10 @@ fn update_hud(
         }
     }
     for (h, mut border, mut bg) in btns.iter_mut() {
+        if *h == Hud::CoachBtn {
+            border.0 = if game.coached { Color::WHITE } else { Color::NONE };
+            bg.0 = GOLD.with_alpha(if game.coached { 1.0 } else { 0.8 });
+        }
         if *h == Hud::PenBtn {
             border.0 = if game.pen { ACCENT } else { Color::NONE };
             bg.0 = PAPER.with_alpha(if game.pen { 1.0 } else if sim.ink > 0 { 0.75 } else { 0.3 });
@@ -1259,6 +1292,18 @@ fn button_actions(
                 ui.overlay = Overlay::None;
                 game.sim.finished = false;
                 tape.auto = 8.0;
+            }
+            Action::Coach => {
+                game.coached = !game.coached || game.recorded;
+                if !game.recorded {
+                    continue;
+                }
+                load.write(LoadLevel {
+                    world: game.world,
+                    index: game.index,
+                    demo: false,
+                });
+                ui.overlay = Overlay::None;
             }
             Action::TurnPage => {
                 ui.pages.pop_front();

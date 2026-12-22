@@ -592,6 +592,11 @@ impl Sim {
         }
     }
 
+    /// Where the first vent is in its beat.
+    pub fn beat(&self) -> Option<u32> {
+        self.gizmos.iter().find_map(|g| if let Kind::Jet { clock, .. } = g.kind { Some(clock) } else { None })
+    }
+
     /// Whether a vent is blowing through this cell.
     pub fn scalding(&self, x: i32, y: i32) -> bool {
         self.gizmos.iter().any(|g| {
@@ -848,6 +853,8 @@ pub struct Mark {
     /// The way the zemming faced.
     pub dir: i32,
     pub todo: Todo,
+    /// Where the first vent was in its beat.
+    pub beat: Option<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -926,7 +933,7 @@ impl CuePlayer {
                 Act::Tap(i) => (grip(&sim.gizmos[*i]), Todo::Tap),
                 Act::Rate(r) => ((level.entrance.0 as f32 + 0.5, level.entrance.1 as f32), Todo::Rate(*r)),
             };
-            log.push(Mark { tick: sim.tick, at, dir: 1, todo });
+            log.push(Mark { tick: sim.tick, at, dir: 1, todo, beat: sim.beat() });
             self.next += 1;
             self.since = sim.tick;
         }
