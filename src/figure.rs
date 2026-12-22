@@ -58,6 +58,8 @@ pub struct WalkerVis {
     /// Seconds without new ground, and turns made meanwhile.
     stale: f32,
     turns: u32,
+    /// Looks sad: stuck, or missing somebody.
+    pub sad: bool,
     heading: i32,
 }
 
@@ -276,6 +278,7 @@ fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32, wear: &Wear) -> Ent
                 ground: [i32::MAX, i32::MIN, i32::MAX, i32::MIN],
                 stale: 0.0,
                 turns: 0,
+                sad: false,
                 heading: 1,
             },
             Transform::default(),
@@ -548,6 +551,7 @@ pub fn sync_walkers(
             None => Look::Glad,
         };
         let glad = look == Look::Glad;
+        wv.sad = look == Look::Sad;
         // Hops need headroom. They lift the drawn figure only; springs and effects follow the ground.
         let zip = ((wv.room - 1.75) / 0.2).clamp(0.0, 1.0) * (glad && w.burst.is_none()) as u8 as f32;
         let (mut hop, mut spin) = (0.0, 0.0);

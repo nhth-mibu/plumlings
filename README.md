@@ -20,7 +20,8 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
 - **Physical feel**: ground crumbles where it is dug, rubble bounces and settles, planks give underfoot, parachutes swing,
   and hands and feet stay planted through inverse kinematics
 - **Sound with a place**: effects come from where they happen, each world has its own air, and every city plays its own
-  arrangement of a traditional local melody
+  arrangement of a traditional local melody. The crew is heard too: heaving at work, a "phew" when a job is done, a knock
+  when the planks run out, a whistle from whoever blocks, and a tired sigh when somebody is stuck
 - **Hold 120 FPS**: eases the 3D resolution whenever the graphics processor falls behind
 - **Cartoon slapstick** when a rescue goes wrong: pancake splats, flailing sinks and sky launches
 - **8 skills**: Climb, Glide, Burst, Block, Stairs, Bridge, Tunnel, Drill

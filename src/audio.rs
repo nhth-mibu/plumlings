@@ -2,7 +2,7 @@
 //!
 //! Every file is produced by tools/bake/sounds.py and tools/bake/music.py. Nothing is sampled.
 
-use crate::game::Game;
+use crate::game::{Game, MainCam};
 use crate::library::asset;
 use crate::look::CITIES;
 use crate::settings::Settings;
@@ -38,16 +38,22 @@ pub enum Sfx {
     Page,
     Machine,
     Bloom,
+    Heave,
+    Phew,
+    Tired,
+    Halt,
+    Empty,
+    Creak,
 }
 
 /// Effect, file stem, number of takes, shortest gap between plays, volume, pitch spread.
 type Spec = (Sfx, &'static str, usize, f32, f32, f32);
 
 #[rustfmt::skip]
-const SPECS: [Spec; 25] = [
+const SPECS: [Spec; 31] = [
     (Sfx::Spawn,   "spawn",   2, 0.08, 0.55, 0.08),
     (Sfx::Assign,  "assign",  1, 0.05, 0.50, 0.0),
-    (Sfx::Step,    "step",    4, 0.045, 0.75, 0.12),
+    (Sfx::Step,    "step",    4, 0.07, 0.62, 0.12),
     (Sfx::Land,    "land",    3, 0.05, 0.85, 0.08),
     (Sfx::Splat,   "splat",   1, 0.08, 1.0, 0.06),
     (Sfx::Splash,  "splash",  2, 0.08, 1.0, 0.08),
@@ -70,6 +76,12 @@ const SPECS: [Spec; 25] = [
     (Sfx::Page,    "page",    3, 0.07, 0.6, 0.08),
     (Sfx::Machine, "machine", 2, 0.10, 0.9, 0.06),
     (Sfx::Bloom,   "bloom",   1, 0.5, 0.7, 0.0),
+    (Sfx::Heave,   "heave",   4, 0.22, 0.5, 0.10),
+    (Sfx::Phew,    "phew",    3, 0.30, 0.8, 0.10),
+    (Sfx::Tired,   "tired",   4, 2.50, 0.9, 0.10),
+    (Sfx::Halt,    "halt",    2, 0.30, 0.45, 0.03),
+    (Sfx::Empty,   "empty",   2, 0.10, 0.85, 0.05),
+    (Sfx::Creak,   "creak",   3, 0.12, 0.5, 0.10),
 ];
 
 /// Interface sounds and anything else without a place.
@@ -90,6 +102,8 @@ pub struct Sounds {
     pub music: f32,
     /// Dips the music under explosions.
     duck: f32,
+    /// Steps the music back a little while somebody works.
+    busy: f32,
     city: Option<usize>,
     /// The layers of the next piece, until all of them have arrived.
     next: Vec<Handle<AudioSource>>,
@@ -150,6 +164,7 @@ fn setup(mut commands: Commands, server: Res<AssetServer>) {
         volume: 0.7,
         music: 0.6,
         duck: 0.0,
+        busy: 0.0,
         city: None,
         next: Vec::new(),
     });
@@ -163,6 +178,17 @@ fn setup(mut commands: Commands, server: Res<AssetServer>) {
     }
 }
 
+/// Level units to the unit distance inside which a sound is not weakened.
+const NEAR: f32 = 0.034;
+
+/// Where to put a sound around the listener, and how loud it is there. Everything in view is heard
+/// in full, however far out the camera is, and the rest stays audible. Left and right follow the view.
+fn hear(camera: &Camera, eye: &GlobalTransform, p: Vec3) -> (Vec3, f32) {
+    let out = camera.world_to_ndc(eye, p).map_or(9.0, |n| n.x.abs().max(n.y.abs()));
+    let at = eye.translation() + (p - eye.translation()).normalize_or_zero() * (0.6 / NEAR);
+    (at, (1.0 / out.max(1.0)).max(0.4))
+}
+
 fn play(
     mut commands: Commands,
     mut ui: EventReader<PlaySfx>,
@@ -170,6 +196,7 @@ fn play(
     mut sounds: ResMut<Sounds>,
     game: Res<Game>,
     time: Res<Time>,
+    cam: Query<(&Camera, &GlobalTransform), With<MainCam>>,
 ) {
     let now = time.elapsed_secs();
     // The title screen's demo plays quietly behind the menu.
@@ -192,16 +219,17 @@ fn play(
         if s == Sfx::Boom {
             sounds.duck = 1.0;
         }
+        let spot = pos.map(|p| cam.single().map_or((p, 1.0), |(c, eye)| hear(c, eye, p)));
         let set = PlaybackSettings {
             mode: PlaybackMode::Despawn,
-            volume: Volume::Linear(sounds.volume * vol * base),
+            volume: Volume::Linear(sounds.volume * vol * base * spot.map_or(1.0, |s| s.1)),
             speed: pitch,
-            spatial: pos.is_some(),
-            spatial_scale: Some(SpatialScale::new(0.034)),
+            spatial: spot.is_some(),
+            spatial_scale: Some(SpatialScale::new(NEAR)),
             ..default()
         };
         let mut e = commands.spawn((AudioPlayer::new(h), set));
-        if let Some(p) = pos {
+        if let Some((p, _)) = spot {
             e.insert(Transform::from_translation(p));
         }
     }
@@ -263,6 +291,8 @@ fn mix(
     let dt = time.delta_secs().min(0.1);
     sounds.music = settings.music as f32 / 10.0;
     sounds.duck = (sounds.duck - dt * 0.8).max(0.0);
+    let work = game.running_any() && !game.demo && game.sim.walkers.iter().any(|w| matches!(w.state, State::Stairs | State::Bridge | State::Tunnel | State::Drill));
+    sounds.busy += (work as u8 as f32 - sounds.busy) * (1.0 - (-dt * 3.0).exp());
     let calm = if game.paused { 0.5 } else { 1.0 };
     for (e, mut m, mut sink) in music.iter_mut() {
         let goal = if m.leaving { 0.0 } else { story.voice(m.layer) };
@@ -271,11 +301,11 @@ fn mix(
             commands.entity(e).despawn();
             continue;
         }
-        sink.set_volume(Volume::Linear(sounds.music * 0.62 * m.level * calm * (1.0 - 0.72 * sounds.duck)));
+        sink.set_volume(Volume::Linear(sounds.music * 0.62 * m.level * calm * (1.0 - 0.72 * sounds.duck) * (1.0 - 0.3 * sounds.busy)));
     }
     let active = |f: &dyn Fn(&zemmings_core::Walker) -> bool| {
         let n = game.sim.walkers.iter().filter(|w| w.active() && f(w)).count() as f32;
-        (n / 2.0).sqrt().min(1.0)
+        (n / 2.0).powf(0.25).min(1.0)
     };
     let run = game.running_any() as u8 as f32;
     let demo = if game.demo { 0.25 } else { 1.0 };
@@ -290,9 +320,9 @@ fn mix(
                     .count();
                 0.5 * (n as f32 / 8.0).min(1.0) * if game.demo { 0.6 } else { 1.0 }
             }
-            Bed::Drill => 0.65 * active(&|w| w.state == State::Drill) * run * demo,
-            Bed::Fuse => 0.5 * active(&|w| w.burst.is_some()) * run * demo,
-            Bed::Flutter => 0.5 * active(&|w| w.glider && w.state == State::Falling && w.fall > 1) * run * demo,
+            Bed::Drill => 1.35 * active(&|w| w.state == State::Drill) * run * demo,
+            Bed::Fuse => 0.95 * active(&|w| w.burst.is_some()) * run * demo,
+            Bed::Flutter => 0.95 * active(&|w| w.glider && w.state == State::Falling && w.fall > 1) * run * demo,
         };
         let rate = if matches!(b, Bed::Air | Bed::Falls) { 0.6 } else { 12.0 };
         f.0 += (goal - f.0) * (1.0 - (-dt * rate).exp());
