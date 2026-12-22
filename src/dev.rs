@@ -13,6 +13,7 @@
 //! ZEMMINGS_COACH=3  puts up the picture hint at that time. With a solution playing, the level goes on 2 seconds later.
 //! ZEMMINGS_SETTINGS=3  opens the settings at that time.
 //! ZEMMINGS_CREW=3  opens "My crew" at that time, 3c: the collection.
+//! ZEMMINGS_HELP=3  opens "How to play" at that time.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
 use crate::figure::{dress, Dancer, SCALE};
@@ -102,6 +103,13 @@ impl Plugin for DevPlugin {
             if let Ok(t) = v.trim_end_matches('c').parse() {
                 app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
             }
+        }
+        if let Some(t) = at("ZEMMINGS_HELP") {
+            let open = |mut ui: ResMut<UiState>| {
+                ui.overlay = Overlay::Help;
+                ui.dirty = true;
+            };
+            app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
         }
         if let Some(look) = std::env::var("ZEMMINGS_FACE").ok().and_then(|v| v.parse::<usize>().ok()) {
             app.add_systems(Update, move |mut faces: Query<(&crate::figure::Face, &mut Mesh3d)>| {

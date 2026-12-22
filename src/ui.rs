@@ -160,7 +160,7 @@ const GOLD: Color = Color::srgb(1.0, 0.84, 0.52);
 
 pub fn skill_color(i: usize) -> Color {
     hex([
-        "5b8def", "4fae74", "e2574c", "e8873a", "d9ab3c", "9a78e0", "b28257", "3fa9b0",
+        "5b8def", "4fae74", "e2574c", "e8873a", "d9ab3c", "9a78e0", "b28257", "3fa9b0", "d4588f", "6f9a35",
     ][i])
 }
 
@@ -650,14 +650,14 @@ fn rebuild_ui(
                         q.spawn(Node { flex_direction: FlexDirection::Row, width: Val::Percent(100.0), margin: UiRect::vertical(Val::Px(3.0)), ..default() })
                             .with_children(|r| {
                                 r.spawn((Node { width: Val::Px(130.0), ..default() },)).with_children(|n| {
-                                    n.spawn(b.text(format!("{}  {}", i + 1, s.name()), 20.0, skill_color(i).lighter(0.15)));
+                                    n.spawn(b.text(format!("{}  {}", (i + 1) % 10, s.name()), 20.0, skill_color(i).lighter(0.15)));
                                 });
                                 r.spawn(b.text(s.describe(), 18.0, LIGHT));
                             });
                     }
                     q.spawn(Node { height: Val::Px(10.0), ..default() });
-                    q.spawn(b.text("Pen (9): drag to draw with living ink. Across is a bridge or a ramp, upright is a wall, and upright beside a ledge is a rope. Tap a landmark with a gold marker to work it. Hold Rewind (Z) to turn back time. A lever opens the door of its colour. Vents hiss before they blow. Very hard levels have a Hint button that draws the way.", 18.0, GOLD));
-                    q.spawn(b.text("Keys: 1-8 skills · 9 pen · Z rewind · Space pause · F fast · R restart · +/- release rate · H hint · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, SOFT));
+                    q.spawn(b.text("Pen (I): drag to draw with living ink. Across is a bridge or a ramp, upright is a wall, and upright beside a ledge is a rope. Tap a landmark with a gold marker to work it. Hold Rewind (Z) to turn back time. A lever opens the door of its colour; a plate does so only while somebody stands on it. Only a blast breaks pale rock, and whoever digs waits there for it. Vents hiss before they blow. Very hard levels have a Hint button that draws the way.", 18.0, GOLD));
+                    q.spawn(b.text("Keys: 1-0 skills · I pen · Z rewind · Space pause · F fast · R restart · +/- release rate · H hint · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, SOFT));
                     button(q, &b, "Close", Action::CloseOverlay, 220.0, true);
                 });
             });
@@ -950,7 +950,7 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                         ))
                         .with_children(|c| {
                             c.spawn((Hud::Count(i), b.text("0", 30.0, Color::WHITE)));
-                            c.spawn(b.text(format!("{} {}", i + 1, s.name()), 15.0, Color::WHITE));
+                            c.spawn(b.text(format!("{} {}", (i + 1) % 10, s.name()), 15.0, Color::WHITE));
                         });
                     }
                     if lv.ink > 0 {
@@ -974,7 +974,7 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                         ))
                         .with_children(|c| {
                             c.spawn((Hud::Ink, b.text("0", 30.0, INK)));
-                            c.spawn(b.text("9 Pen", 15.0, INK));
+                            c.spawn(b.text("I Pen", 15.0, INK));
                         });
                     }
                     row.spawn(Node {

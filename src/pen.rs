@@ -92,7 +92,7 @@ fn use_pen(
         commands.entity(e).despawn();
     }
     let playing = !game.demo && ui.screen == Screen::Play && ui.overlay == Overlay::None && !game.sim.finished;
-    if playing && keys.just_pressed(KeyCode::Digit9) && game.level().ink > 0 {
+    if playing && keys.just_pressed(KeyCode::KeyI) && game.level().ink > 0 {
         game.pen = !game.pen;
         sfx.write(PlaySfx(Sfx::Click));
     }

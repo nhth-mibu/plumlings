@@ -38,6 +38,7 @@ const RED: [f32; 4] = [0.78, 0.07, 0.06, 1.0];
 const BLUE: [f32; 4] = [0.05, 0.18, 0.60, 1.0];
 const GLASS: [f32; 4] = [0.12, 0.30, 0.42, 1.0];
 const STONE: [f32; 4] = [0.80, 0.68, 0.48, 1.0];
+const OAK: [f32; 4] = [0.50, 0.30, 0.13, 1.0];
 const MOSS: [f32; 4] = [0.16, 0.36, 0.12, 1.0];
 const SHELL: [f32; 4] = [0.38, 0.24, 0.08, 1.0];
 const ROSE: [f32; 4] = [0.95, 0.38, 0.52, 1.0];
@@ -57,6 +58,7 @@ fn middle(g: &Gizmo) -> Vec3 {
         }
         Kind::Ball { .. } => v(x + 1.0, y + 1.0, 0.0),
         Kind::Lever { .. } => v(x + 0.5, y + 1.0, 0.0),
+        Kind::Plate { .. } => v(x + 0.5, y + 0.2, 0.0),
         Kind::Column { h, .. } | Kind::Sluice { h, .. } | Kind::Door { h, .. } => v(x + 0.5, y + *h as f32 * 0.5, 0.0),
         Kind::Wind { h, .. } | Kind::Jet { h, .. } => v(x + g.w as f32 * 0.5, y + *h as f32 * 0.5, 0.0),
     }
@@ -172,11 +174,30 @@ fn paint(door: usize) -> [f32; 4] {
     [RED, BLUE, GOLD][door / 2 % 3]
 }
 
+/// A spoked wheel, facing the camera.
+fn wheel(b: &mut MeshBuf, at: Vec3, r: f32) {
+    let rim: Vec<Vec3> = (0..=24)
+        .map(|k| {
+            let (s, c) = (k as f32 / 24.0 * TAU).sin_cos();
+            at + v(c * r, s * r, 0.0)
+        })
+        .collect();
+    tube(b, &rim, |_| Vec2::splat(0.075), BLACK);
+    for k in 0..4 {
+        let (s, c) = (k as f32 / 4.0 * PI).sin_cos();
+        let d = v(c * r, s * r, 0.0);
+        beam(b, at - d, at + d, 0.045, GOLD);
+    }
+    blob(b, at, v(0.13, 0.13, 0.12), GOLD);
+}
+
 /// The part that moves of gizmo `i`, around the origin; see `pose` for where that goes.
 fn moving(i: usize, g: &Gizmo) -> MeshBuf {
     let mut m = MeshBuf::default();
     let b = &mut m;
     let w = g.w as f32;
+    // What a plate works wears the colour of that plate.
+    let flag = if g.wired { paint(i) } else { BLUE };
     match g.prop {
         Prop::Lift => {
             slab(b, v(0.0, 0.72, -1.1), v(w, 1.0, 1.1), IRON);
@@ -327,6 +348,83 @@ fn moving(i: usize, g: &Gizmo) -> MeshBuf {
             beam(b, Vec3::ZERO, v(0.0, 1.9, 0.0), 0.09, BLACK);
             blob(b, v(0.0, 2.05, 0.0), Vec3::splat(0.32), paint(target));
         }
+        Prop::Plate => {
+            let Kind::Plate { target, .. } = g.kind else { return m };
+            slab(b, v(0.06, 0.02, -1.0), v(0.94, 0.20, 1.25), paint(target));
+            for x in [0.28, 0.72] {
+                slab(b, v(x - 0.07, 0.17, -0.8), v(x + 0.07, 0.23, 1.05), WHITE);
+            }
+        }
+        Prop::Boat => {
+            // A broad wooden ferry with a flat deck.
+            for (k, (y0, d)) in [(-0.85f32, 0.75f32), (-0.40, 0.35), (0.05, 0.10), (0.50, 0.0)].into_iter().enumerate() {
+                let c = if k % 2 == 0 { OAK } else { [0.42, 0.24, 0.10, 1.0] };
+                slab(b, v(d - 0.1, y0, -1.35 + d * 0.4), v(w - d + 0.1, y0 + 0.47, 1.35 - d * 0.4), c);
+            }
+            slab(b, v(-0.14, 0.72, 1.24), v(w + 0.14, 0.98, 1.46), flag);
+            slab(b, v(-0.14, 0.72, -1.46), v(w + 0.14, 1.45, -1.24), flag);
+            for s in [0.25, w - 0.25] {
+                beam(b, v(s, 0.9, -1.35), v(s, 2.0, -1.35), 0.07, BLACK);
+            }
+            // Mast and furled sail at the back, out of the way.
+            beam(b, v(w * 0.5, 0.8, -1.6), v(w * 0.5, 6.2, -1.6), 0.11, OAK);
+            beam(b, v(w * 0.5 - 1.7, 5.2, -1.6), v(w * 0.5 + 1.7, 5.2, -1.6), 0.08, OAK);
+            slab(b, v(w * 0.5 - 1.5, 2.9, -1.68), v(w * 0.5 + 1.5, 5.15, -1.56), WHITE);
+            slab(b, v(w * 0.5 - 1.5, 3.7, -1.70), v(w * 0.5 + 1.5, 4.35, -1.54), flag);
+            blob(b, v(w + 0.05, 1.55, -1.35), v(0.18, 0.24, 0.18), GOLD);
+        }
+        Prop::Carriage => {
+            // An open coach for half of the way, and a strong horse for the rest.
+            let c = w * 0.5;
+            slab(b, v(-0.1, 0.62, -1.15), v(c, 1.0, 1.15), RED);
+            slab(b, v(-0.1, 0.94, 1.02), v(c, 1.05, 1.20), GOLD);
+            slab(b, v(-0.1, 1.0, -1.2), v(c, 2.0, -1.06), RED);
+            slab(b, v(-0.14, 1.95, -1.24), v(c + 0.04, 2.08, -1.02), GOLD);
+            for x in [0.55, c - 0.6] {
+                for z in [-1.28f32, 1.28] {
+                    wheel(b, v(x, -0.05, z), 0.72);
+                }
+                beam(b, v(x, -0.05, -1.28), v(x, -0.05, 1.28), 0.07, BLACK);
+            }
+            for z in [-0.62f32, 0.62] {
+                beam(b, v(c - 0.2, 0.45, z), v(w - 0.5, 0.40, z), 0.05, OAK);
+            }
+            let (coat, mane) = ([0.36, 0.17, 0.07, 1.0], [0.08, 0.05, 0.04, 1.0]);
+            blob(b, v(c + 1.65, 0.45, 0.0), v(1.32, 0.56, 0.55), coat);
+            slab(b, v(c + 0.75, 0.80, -0.62), v(c + 2.2, 1.0, 0.62), flag);
+            // Neck, head and ears reach out in front of the riders.
+            tube(b, &[v(w - 0.45, 0.55, 0.0), v(w + 0.15, 1.35, 0.0), v(w + 0.42, 2.10, 0.0)], |t| Vec2::new(0.42 - 0.14 * t, 0.34 - 0.10 * t), coat);
+            tube(b, &[v(w + 0.28, 2.18, 0.0), v(w + 0.75, 1.95, 0.0), v(w + 1.10, 1.62, 0.0)], |t| Vec2::splat(0.29 - 0.10 * t), coat);
+            blob(b, v(w + 1.12, 1.62, 0.0), v(0.20, 0.17, 0.18), [0.75, 0.58, 0.48, 1.0]);
+            tube(b, &[v(w - 0.55, 1.05, 0.0), v(w - 0.12, 1.70, 0.0), v(w + 0.18, 2.42, 0.0)], |_| Vec2::new(0.14, 0.12), mane);
+            for z in [-0.16f32, 0.16] {
+                blob(b, v(w + 0.28, 2.50, z), v(0.08, 0.22, 0.07), coat);
+                blob(b, v(w + 0.66, 2.12, z * 1.55), v(0.07, 0.08, 0.05), BLACK);
+            }
+            for (x, lean) in [(c + 0.75, -0.12f32), (c + 1.05, 0.10), (w - 0.75, 0.14), (w - 0.45, -0.05)] {
+                let z = if lean > 0.0 { 0.30 } else { -0.30 };
+                beam(b, v(x, 0.35, z), v(x + lean, -0.45, z), 0.15, coat);
+                beam(b, v(x + lean, -0.45, z), v(x + lean, -1.15, z), 0.10, mane);
+            }
+            tube(b, &[v(c + 0.40, 0.65, 0.0), v(c + 0.12, 0.35, 0.0), v(c + 0.10, -0.35, 0.0)], |t| Vec2::splat(0.12 + 0.05 * t), mane);
+        }
+        Prop::MineCart => {
+            slab(b, v(0.0, 0.30, -1.0), v(w, 1.0, 1.0), [0.30, 0.32, 0.38, 1.0]);
+            for y in [0.34, 0.86] {
+                slab(b, v(-0.05, y, 0.96), v(w + 0.05, y + 0.12, 1.10), IRON);
+            }
+            for k in 0..=4 {
+                let x = w * k as f32 / 4.0;
+                slab(b, v(x - 0.07, 0.30, 0.97), v(x + 0.07, 1.0, 1.12), IRON);
+            }
+            slab(b, v(0.0, 1.0, -1.08), v(w, 1.7, -0.95), [0.30, 0.32, 0.38, 1.0]);
+            for x in [0.7, w - 0.7] {
+                for z in [-0.85f32, 0.85] {
+                    wheel(b, v(x, 0.14, z), 0.36);
+                }
+            }
+            blob(b, v(w + 0.08, 0.72, 0.55), v(0.12, 0.20, 0.20), GOLD);
+        }
         Prop::Wind | Prop::Vent => {}
     }
     m
@@ -410,6 +508,32 @@ fn still(g: &Gizmo) -> MeshBuf {
                 girder(b, v(e.x, foot - 1.0, -1.9), back + Vec3::Y * 0.5, 0.8, RED);
                 beam(b, back, e, 0.12, RED);
                 blob(b, e, v(0.5, 0.5, 0.16), GOLD);
+            }
+        }
+        (Prop::Plate, Kind::Plate { .. }) => {
+            slab(b, v(x - 0.10, y - 0.12, -1.15), v(x + 1.10, y + 0.05, 1.42), IRON);
+        }
+        (Prop::Boat, Kind::Ride { stops, .. }) => {
+            // A post with a ring at either quay.
+            for px in [stops[0].0 as f32 - 0.5, stops[1].0 as f32 + w + 0.5] {
+                beam(b, v(px, y, 1.15), v(px, y + 1.9, 1.15), 0.16, OAK);
+                blob(b, v(px, y + 1.95, 1.15), v(0.24, 0.16, 0.24), WHITE);
+            }
+        }
+        (Prop::MineCart, Kind::Ride { stops, .. }) => {
+            // Rails on a wooden trestle.
+            let (p, q) = (x, stops[1].0 as f32 + w);
+            for z in [-0.85f32, 0.85] {
+                slab(b, v(p, y - 0.30, z - 0.10), v(q, y - 0.20, z + 0.10), IRON);
+                let mut px = p + 1.0;
+                while px < q {
+                    beam(b, v(px, -2.0, z * 1.25), v(px, y - 0.35, z), 0.14, OAK);
+                    beam(b, v(px, y - 0.6, z * 1.02), v((px + 3.0).min(q), y - 3.2, z * 1.1), 0.08, OAK);
+                    px += 3.0;
+                }
+            }
+            for k in 0..(q - p) as i32 {
+                slab(b, v(p + k as f32 + 0.35, y - 0.44, -1.15), v(p + k as f32 + 0.65, y - 0.30, 1.15), OAK);
             }
         }
         (Prop::Pearl, _) => {
@@ -534,7 +658,12 @@ fn pose(g: &Gizmo, alpha: f32, t: f32) -> Transform {
     let (px, py) = g.place(alpha);
     match &g.kind {
         Kind::Ride { .. } => {
-            let bob = if g.prop == Prop::Turtle { (t * 1.3).sin() * 0.05 } else { 0.0 };
+            let rolling = g.vehicle() && g.wait > 0;
+            let bob = match g.prop {
+                Prop::Turtle | Prop::Boat => (t * 1.3).sin() * 0.05,
+                Prop::Carriage if rolling => (px * 2.4).sin().abs() * 0.07,
+                _ => 0.0,
+            };
             Transform::from_xyz(px, py + bob, 0.0)
         }
         Kind::Hand { arms, at, swing, .. } => {
@@ -565,7 +694,7 @@ fn pose(g: &Gizmo, alpha: f32, t: f32) -> Transform {
             Transform::from_translation(hinge + q * v(-d * 0.5, 0.0, 0.0)).with_rotation(q)
         }
         Kind::Lever { .. } => Transform::from_xyz(px + 0.5, py + 0.35, -0.95),
-        Kind::Sluice { .. } | Kind::Wind { .. } | Kind::Door { .. } | Kind::Jet { .. } => Transform::from_xyz(px, py, 0.0),
+        Kind::Sluice { .. } | Kind::Wind { .. } | Kind::Door { .. } | Kind::Jet { .. } | Kind::Plate { .. } => Transform::from_xyz(px, py, 0.0),
     }
 }
 
@@ -597,6 +726,7 @@ fn run(
             // Gates are hauled up into their frames.
             Kind::Sluice { h, open } => tf.translation.y += follow(if open { h as f32 } else { 0.0 }, 3.0),
             Kind::Door { h, open, .. } => tf.translation.y += follow(if open { h as f32 - 0.1 } else { 0.0 }, 7.0),
+            Kind::Plate { down, .. } => tf.translation.y -= follow(if down { 0.13 } else { 0.0 }, 14.0),
             Kind::Lever { pulled, .. } => tf.rotation = Quat::from_rotation_z(follow(if pulled { -0.65 } else { 0.65 }, 9.0)),
             _ => {}
         }
