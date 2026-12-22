@@ -180,6 +180,11 @@ def shoe(col, sole="2a1c18", high=False, curl=False, trim=None, toe=None):
     return Piece(*ps, s=0.95)
 
 
+def strap(z, w, puff=0.0035, top=0.345):
+    """A ribbon from hat to chin, round the cheeks and clear of the face."""
+    return lambda p: np.maximum(np.maximum(fg.head(p) - puff, np.abs(p[:, 2] - z) - w), np.maximum(p[:, 1] - top, 0.2045 - p[:, 1]))
+
+
 # ---------- hair, hats ----------
 def scalp(p, low=0.256):
     q = mx(p)
@@ -263,6 +268,12 @@ def ring(y, r, t, c=(0, -0.010), zk=1.0):
     return lambda p: torus(p * V(1, 1, zk), (c[0], y, c[1] * zk), r, t)
 
 
+def faces(skin, brow, eyes=True, **k):
+    """The expressions of a figure whose head or eyebrows differ from the plain zemming, and its eyes."""
+    d = {slot: fg.face(kind, skin, brow, **k) for slot, kind in (("brows", "glad"), ("sad", "sad"), ("gasp", "gasp"))}
+    return dict(d, eyes=fg.eyes(skin)) if eyes else d
+
+
 # ---------- the figures ----------
 CAST = {}
 F, P = Piece, pat
@@ -295,7 +306,7 @@ CAST["london_a"] = dict(
     **legs(paint("20233a", ("d3161f", lambda p: (p[:, 0] > 0.0205) * (np.abs(p[:, 2]) < 0.009) * 1.0))), boot=shoe("17151c"),
     hair=hair("7a4a22", tuft=False),
     hat=F((fur(lambda p: np.maximum(ell(p, (0, 0.402, -0.010), (0.087, 0.112, 0.092)), 0.338 - p[:, 1]), 0.0032), "1c1a24"),
-          (lambda p: np.maximum(torus(p * V(1, 0.95, 1), (0, 0.300 * 0.95, 0.024), 0.080, 0.0042, 2), p[:, 1] - 0.345), GOLD)))
+          (strap(0.018, 0.0045), GOLD)))
 _sk = skirt(0.155, r1=0.118, pleats=10)
 CAST["london_b"] = dict(
     top=F((body(0.004), "26232e", True), (collar(0.036, 0.010), "f2ead8"), (bow((0, 0.180, 0.052), 1.0), "ff5fa2"), pattern=P(DOTS, 20, "fff6e0")),
@@ -386,7 +397,7 @@ CAST["seoul_a"] = dict(
     skirt=F((_sk, "3f8fd8"), (hem(_sk, -0.13, -0.118), "fdf9f0"), (lambda p: np.maximum(_sk(p) - 0.004, np.abs(p[:, 0] - 0.018) - 0.0045 + 9 * (p[:, 2] < 0)), "2a62a8")),
     **legs("fdf9f0", puff=0.004), boot=shoe("23202b", "fdf9f0"), hair=hair("1c1820", bun(0.385, -0.01, 0.022), tuft=False),
     hat=F((lambda p: disc(p, 0.366, 0.132, 0.0055), "24222e"), (lambda p: cyl(p, (0, 0.402, -0.008), 0.050, 0.038, 1, 0.006), "24222e"), (ring(0.374, 0.051, 0.006, (0, -0.008)), "e0304a"),
-          (lambda p: np.minimum.reduce([ell(mx(p), (0.080 - 0.062 * t ** 2, 0.345 - 0.128 * t, 0.028 + 0.025 * t), (0.0062,) * 3) for t in np.linspace(0, 1, 9)]), "ff8a3d")))
+          (lambda p: np.maximum(strap(0.018, 0.0050, 0.0050)(p), 0.0045 - np.abs(((p[:, 1] - 0.2) / 0.0125) % 1 - 0.5) * 0.0125), "ff8a3d")))
 _sk = skirt(0.178, r0=0.074, r1=0.132, pleats=18, depth=0.004, waist=0.095, power=0.6)
 _rain = ["e0304a", "ffd23e", "2f9e62", "3f8fd8", "ff8fb4", "fdf9f0"]
 _bands = lambda y0, h: (lambda p: np.stack([lin(c) for c in _rain])[(np.floor((y0 - p[:, 1]) / h).astype(int)) % 6])
@@ -409,7 +420,7 @@ CAST["istanbul_a"] = dict(
     hair=hair("2a1a14"),
     hat=F((lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2] + 0.012) - 0.071 + 0.14 * (p[:, 1] - 0.355), np.abs(p[:, 1] - 0.393) - 0.043) - 0.003, "d8202c"), (ring(0.355, 0.073, 0.0065, (0, -0.012)), GOLD),
           (lambda p: drooping(p, [(0, 0.440, -0.012, 0.005), (0.052, 0.443, 0.0, 0.004), (0.070, 0.420, 0.006, 0.004)]), "23202b"), (lambda p: cap(p, (0.071, 0.418, 0.006), (0.078, 0.372, 0.008), 0.0065, 0.0115), "23202b")),
-    face=F((lambda p: su(cap(mx(p), (0.004, 0.2475, 0.078), (0.022, 0.2465, 0.074), 0.0056, 0.0042), cap(mx(p), (0.022, 0.2465, 0.074), (0.031, 0.2550, 0.071), 0.0045, 0.0025), 0.003), "2a1a14"), s=0.6))
+    face=F((lambda p: su(cap(mx(p), (0.004, 0.2635, 0.0785), (0.018, 0.2620, 0.0760), 0.0042, 0.0034), cap(mx(p), (0.018, 0.2620, 0.0760), (0.026, 0.2680, 0.0735), 0.0038, 0.0022), 0.003), "2a1a14"), s=0.6), **faces(fg.head, "2a1a14", y=-0.0085, eyes=False))
 _sk = skirt(0.176, r0=0.066, r1=0.118, pleats=10, power=0.9)
 CAST["istanbul_b"] = dict(
     top=F((body(0.004), "8a2fb0", True), (strip((0, 0.185), (0, 0.03), 0.014, 0.008), "ff9d2e"), (buttons((0.075, 0.095, 0.115, 0.135, 0.155), 0, 0.005, 0.063), GOLD), (belt(0.050, 0.010, 0.011), GOLD),
@@ -459,7 +470,7 @@ CAST["hanoi_b"] = dict(
     hair=hair("1c1820", lambda p: cap(p, (0, 0.30, -0.062), (0, 0.13, -0.066), 0.040, 0.020), tuft=False),
     hat=F((lambda p: np.maximum(_cone(p) - 0.0016 * np.cos((p[:, 1] - 0.353) * 2 * np.pi / 0.0145), -(_cone(p + V(0, 0.016, 0)))), paint("f3dfa6", ("cf9f52", lambda p: 0.8 * (np.cos((p[:, 1] - 0.353) * 2 * np.pi / 0.0145) < -0.55)))),
           (lambda p: torus(p, (0, 0.353, -0.008), 0.160, 0.0055), "c98a3a"),
-          (lambda p: cap(mx(p), (0.074, 0.345, 0.022), (0.052, 0.240, 0.040), 0.0048, 0.0048), "ff6fa0"), (lambda p: cap(mx(p), (0.052, 0.240, 0.040), (0.004, 0.214, 0.066), 0.0048), "ff6fa0")))
+          (strap(0.018, 0.0055), "ff6fa0")))
 
 # ---------- Christmas ----------
 RED, FUR, PINE = "d5141f", "fffaf0", "1f8a45"
@@ -480,20 +491,19 @@ def _beard(p):
 
 def _stache(p):
     q = mx(p)
-    y = fg.STYLE["mouth"][0] + 0.0045
-    return su(cap(q, (0.007, y, 0.080), (0.022, y - 0.002, 0.077), 0.0085, 0.0080), cap(q, (0.022, y - 0.002, 0.077), (0.036, y + 0.006, 0.070), 0.0075, 0.0030), 0.004)
+    return su(cap(q, (0.008, 0.2470, 0.082), (0.024, 0.2440, 0.078), 0.0085, 0.0085), cap(q, (0.024, 0.2440, 0.078), (0.040, 0.2520, 0.068), 0.0080, 0.0030), 0.004)
 
 
 def _glasses(p):
     q = mx(p)
-    x, y, w, h = fg.STYLE["eye"]
-    r = max(w, h) + 0.0055
+    x, y, w, h = fg.EYE
+    r = h + 0.0060
     # The rims stand just clear of the skin at their inner and outer edge.
     a, b = (fg.on_skin(fg.head, np.array([x + e]), np.array([y]), 0.0)[0][0, 2] for e in (-r, r))
-    turn, z = np.arctan2(a - b, 2 * r), (a + b) / 2 + 0.0075
-    d = torus(rot(q, 1, turn, (x, y, z)), (x, y, z), r, 0.0027, 2)
-    d = np.minimum(d, cap(q, (0, y + 0.004, a + 0.0085), (x - r, y + 0.002, a + 0.0070), 0.0026))
-    return np.minimum(d, cap(q, (x + r, y + 0.002, b + 0.0050), (0.086, y + 0.008, 0.005), 0.0026))
+    turn, z = np.arctan2(a - b, 2 * r), (a + b) / 2 + 0.0060
+    d = torus(rot(q, 1, turn, (x, y, z)), (x, y, z), r, 0.0030, 2)
+    d = np.minimum(d, cap(q, (0, y + 0.004, a + 0.0075), (x - r, y + 0.002, a + 0.0062), 0.0030))
+    return np.minimum(d, cap(q, (x + r, y + 0.002, b + 0.0050), (0.090, y + 0.008, 0.005), 0.0028))
 
 
 def _santa_hat(c1, c2, tip=(0.115, 0.385, 0.012)):
@@ -502,20 +512,14 @@ def _santa_hat(c1, c2, tip=(0.115, 0.385, 0.012)):
             (furry(ring(0.346, 0.081, 0.0145)), c2), (furry(lambda p: ell(p, (x + 0.006, y - 0.018, z + 0.004), (0.021,) * 3)), c2)]
 
 
-def faces(skin, brow, eyes=True, **k):
-    """The expressions of a figure whose head or eyebrows differ from the plain zemming, and its eyes."""
-    d = {slot: fg.face(kind, skin, brow, **k) for slot, kind in (("brows", "glad"), ("sad", "sad"), ("gasp", "gasp"))}
-    return dict(d, eyes=fg.eyes(skin)) if eyes else d
-
-
 mitten = lambda c: F((lambda p: np.minimum(fg.forearm(p) + 0.001, su(ell(p, (0.002, -0.084, 0), (0.0145, 0.024, 0.0190)), cap(p, (0.001, -0.068, 0.013), (0.005, -0.086, 0.026), 0.0085, 0.0075), 0.006)), c), s=0.9)
 _sk = skirt(0.050, r0=0.080, r1=0.100, waist=0.045)
-santa_face = [(_beard, FUR), (_stache, "ffffff"), (_glasses, GOLD)]
+santa_face = [(_beard, FUR), (_stache, "ffffff"), (_glasses, GOLD), (lambda p: ell(p, (0, 0.2590, 0.083), (0.0095, 0.0080, 0.0075)), "ff9f8a")]
 CAST["xmas_santa"] = dict(
     top=F((_belly, RED), (furry(lambda p: np.maximum(np.maximum(_belly(p) - 0.007, np.abs(p[:, 0]) - 0.015), -p[:, 2])), FUR), (lambda p: np.maximum(_belly(p) - 0.009, np.abs(p[:, 1] - 0.050) - 0.013), "1d1a22"),
           (lambda p: np.maximum(box(p, (0, 0.050, 0.098), (0.021, 0.019, 0.009), 0.004), -box(p, (0, 0.050, 0.108), (0.012, 0.010, 0.012), 0.002)), GOLD), (furry(collar(0.040, 0.014)), FUR)),
     sleeve=sleeve(RED, r=0.032), cuff=F((lambda p: cap(p, (0, 0, 0), (0, -0.045, 0), 0.027, 0.024), RED), (furry(lambda p: torus(p, (0, -0.052, 0), 0.0195, 0.0095)), FUR)), fore=mitten("1d1a22"),
-    skirt=F((_sk, RED), (furry(hem(_sk, -0.050, -0.026, 0.005)), FUR)), **legs(RED, puff=0.004), boot=shoe("1d1a22", high=True, trim=FUR), hair=hair(FUR, tuft=False, back=0.05), hat=F(*_santa_hat(RED, FUR)), face=F(*santa_face, s=0.75), **faces(lambda p: np.minimum(fg.head(p), _beard(p)), FUR, y=-0.0110, w=0.9))
+    skirt=F((_sk, RED), (furry(hem(_sk, -0.050, -0.026, 0.005)), FUR)), **legs(RED, puff=0.004), boot=shoe("1d1a22", high=True, trim=FUR), hair=hair(FUR, tuft=False, back=0.05), hat=F(*_santa_hat(RED, FUR)), face=F(*santa_face, s=0.75), **faces(lambda p: np.minimum(fg.head(p), _beard(p)), FUR, y=-0.0200, w=0.85))
 _sk = skirt(0.155, r1=0.125, pleats=10)
 CAST["xmas_mrsclaus"] = dict(
     top=F((body(0.004), RED), (buttons((0.075, 0.10, 0.125), 0, 0.006, 0.060), GOLD), (belt(0.045, 0.010, 0.010), "1d1a22"), (furry(collar(0.044, 0.016)), FUR), (bow((0, 0.176, 0.062), 1.1), PINE)),
@@ -558,8 +562,8 @@ SNOW = "f7fbff"
 _ball = lambda p: su(ell(p, (0, 0.298, -0.002), (0.084, 0.081, 0.080)), ell(p, (0, 0.268, 0.002), (0.090, 0.062, 0.078)), 0.03)
 CAST["xmas_snowman"] = dict(
     head=F((lambda p: su(_ball(p), cap(p, (0, 0.18, -0.004), (0, 0.23, -0.006), 0.036), 0.01), SNOW), s=0.85),
-    **faces(_ball, "1d1a22", blush="ffb0b8"),
-    face=F((lambda p: cap(p, (0, 0.258, 0.076), (0.002, 0.256, 0.112), 0.0095, 0.0040) + 0.0006 * np.sin(p[:, 2] * 500), "ff7a1c"), s=0.7),
+    **faces(_ball, "1d1a22", y=-0.0060, blush="ffb0b8"),
+    face=F((lambda p: cap(p, (0, 0.270, 0.076), (0.002, 0.268, 0.108), 0.0092, 0.0040) + 0.0006 * np.sin(p[:, 2] * 500), "ff7a1c"), s=0.7),
     top=F((lambda p: su(ell(p, (0, 0.145, 0), (0.074, 0.062, 0.062)), ell(p, (0, 0.045, 0.004), (0.092, 0.078, 0.082)), 0.012), SNOW), (buttons((0.03, 0.065), 0, 0.0095, 0.086), "1d1a22"), (lambda p: ell(p, (0, 0.128, 0.062), (0.0095,) * 3), "1d1a22"),
           (collar(0.046, 0.017), RED), (lambda p: cap(p, (-0.034, 0.185, 0.050), (-0.044, 0.085, 0.082), 0.012, 0.016), paint(RED, (PINE, lambda p: (np.sin(p[:, 1] * 210) > 0.2) * 1.0)))),
     sleeve=sleeve(SNOW, r=0.029), cuff=cuff(SNOW, PINE, r=0.023, band=0.0085), fore=mitten(RED), pelvis=F((lambda p: ell(p, (0, -0.005, 0), (0.080, 0.055, 0.072)), SNOW)),

@@ -160,15 +160,8 @@ def fall(d, w):
 
 
 # ---------- the zemming (body space: origin at the hips) ----------
-STYLES = dict(
-    mochi=dict(kind="dot", bun=((0, 0.2700, 0.002), (0.088, 0.064, 0.074)), eye=(0.0430, 0.2680, 0.0095, 0.0130), mouth=(0.2560, 0.0125), brow=0.0125, brow_w=0.0019, cheek=(0.0610, 0.2500)),
-    spark=dict(kind="spark", bun=((0, 0.2700, 0.004), (0.079, 0.060, 0.070)), chin=((0, 0.2240, 0.030), (0.030, 0.018, 0.026)), eye=(0.0350, 0.2740, 0.0175, 0.0235), mouth=(0.2420, 0.0150),
-               brow=0.0080, brow_w=0.0019, cheek=(0.0560, 0.2435), nose=((0, 0.2510, 0.0760), (0.0045, 0.0035, 0.0045))),
-    puppy=dict(kind="button", bun=((0, 0.2690, 0.004), (0.083, 0.063, 0.072)), eye=(0.0370, 0.2720, 0.0185, 0.0195), mouth=(0.2430, 0.0140), brow=0.0095, brow_w=0.0026, cheek=(0.0600, 0.2440),
-               nose=((0, 0.2560, 0.0780), (0.0095, 0.0075, 0.0080))),
-)
-STYLE = STYLES[os.environ.get("STYLE", "puppy")]
-EX, EY = STYLE["eye"][:2]
+# The face: eyes (x, y, width, height), mouth (y, half width), brows (y, thickness), cheeks (x, y).
+EYE, MOUTH, BROW, CHEEK = (0.0430, 0.2680, 0.0095, 0.0130), (0.2560, 0.0125), (0.2935, 0.0019), (0.0610, 0.2500)
 
 
 def torso(p):
@@ -196,15 +189,10 @@ def pelvis(p):
 
 
 def head(p):
-    """A round, soft head: full cheeks, hardly any chin or nose, nothing carved in. The face is drawn on."""
-    q = mx(p)
+    """A round, soft bun of a head: full cheeks, no chin and no nose. The face is drawn on."""
     d = ell(p, (0, 0.302, -0.006), (0.071, 0.072, 0.074))
-    d = su(d, ell(p, *STYLE["bun"]), 0.030)
-    if "chin" in STYLE:
-        d = su(d, ell(p, *STYLE["chin"]), 0.022)
-    if "nose" in STYLE:
-        d = su(d, ell(p, *STYLE["nose"]), 0.003)
-    d = su(d, ell(q, (0.077, 0.276, -0.010), (0.011, 0.015, 0.010)), 0.005)
+    d = su(d, ell(p, (0, 0.270, 0.002), (0.088, 0.064, 0.074)), 0.030)
+    d = su(d, ell(mx(p), (0.079, 0.276, -0.010), (0.011, 0.015, 0.010)), 0.005)
     return su(d, cap(p, (0, 0.175, -0.006), (0, 0.235, -0.010), 0.030, 0.030), 0.012)
 
 
@@ -318,53 +306,31 @@ def both(*layers):
     return out
 
 
-def pair(f):
-    """Eyes: the light falls on both from the same side."""
-    return [q for l, r in zip(f(-1), f(1)) for q in (l, r)]
-
-
 INK = "1d1014"
 
 
-def eyes(skin=None):
-    x, y, w, h = STYLE["eye"]
-    kind = STYLE["kind"]
-
-    def one(s):
-        c = (s * x, y)
-        at = lambda dx, dy: (c[0] + dx * w, c[1] + dy * h)
-        if kind == "dot":
-            return [blob(c, w, h, INK), blob(at(-0.30, 0.38), w * 0.36, h * 0.30, "ffffff", 12)]
-        if kind == "spark":
-            glow = lambda xy: lin("5a2a17") + (lin("f0a04a") - lin("5a2a17")) * np.clip((c[1] - 0.10 * h - xy[:, 1:2]) / (0.75 * h), 0, 1)
-            return [blob(c, w, h, INK, 26), blob(at(0, -0.12), w * 0.80, h * 0.78, glow, 24), blob(at(0, 0.02), w * 0.42, h * 0.46, INK, 18),
-                    stroke([at(-1.12 if s < 0 else -0.90, 0.42 if s < 0 else 0.55), at(0, 1.02), at(0.90 if s < 0 else 1.12, 0.55 if s < 0 else 0.42)], h * 0.12, INK),
-                    blob(at(-0.32, 0.42), w * 0.36, h * 0.30, "ffffff", 14), blob(at(0.38, -0.46), w * 0.19, h * 0.15, "ffffff", 10)]
-        glow = lambda xy: lin("2a1512") + (lin("9a5430") - lin("2a1512")) * np.clip((c[1] - 0.25 * h - xy[:, 1:2]) / (0.6 * h), 0, 1)
-        return [blob(c, w, h, INK, 26), blob(at(0, -0.10), w * 0.80, h * 0.80, glow, 24),
-                blob(at(-0.30, 0.36), w * 0.34, h * 0.32, "ffffff", 14), blob(at(0.36, -0.36), w * 0.16, h * 0.16, "ffffff", 10)]
-    return Sticker(skin or head, pair(one))
+def eyes(skin=head):
+    """Two dots with a sparkle. The light falls on both from the same side."""
+    x, y, w, h = EYE
+    spots = [(-x, y), (x, y)]
+    return Sticker(skin, [blob(c, w, h, INK) for c in spots] + [blob((cx - 0.30 * w, cy + 0.38 * h), w * 0.36, h * 0.30, "ffffff", 12) for cx, cy in spots]
+                   + [blob((cx + 0.34 * w, cy - 0.42 * h), w * 0.17, h * 0.13, "ffffff", 8) for cx, cy in spots])
 
 
-def face(kind, skin=None, brow="4a2a14", y=0.0, blush="ff8f8f", w=1.0):
-    """Eyebrows, cheeks and mouth in one mesh, so changing the expression only swaps a mesh."""
-    ex, ey, ew, eh = STYLE["eye"]
-    my, mw = STYLE["mouth"][0] + y, STYLE["mouth"][1] * w
-    by = ey + eh + STYLE["brow"]
-    bw = STYLE["brow_w"]
-    cx, cy = STYLE["cheek"]
-    out = both(blob((cx, cy), 0.0125, 0.0075, blush, 16))
-    b = dict(glad=[(-0.009, 0.0), (0.001, 0.0045), (0.011, 0.0005)], sad=[(-0.011, 0.0075), (0.0, 0.0035), (0.010, -0.0030)], gasp=[(-0.009, 0.0065), (0.001, 0.0110), (0.011, 0.0070)])[kind]
-    out += both(stroke([(ex + u, by + v) for u, v in b], bw, brow))
+def face(kind, skin=head, brow="4a2a14", y=0.0, blush="ff8f8f", w=1.0):
+    """Eyebrows, cheeks and mouth in one mesh, so changing the expression only swaps a mesh. `y` moves the mouth."""
+    ex, ey, ew, eh = EYE
+    my, mw = MOUTH[0] + y, MOUTH[1] * w
+    arch = dict(glad=[(-0.009, 0.0), (0.001, 0.0045), (0.011, 0.0005)], sad=[(-0.011, 0.0075), (0.0, 0.0035), (0.010, -0.0030)], gasp=[(-0.009, 0.0065), (0.001, 0.0110), (0.011, 0.0070)])[kind]
+    out = both(blob(CHEEK, 0.0125, 0.0075, blush, 16), stroke([(ex + u, BROW[0] + v) for u, v in arch], BROW[1], brow))
     if kind == "glad":
-        out += [blob((0, my), mw, mw * 1.05, "7a1526", 22, 9.0, 0.0008), blob((0, my - mw * 0.62), mw * 0.58, mw * 0.36, "ff7d8c", 14),
-                stroke([(-mw * 1.12, my + 0.0022), (0, my - 0.0002), (mw * 1.12, my + 0.0022)], 0.0017, INK)]
-    elif kind == "sad":
-        out += [stroke([(-mw * 0.80, my - 0.0085), (0, my - 0.0030), (mw * 0.80, my - 0.0085)], 0.0021, INK),
-                blob((ex + ew * 0.55, ey - eh - 0.0085), 0.0062, 0.0078, "57bdf5", 16, tip=0.75), blob((ex + ew * 0.55 - 0.002, ey - eh - 0.0100), 0.0017, 0.0024, "ffffff", 8)]
-    else:
-        out += [blob((0, my - 0.0035), mw * 0.52, mw * 0.66, "7a1526", 18), blob((0, my - 0.0035 - mw * 0.30), mw * 0.32, mw * 0.22, "ff7d8c", 12)]
-    return Sticker(skin or head, out)
+        return Sticker(skin, out + [blob((0, my), mw, mw * 1.05, "7a1526", 22, 9.0, 0.0008), blob((0, my - mw * 0.62), mw * 0.58, mw * 0.36, "ff7d8c", 14),
+                                    stroke([(-mw * 1.12, my + 0.0022), (0, my - 0.0002), (mw * 1.12, my + 0.0022)], 0.0017, INK)])
+    if kind == "sad":
+        tx, ty = ex + ew * 0.55, ey - eh - 0.0085
+        return Sticker(skin, out + [stroke([(-mw * 0.80, my - 0.0085), (0, my - 0.0030), (mw * 0.80, my - 0.0085)], 0.0021, INK),
+                                    blob((tx, ty), 0.0062, 0.0078, "57bdf5", 16, tip=0.75), blob((tx - 0.002, ty - 0.0015), 0.0017, 0.0024, "ffffff", 8)])
+    return Sticker(skin, out + [blob((0, my - 0.0035), mw * 0.52, mw * 0.66, "7a1526", 18), blob((0, my - 0.0035 - mw * 0.30), mw * 0.32, mw * 0.22, "ff7d8c", 12)])
 
 
 def upper_arm(p):
@@ -583,8 +549,7 @@ def hatch(p):
 SK = "ffcfae"
 skin_paint = paint(
     SK,
-    ("ffb3a0", lambda p: 0.8 * fall(ell(p, *STYLE.get("nose", ((0, 0, 9), (1, 1, 1)))), 0.002)),
-    ("f0a08c", lambda p: 0.7 * fall(0.081 - np.abs(p[:, 0]), 0.004)),
+    ("f0a08c", lambda p: 0.7 * fall(0.083 - np.abs(p[:, 0]), 0.004)),
 )
 
 
@@ -603,7 +568,7 @@ PARTS = [
     ("head", head, (-.1, .14, -.09), (.1, .39, .1), 0.8, skin_paint),
     ("hair", hair, (-.09, .24, -.1), (.09, .5, .12), 0.9, paint("6b3f1f")),
     ("eyes", eyes()),
-    ("lids", eyes()),
+    ("gasp", face("gasp")),
     ("brows", face("glad")),
     ("upper_arm", upper_arm, (-.035, -.095, -.035), (.035, .035, .035), 0.9, paint("d2261f", (SK, lambda p: (p[:, 1] < -0.0545) * 1.0))),
     ("forearm", forearm, (-.03, -.115, -.03), (.03, .02, .03), 0.72, paint(SK, ("e09a80", lambda p: 0.7 * fall(p[:, 1] + 0.098, 0.006)))),
@@ -626,7 +591,6 @@ PARTS = [
     ("arch", arch, (-1.5, -.03, -.65), (1.5, 3.4, .65), 11.0, paint("ffffff")),
     ("hatch", hatch, (-1.3, -.3, -1.3), (1.3, .3, 1.3), 10.0, paint("b8bcc2", ("c98a3a", lambda p: (np.minimum(torus(p, (0, 0.17, 0), 1.03, 0.08), torus(p, (0, -0.17, 0), 1.03, 0.08)) < 0) * 1.0))),
     ("sad", face("sad")),
-    ("gasp", face("gasp")),
 ]
 
 

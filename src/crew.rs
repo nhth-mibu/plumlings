@@ -371,7 +371,7 @@ fn float_bubbles(
         if let Some(p) = vpos.0.get(&(b.id as usize)) {
             last.insert(b.id, *p);
         }
-        let at = last.get(&b.id).and_then(|p| eye.as_ref()?.see(*p + Vec3::Y * 0.43 * SCALE * 1.05));
+        let at = last.get(&b.id).and_then(|p| eye.as_ref()?.see(*p + Vec3::Y * 0.72 * SCALE));
         let Some(p) = at else { continue };
         let s = size.size() * size.inverse_scale_factor();
         let mut r = Rect::from_corners(p + Vec2::new(2.0, -s.y - 6.0), p + Vec2::new(2.0 + s.x, -6.0));

@@ -25,7 +25,10 @@ const ANKLE: f32 = 0.0367;
 const UPPER: f32 = 0.070;
 const FORE: f32 = 0.074;
 /// Childlike: the head is a little larger than it was sculpted.
-static HEADS: std::sync::LazyLock<f32> = std::sync::LazyLock::new(|| std::env::var("HEAD").ok().and_then(|v| v.parse().ok()).unwrap_or(1.45));
+const HEAD: f32 = 1.55;
+/// Height of the eyes, about which they blink.
+const EYES: f32 = 0.268;
+const NECK: Vec3 = Vec3::new(0.0, 0.205, -0.004);
 const SHOULDER: Vec3 = Vec3::new(0.079, 0.166, -0.002);
 
 #[derive(Component)]
@@ -151,7 +154,7 @@ pub enum PartKind {
     Hair,
     Hat,
     Skirt,
-    Lids,
+    Eyes,
     Arm(usize),
     Fore(usize),
     Leg(usize),
@@ -187,7 +190,7 @@ pub enum Slot {
     Hat,
     Face,
     Brows,
-    Lids,
+    Eyes,
     Sad,
     Gasp,
 }
@@ -339,9 +342,8 @@ pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
                     Transform::from_xyz(0.0, 0.12, -0.075).with_rotation(Quat::from_rotation_y(PI)).with_scale(Vec3::splat(1.35)),
                     hidden,
                 ));
-                let neck = Vec3::new(0.0, 0.205, -0.004);
-                b.spawn((Part(Head), Transform::from_translation(neck).with_scale(Vec3::splat(*HEADS)), Visibility::default())).with_children(|n| {
-                    let o = Transform::from_translation(-neck);
+                b.spawn((Part(Head), Transform::from_translation(NECK).with_scale(Vec3::splat(HEAD)), Visibility::default())).with_children(|n| {
+                    let o = Transform::from_translation(-NECK);
                     n.spawn((own(Slot::Head, Kit::HEAD, &kit.skin), o));
                 if let Some(s) = extra(Slot::Face) {
                     n.spawn((s, o));
@@ -352,10 +354,10 @@ pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
                     let faces = [(Slot::Brows, Kit::BROWS), (Slot::Sad, Kit::SAD), (Slot::Gasp, Kit::GASP)].map(|(s, i)| own(s, i, &kit.jersey).0 .0);
                     n.spawn((Mesh3d(faces[0].clone()), MeshMaterial3d(kit.jersey.clone()), Face(faces), o, NotShadowCaster));
                     // Drawn around their own middle, so that a blink can squash them.
-                    n.spawn((Part(Lids), own(Slot::Lids, Kit::EYES, &kit.jersey), o, NotShadowCaster));
+                    n.spawn((Part(Eyes), own(Slot::Eyes, Kit::EYES, &kit.jersey), o, NotShadowCaster));
                     n.spawn((Part(Helmet), m(Kit::HELMET), MeshMaterial3d(kit.shell.clone()), o, hidden));
                     let crown = Vec3::new(0.0, 0.33, -0.012);
-                    n.spawn((Part(Hair), Transform::from_translation(crown - neck), Visibility::default()))
+                    n.spawn((Part(Hair), Transform::from_translation(crown - NECK), Visibility::default()))
                         .with_children(|h| {
                             h.spawn((
                                 own(Slot::Hair, Kit::HAIR, &kit.hair),
@@ -551,7 +553,7 @@ pub fn sync_walkers(
         let zip = ((wv.room - 1.75) / 0.2).clamp(0.0, 1.0) * (glad && w.burst.is_none()) as u8 as f32;
         let (mut hop, mut spin) = (0.0, 0.0);
         // Turning the head this way looks out of the picture, at the player.
-        let out = -dir * 0.62;
+        let out = -dir * 0.74;
         // The figure's own clock: it stops with the game.
         let beat = wv.born;
         // Arms in the air: the near one behind the face, the far one ahead of it.
@@ -807,10 +809,10 @@ pub fn sync_walkers(
                 let f = (t * 19.0 + id).sin();
                 let g = (t * 16.0 + id * 2.0).cos();
                 let k = if falling { 1.0 } else { 0.35 };
-                pose.hands = [Vec3::new(-0.150, 0.44 + 0.05 * f * k, 0.03 + 0.05 * g * k), Vec3::new(0.150, 0.44 - 0.05 * f * k, 0.03 - 0.05 * g * k)];
+                pose.hands = [Vec3::new(-0.150, 0.44 + 0.05 * f * k, 0.03 - 0.09 * dir + 0.05 * g * k), Vec3::new(0.150, 0.44 - 0.05 * f * k, 0.03 + 0.09 * dir - 0.05 * g * k)];
                 pose.feet = [Vec3::new(-0.045, 0.03, 0.05 * f * k), Vec3::new(0.045, 0.045, -0.05 * f * k)];
                 pose.toe = [0.35; 2];
-                pose.head = Vec3::new(0.25 * k, 0.0, 0.1 * f * k);
+                pose.head = Vec3::new(0.25 * k, out, 0.1 * f * k);
                 if doomed_fall {
                     // Tumble all the way down.
                     target_yaw = t * 9.0 + id;
@@ -863,6 +865,14 @@ pub fn sync_walkers(
                 pose.head = Vec3::new(0.10, j * 30.0, 0.0);
             }
             wv.joy = (wv.joy - live).max(0.0);
+        }
+        if !working && !gliding && !matches!(w.state, State::Climbing | State::Rope) {
+            // Raised hands pass beside the big round head, not through it.
+            for (i, h) in pose.hands.iter_mut().enumerate() {
+                let up = ((h.y - 0.36) / 0.10).clamp(0.0, 1.0);
+                let side = i as f32 * 2.0 - 1.0;
+                h.x += side * (0.158 - h.x * side).max(0.0) * up;
+            }
         }
         if stoop > 0.01 && !matches!(w.state, State::Climbing | State::Rope) {
             let low = pose.hip.y - 0.095 * stoop;
@@ -952,9 +962,9 @@ pub fn sync_walkers(
         }
         let shut = if wv.blink < 0.0 { ((-wv.blink / 0.13) * PI).sin() } else { 0.0 };
         let wide = match look {
-            Look::Gasp => 0.35,
-            Look::Sad => -0.38,
-            Look::Glad => 0.0,
+            Look::Gasp => 1.22,
+            Look::Sad => 0.92,
+            Look::Glad => 1.0,
         };
         let open = wv.chute.clamp(0.0, 1.35);
         let show = |on: bool| if on { Visibility::Inherited } else { Visibility::Hidden };
@@ -1002,7 +1012,11 @@ pub fn sync_walkers(
                         (1.0 + (spread - 0.05).max(0.0) * 2.2).max((knee + 0.036) / 0.082),
                     );
                 }
-                PartKind::Lids => {}
+                PartKind::Eyes => {
+                    let open = wide * (1.0 - 0.92 * shut);
+                    pt.scale.y = open;
+                    pt.translation = -NECK + Vec3::new(0.0, EYES * (1.0 - open), 0.0022 * shut);
+                }
                 PartKind::Arm(i) => pt.rotation = arm[i].0,
                 PartKind::Fore(i) => pt.rotation = arm[i].1,
                 PartKind::Leg(i) => pt.rotation = leg[i].0,
@@ -1169,7 +1183,7 @@ pub fn animate_doomed(
                 PartKind::Leg(0) => pt.rotation = legs.0,
                 PartKind::Leg(_) => pt.rotation = legs.1,
                 PartKind::Shin(_) => pt.rotation = Quat::from_rotation_x(0.5),
-                PartKind::Lids => {}
+                PartKind::Eyes => pt.scale.y = 1.0,
                 _ => {}
             }
         }
