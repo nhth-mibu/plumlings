@@ -1251,6 +1251,9 @@ fn button_hover(mut q: Query<(&Interaction, &mut BackgroundColor, &Action), Chan
         if matches!(a, Action::Crew(_) | Action::CloseCrew | Action::Pen | Action::Skill(_) | Action::World(_) | Action::Level(..)) {
             continue;
         }
+        if bg.0 == ALARM {
+            continue;
+        }
         let primary = bg.0 == ACCENT || bg.0 == ACCENT_HOVER;
         bg.0 = match (i, primary) {
             (Interaction::Hovered, true) => ACCENT_HOVER,
