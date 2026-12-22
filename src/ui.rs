@@ -9,6 +9,7 @@ use crate::game::{hex, Game, LoadLevel};
 use crate::settings::*;
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
 use bevy::prelude::*;
+use bevy::ui::FocusPolicy;
 use bevy::render::renderer::RenderAdapterInfo;
 use zemmings_core::*;
 
@@ -301,6 +302,8 @@ pub fn center_root(commands: &mut Commands, dim: bool) -> Entity {
     commands
         .spawn((
             UiRoot,
+            // A tap beside the buttons does not reach whatever lies behind.
+            if dim { FocusPolicy::Block } else { FocusPolicy::Pass },
             Node {
                 position_type: PositionType::Absolute,
                 width: Val::Percent(100.0),
