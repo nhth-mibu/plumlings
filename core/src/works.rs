@@ -218,6 +218,14 @@ pub enum Prop {
     Door,
     Lever,
     Vent,
+    // Made for the city events.
+    Balloon,
+    Moon,
+    Boat,
+    Melon,
+    Drum,
+    Pole,
+    Bonfire,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -514,7 +522,7 @@ impl Sim {
     /// waited set off one after another.
     pub(crate) fn held_up(&self, w: &Walker) -> bool {
         let nx = w.x + w.dir;
-        let mut ahead = 0;
+        let (mut ahead, mut queue) = (0, self.gizmos.iter().any(|g| matches!(&g.kind, Kind::Ride { gates, .. } if gates.contains(&(nx, w.y, w.dir)))));
         for o in self.walkers.iter().filter(|o| o.id != w.id && o.state == State::Walking && o.dir == w.dir) {
             if o.lined && (o.x, o.y) == (w.x, w.y) && w.lined && o.side > w.side {
                 return true;
@@ -525,9 +533,11 @@ impl Sim {
             if w.lined && o.wait > 0 && o.from == (w.x, w.y) {
                 return true;
             }
-            ahead += o.lined as usize;
+            // Where a queue stands, those who are only just joining it take up room too.
+            ahead += 1;
+            queue |= o.lined;
         }
-        ahead >= PER_CELL
+        queue && ahead >= PER_CELL
     }
 
     /// Finds a walker its place in the cell it just stepped into.
@@ -594,7 +604,7 @@ impl Sim {
 
     /// Where the first vent is in its beat.
     pub fn beat(&self) -> Option<u32> {
-        self.gizmos.iter().find_map(|g| if let Kind::Jet { clock, .. } = g.kind { Some(clock) } else { None })
+        self.gizmos.iter().filter(|g| g.prop == Prop::Vent).find_map(|g| if let Kind::Jet { clock, .. } = g.kind { Some(clock) } else { None })
     }
 
     /// Whether a vent is blowing through this cell.

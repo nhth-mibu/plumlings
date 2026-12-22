@@ -31,18 +31,18 @@ struct Moving(usize);
 struct Marker(usize);
 
 const IRON: [f32; 4] = [0.36, 0.17, 0.08, 1.0];
-const GOLD: [f32; 4] = [0.95, 0.60, 0.12, 1.0];
-const BLACK: [f32; 4] = [0.05, 0.05, 0.08, 1.0];
-const WHITE: [f32; 4] = [0.92, 0.90, 0.85, 1.0];
-const RED: [f32; 4] = [0.78, 0.07, 0.06, 1.0];
-const BLUE: [f32; 4] = [0.05, 0.18, 0.60, 1.0];
+pub(crate) const GOLD: [f32; 4] = [0.95, 0.60, 0.12, 1.0];
+pub(crate) const BLACK: [f32; 4] = [0.05, 0.05, 0.08, 1.0];
+pub(crate) const WHITE: [f32; 4] = [0.92, 0.90, 0.85, 1.0];
+pub(crate) const RED: [f32; 4] = [0.78, 0.07, 0.06, 1.0];
+pub(crate) const BLUE: [f32; 4] = [0.05, 0.18, 0.60, 1.0];
 const GLASS: [f32; 4] = [0.12, 0.30, 0.42, 1.0];
 const STONE: [f32; 4] = [0.80, 0.68, 0.48, 1.0];
 const MOSS: [f32; 4] = [0.16, 0.36, 0.12, 1.0];
 const SHELL: [f32; 4] = [0.38, 0.24, 0.08, 1.0];
-const ROSE: [f32; 4] = [0.95, 0.38, 0.52, 1.0];
+pub(crate) const ROSE: [f32; 4] = [0.95, 0.38, 0.52, 1.0];
 
-fn v(x: f32, y: f32, z: f32) -> Vec3 {
+pub(crate) fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
 }
 
@@ -91,12 +91,12 @@ fn tap(mut taps: EventReader<Tap>, mut game: ResMut<Game>, cam: Query<(&Camera, 
     }
 }
 
-fn beam(b: &mut MeshBuf, p: Vec3, q: Vec3, r: f32, c: [f32; 4]) {
+pub(crate) fn beam(b: &mut MeshBuf, p: Vec3, q: Vec3, r: f32, c: [f32; 4]) {
     tube(b, &[p, q], |_| Vec2::splat(r), c);
 }
 
 /// A shape turned around the y axis: (radius, height) from bottom to top.
-fn lathe(b: &mut MeshBuf, at: Vec3, profile: &[(f32, f32)], c: [f32; 4]) {
+pub(crate) fn lathe(b: &mut MeshBuf, at: Vec3, profile: &[(f32, f32)], c: [f32; 4]) {
     const N: u32 = 28;
     let base = b.pos.len() as u32;
     for (i, p) in profile.iter().enumerate() {
@@ -116,7 +116,7 @@ fn lathe(b: &mut MeshBuf, at: Vec3, profile: &[(f32, f32)], c: [f32; 4]) {
 }
 
 /// An ellipsoid.
-fn blob(b: &mut MeshBuf, at: Vec3, r: Vec3, c: [f32; 4]) {
+pub(crate) fn blob(b: &mut MeshBuf, at: Vec3, r: Vec3, c: [f32; 4]) {
     const N: usize = 14;
     let base = b.pos.len() as u32;
     for i in 0..=N {
@@ -136,7 +136,7 @@ fn blob(b: &mut MeshBuf, at: Vec3, r: Vec3, c: [f32; 4]) {
     }
 }
 
-fn slab(b: &mut MeshBuf, a: Vec3, z: Vec3, c: [f32; 4]) {
+pub(crate) fn slab(b: &mut MeshBuf, a: Vec3, z: Vec3, c: [f32; 4]) {
     b.slab(a, z, 0.05, c);
 }
 
@@ -328,6 +328,7 @@ fn moving(i: usize, g: &Gizmo) -> MeshBuf {
             blob(b, v(0.0, 2.05, 0.0), Vec3::splat(0.32), paint(target));
         }
         Prop::Wind | Prop::Vent => {}
+        _ => crate::party::moving(b, g),
     }
     m
 }
@@ -464,12 +465,12 @@ fn still(g: &Gizmo) -> MeshBuf {
                 tube(b, &[a, a + v(0.62, -0.05, 0.0)], |t| Vec2::splat(0.42 - 0.07 * (i as f32 + t)), if i % 2 == 0 { RED } else { WHITE });
             }
         }
-        _ => {}
+        _ => crate::party::still(b, g),
     }
     m
 }
 
-/// Clothes for the plain steel in some levels, by world and level.
+/// Clothes for the plain steel in some levels, by world and level. The city events bring their own.
 fn dressing(here: (usize, usize)) -> MeshBuf {
     let mut m = MeshBuf::default();
     let b = &mut m;
@@ -534,7 +535,7 @@ fn pose(g: &Gizmo, alpha: f32, t: f32) -> Transform {
     let (px, py) = g.place(alpha);
     match &g.kind {
         Kind::Ride { .. } => {
-            let bob = if g.prop == Prop::Turtle { (t * 1.3).sin() * 0.05 } else { 0.0 };
+            let bob = if matches!(g.prop, Prop::Turtle | Prop::Boat | Prop::Moon | Prop::Balloon) { (t * 1.3).sin() * 0.05 } else { 0.0 };
             Transform::from_xyz(px, py + bob, 0.0)
         }
         Kind::Hand { arms, at, swing, .. } => {
@@ -676,7 +677,7 @@ fn steam(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut at: Ev
     *owed += time.delta_secs() * 130.0;
     let n = owed.floor();
     *owed -= n;
-    let fire = game.world == 2;
+    let fire = game.land() == 2;
     let mut r = ps.rng();
     was.resize(game.sim.gizmos.len(), false);
     for (g, was) in game.sim.gizmos.iter().zip(was.iter_mut()) {

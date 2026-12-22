@@ -1,10 +1,11 @@
 //! Prints a level as text while its solution plays: cargo run -p zemmings_core --example watch -- 1 11 40
+//! World 4 holds the city events.
 use zemmings_core::*;
 
 fn main() {
     let a: Vec<usize> = std::env::args().skip(1).filter_map(|v| v.parse().ok()).collect();
     let (w, i, every) = (a[0] - 1, a[1] - 1, a.get(2).copied().unwrap_or(60) as u32);
-    let lv = &all_levels()[w][i];
+    let lv = &whole_game()[w][i];
     let mut sim = Sim::new(lv);
     let mut player = SolutionPlayer::new(lv);
     while !sim.finished {

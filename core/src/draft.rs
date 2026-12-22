@@ -161,12 +161,12 @@ impl Draft {
         self
     }
     /// A door, and the lever that opens it for `hold` ticks (0: for good).
-    fn door(self, x: i32, y: i32, h: i32, hold: u32, lever: (i32, i32)) -> Self {
+    pub fn doorway(self, x: i32, y: i32, h: i32, hold: u32, lever: (i32, i32)) -> Self {
         self.gizmo(Prop::Door, x, y, 1, Kind::Door { h, hold, open: false, clock: 0 }).lever(lever.0, lever.1)
     }
     /// A steel tower across the way, with a door at its foot. Climbers can go over it.
     pub fn gatehouse(self, x: i32, y: i32, hold: u32, lever: (i32, i32)) -> Self {
-        self.fill(x, y, 4, 6, Cell::Steel).fill(x, y, 4, 3, Cell::Air).door(x, y, 3, hold, lever)
+        self.fill(x, y, 4, 6, Cell::Steel).fill(x, y, 4, 3, Cell::Air).doorway(x, y, 3, hold, lever)
     }
     /// A lever for the gizmo added last.
     pub fn lever(mut self, x: i32, y: i32) -> Self {

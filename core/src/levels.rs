@@ -76,6 +76,19 @@ pub fn all_levels() -> Vec<Vec<Level>> {
     (0..3).map(|w| crate::classic::levels(w).into_iter().chain(crate::landmarks::levels(w)).collect()).collect()
 }
 
+/// Where the city event levels go: a row of their own after the three worlds.
+pub const EVENTS: usize = 3;
+
+/// The levels for the festivals, one for each city. Their `world` only says what ground they have.
+pub fn event_levels() -> Vec<Level> {
+    crate::festivals::levels()
+}
+
+/// Every level there is: the three worlds, then the city events.
+pub fn whole_game() -> Vec<Vec<Level>> {
+    all_levels().into_iter().chain([event_levels()]).collect()
+}
+
 /// Plays a level's built-in solution step by step.
 #[derive(Clone, Default)]
 pub struct SolutionPlayer {
@@ -239,7 +252,7 @@ mod tests {
     #[test]
     fn every_level_is_solvable() {
         let mut fails = Vec::new();
-        for w in all_levels() {
+        for w in whole_game() {
             for lv in w {
                 let sim = run_level(&lv, true);
                 println!(
@@ -315,7 +328,7 @@ mod tests {
     #[test]
     fn levels_need_skills() {
         let mut trivial = Vec::new();
-        for w in all_levels() {
+        for w in whole_game() {
             for lv in w {
                 if lv.world == 0 && lv.index == 0 {
                     continue;
@@ -331,7 +344,7 @@ mod tests {
 
     #[test]
     fn climbers_only_climb_real_walls() {
-        for lv in all_levels().iter().flatten() {
+        for lv in whole_game().iter().flatten() {
             for solve in [false, true] {
                 let mut sim = Sim::new(lv);
                 sim.skills[Skill::Climb.index()] += lv.count;
@@ -386,11 +399,11 @@ mod tests {
     #[test]
     fn nobody_melts_together_on_rides() {
         let mut rides = 0;
-        for lv in all_levels().iter().flatten().filter(|lv| lv.gizmos.iter().any(|g| matches!(g.kind, crate::works::Kind::Ride { .. }))) {
+        for lv in whole_game().iter().flatten().filter(|lv| lv.gizmos.iter().any(|g| matches!(g.kind, crate::works::Kind::Ride { .. }))) {
             rides += 1;
             let mut sim = Sim::new(lv);
             let mut player = SolutionPlayer::new(lv);
-            let mut left = 0;
+            let mut left = vec![0; sim.gizmos.len()];
             while !sim.finished {
                 player.update(&mut sim);
                 sim.step();
@@ -398,17 +411,19 @@ mod tests {
                 for w in sim.walkers.iter().filter(|w| w.lined && w.state == State::Walking) {
                     assert!(places.insert((w.x, w.y, w.dir, w.side)), "{}: two in one place at {},{}", lv.name, w.x, w.y);
                 }
-                let off = |w: &&crate::sim::Walker| {
-                    let began = w.active() && !w.riding && w.from != (w.x, w.y) && w.wait + 1 == w.period;
-                    began && sim.gizmos.iter().any(|g| g.aboard(w.from.0, w.from.1) && !g.aboard(w.x, w.y))
-                };
-                let n = sim.walkers.iter().filter(off).count();
-                assert!(n <= 1 && (n == 0 || left == 0 || sim.tick - left >= 8), "{}: a crowd leaves at once", lv.name);
-                if n == 1 {
-                    left = sim.tick;
+                for (g, left) in sim.gizmos.iter().zip(&mut left) {
+                    let off = |w: &&crate::sim::Walker| {
+                        let began = w.active() && !w.riding && w.from != (w.x, w.y) && w.wait + 1 == w.period;
+                        began && g.aboard(w.from.0, w.from.1) && !g.aboard(w.x, w.y)
+                    };
+                    let n = sim.walkers.iter().filter(off).count();
+                    assert!(n <= 1 && (n == 0 || *left == 0 || sim.tick - *left >= 8), "{}: a crowd leaves at once", lv.name);
+                    if n == 1 {
+                        *left = sim.tick;
+                    }
                 }
             }
-            assert!(left > 0, "{}: nobody rode", lv.name);
+            assert!(left.iter().any(|l| *l > 0), "{}: nobody rode", lv.name);
         }
         assert!(rides >= 4);
     }

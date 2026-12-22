@@ -6,12 +6,14 @@ mod coach;
 mod crew;
 mod dev;
 mod effort;
+mod festival;
 mod figure;
 mod fx;
 mod game;
 mod landmarks;
 mod library;
 mod look;
+mod party;
 mod pen;
 mod rewind;
 mod settings;
@@ -148,7 +150,7 @@ fn main() {
         ui::UiPlugin,
         dev::DevPlugin,
     ))
-    .add_plugins((pen::PenPlugin, landmarks::LandmarkPlugin, coach::CoachPlugin, rewind::RewindPlugin, crew::CrewPlugin, story::StoryPlugin))
+    .add_plugins((pen::PenPlugin, landmarks::LandmarkPlugin, coach::CoachPlugin, rewind::RewindPlugin, crew::CrewPlugin, story::StoryPlugin, festival::FestivalPlugin))
     .add_systems(Update, confirm_cpu_start);
     if !notice.is_empty() {
         app.add_systems(PostStartup, move |mut ui: ResMut<ui::UiState>| {

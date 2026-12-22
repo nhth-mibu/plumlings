@@ -1,5 +1,8 @@
 //! Developer hooks, driven by environment variables (used for automated screenshots):
 //! ZEMMINGS_AUTOPLAY=2-5  starts level 2-5 and plays its built-in solution.
+//! ZEMMINGS_AUTOPLAY=4-9  city events are world 4, in the order of the cities.
+//! ZEMMINGS_DATE=2027-02-06  pretends it is that day.
+//! ZEMMINGS_MENU=4  opens the list of levels of that world, 0: the worlds.
 //! ZEMMINGS_STEP=0.05  runs on a fixed clock and draws the 3D view only around each screenshot,
 //!                      which keeps software-rendered checks quick and repeatable.
 //! ZEMMINGS_CLOSE=9  keeps the camera that close to whoever is using a skill, or else to the first in line.
@@ -83,6 +86,13 @@ impl Plugin for DevPlugin {
                 ui.dirty = true;
             };
             app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+        }
+        if let Some(w) = std::env::var("ZEMMINGS_MENU").ok().and_then(|v| v.parse::<usize>().ok()) {
+            app.add_systems(PostStartup, move |mut ui: ResMut<UiState>| {
+                ui.screen = if w == 0 { Screen::Worlds } else { Screen::Levels };
+                ui.world = w.clamp(1, 4) - 1;
+                ui.dirty = true;
+            });
         }
         if let Some(look) = std::env::var("ZEMMINGS_FACE").ok().and_then(|v| v.parse::<usize>().ok()) {
             app.add_systems(Update, move |mut faces: Query<(&crate::figure::Face, &mut Mesh3d)>| {

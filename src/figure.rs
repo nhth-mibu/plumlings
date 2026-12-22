@@ -1078,7 +1078,7 @@ pub fn animate_doomed(
     mut fx: EventWriter<Fx>,
 ) {
     let dt = time.delta_secs().min(0.05) * if game.fast { 1.5 } else { 1.0 };
-    let lava = game.world == 2;
+    let lava = game.land() == 2;
     for (e, mut d, mut tf, kids) in q.iter_mut() {
         if d.t == 0.0 {
             d.base = tf.translation;
