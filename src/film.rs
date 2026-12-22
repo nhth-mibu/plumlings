@@ -213,7 +213,8 @@ fn direct(
     // One 720th of the picture's side, in interface units.
     let u = shot.z as f32 / w.scale_factor() / scale.0 / 720.0;
     let pen = Pen { font: &font.0, u };
-    let dt = time.delta_secs().min(0.05);
+    // The same limit as in tick_sim, so words and pictures stay together on slow machines.
+    let dt = time.delta_secs().min(0.1);
     let opening = s.total == 0.0;
     s.t += dt;
     s.total += dt;
