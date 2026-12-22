@@ -290,6 +290,10 @@ mod tests {
         let mut lv = all_levels()[1][2].clone();
         (lv.gizmos[1].x, lv.gizmos[1].y) = (12, 4);
         lv.skills = [0; 8];
+        // A wall on the left keeps them walking to and fro.
+        for y in 4..7 {
+            lv.grid[(y * lv.w) as usize] = Cell::Steel;
+        }
         let mut sim = Sim::new(&lv);
         let (mut opened, mut shut) = (0, 0);
         for _ in 0..1500 {
@@ -347,6 +351,34 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Where the ground runs out at the side of a level and nothing stands in the way, everybody
+    /// walks off and falls. A wall there turns them back, climbers too.
+    #[test]
+    fn open_edges_lead_into_the_deep() {
+        let hill = |walled: bool| {
+            let mut d = crate::draft::draft(0, 0, "", "", 14, &[(12, 4)]).ends((6, 4), (0, 13)).crowd(4, 4, 90).skill(Skill::Climb, 2);
+            if walled {
+                d = d.stop(4, 1).stop(4, -1);
+            }
+            let mut sim = Sim::new(&d.time(60).lv);
+            let mut fell = Vec::new();
+            while !sim.finished {
+                for i in 0..sim.walkers.len() {
+                    sim.assign(i, Skill::Climb);
+                }
+                sim.step();
+                for e in sim.events.drain(..) {
+                    if let Event::Died { x, kind, .. } = e {
+                        fell.push((x, kind));
+                    }
+                }
+            }
+            fell
+        };
+        assert_eq!(hill(false), vec![(12, crate::sim::Death::Fell); 4]);
+        assert!(hill(true).is_empty());
     }
 
     /// Aboard a ride and in the queue for it everybody has a place of their own, and they step
