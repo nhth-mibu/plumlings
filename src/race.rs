@@ -93,6 +93,10 @@ fn file(w: usize, i: usize) -> std::path::PathBuf {
 
 /// A new try: calls up the ghost, then works out the goals over the next few frames.
 fn prepare(mut race: ResMut<Race>, game: Res<Game>, mut progress: ResMut<Progress>, mut ui: ResMut<UiState>) {
+    // A comic plays the run again on the same stage.
+    if game.film.is_some() {
+        return;
+    }
     let here = (!game.demo).then_some((game.world, game.index));
     let fresh = race.level != here || (game.sim.tick < race.last_tick && !game.winding);
     race.last_tick = game.sim.tick;
@@ -125,6 +129,9 @@ fn prepare(mut race: ResMut<Race>, game: Res<Game>, mut progress: ResMut<Progres
 
 /// The level is over: hands out the stars, and keeps the run if it was the fastest.
 fn judge(mut race: ResMut<Race>, game: Res<Game>, mut progress: ResMut<Progress>) {
+    if game.film.is_some() {
+        return;
+    }
     if game.demo || !game.sim.finished {
         // Winding back out of a lost level opens the matter again.
         if race.result.is_some() {
@@ -302,7 +309,7 @@ fn haunt(
     cuts: Res<Cuts>,
     mut shown: Query<(Entity, &Cut, &mut Transform, &mut Visibility, &mut Mesh3d)>,
 ) {
-    let ghost = race.ghost.as_ref().filter(|_| settings.ghost && !game.demo && ui.screen == Screen::Play && ui.overlay != Overlay::Results);
+    let ghost = race.ghost.as_ref().filter(|_| settings.ghost && !game.demo && game.film.is_none() && ui.screen == Screen::Play && ui.overlay != Overlay::Results);
     let (Some(ghost), Some(kit)) = (ghost, kit) else {
         for (e, ..) in shown.iter() {
             commands.entity(e).despawn();

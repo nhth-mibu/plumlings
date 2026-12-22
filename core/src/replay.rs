@@ -163,7 +163,7 @@ impl Replay {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::levels::{all_levels, SolutionPlayer};
+    use crate::levels::{all_levels, whole_game, SolutionPlayer};
 
     fn same(a: &Sim, b: &Sim) {
         assert_eq!((a.tick, a.saved, a.dead, a.ink), (b.tick, b.saved, b.dead, b.ink), "{}", a.level.name);
@@ -173,7 +173,7 @@ mod tests {
 
     #[test]
     fn every_solution_plays_again_from_its_text() {
-        for lv in all_levels().iter().flatten() {
+        for lv in whole_game().iter().flatten() {
             let mut sim = Sim::new(lv);
             let mut player = SolutionPlayer::new(lv);
             while !sim.finished {

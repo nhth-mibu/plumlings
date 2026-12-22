@@ -10,6 +10,7 @@ use bevy::render::render_resource::{
     TextureViewDimension,
 };
 use std::collections::HashMap;
+use zemmings_core::EVENTS;
 
 pub type DetailMaterial = ExtendedMaterial<StandardMaterial, Detail>;
 pub type LiquidMaterial = ExtendedMaterial<StandardMaterial, Liquid>;
@@ -312,6 +313,9 @@ pub const CITIES: [City; 9] = [
 
 /// Three cities per world; the view changes every three or four levels.
 pub fn city_of(world: usize, level: usize) -> usize {
+    if world == EVENTS {
+        return level;
+    }
     // Levels past the tenth are the landmark levels, one for each city.
     world * 3 + if level < 10 { level * 3 / 10 } else { (level - 10).min(2) }
 }

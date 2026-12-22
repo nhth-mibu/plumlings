@@ -2,7 +2,7 @@
 
 use crate::look::{city_of, CITIES};
 use crate::settings::Progress;
-use zemmings_core::{CLASSIC, PER_WORLD};
+use zemmings_core::{CLASSIC, EVENTS, PER_WORLD};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -37,8 +37,6 @@ pub struct Item {
 /// The key for bare hair, which everybody owns.
 pub const BARE: &str = "bare";
 
-/// The row that festive levels have in `Progress`, after the three worlds.
-const FESTIVALS: usize = 3;
 
 struct Shelf {
     outfits: [(&'static str, &'static str); 2],
@@ -107,13 +105,13 @@ impl Item {
             How::Levels(n) => here.filter(|i| done(*i)).count() >= n,
             How::Landmark => here.any(|i| i >= CLASSIC && done(i)),
             How::Whole => here.all(done),
-            How::Festival => p.done.get(FESTIVALS).and_then(|r| r.get(self.city)).copied().unwrap_or(false),
+            How::Festival => p.done.get(EVENTS).and_then(|r| r.get(self.city)).copied().unwrap_or(false),
         }
     }
 
     /// Festive hats stay out of sight in a game that has no festive levels.
     pub fn exists(&self, p: &Progress) -> bool {
-        self.how != How::Festival || p.done.len() > FESTIVALS
+        self.how != How::Festival || p.done.len() > EVENTS
     }
 
     pub fn how_to(&self) -> String {

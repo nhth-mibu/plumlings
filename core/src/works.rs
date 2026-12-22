@@ -220,6 +220,14 @@ pub enum Prop {
     Door,
     Lever,
     Vent,
+    // Made for the city events.
+    Balloon,
+    Moon,
+    DragonBoat,
+    Melon,
+    Drum,
+    Pole,
+    Bonfire,
     Plate,
     Boat,
     Carriage,
@@ -668,7 +676,7 @@ impl Sim {
 
     /// Where the first vent is in its beat.
     pub fn beat(&self) -> Option<u32> {
-        self.gizmos.iter().find_map(|g| if let Kind::Jet { clock, .. } = g.kind { Some(clock) } else { None })
+        self.gizmos.iter().filter(|g| g.prop == Prop::Vent).find_map(|g| if let Kind::Jet { clock, .. } = g.kind { Some(clock) } else { None })
     }
 
     /// Whether a vent is blowing through this cell.

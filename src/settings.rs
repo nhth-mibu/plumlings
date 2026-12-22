@@ -4,7 +4,8 @@ use bevy::prelude::*;
 use chrono::Datelike;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use zemmings_core::{CLASSIC, PER_WORLD};
+use crate::festival::{today, FESTIVALS};
+use zemmings_core::{CLASSIC, EVENTS, PER_WORLD};
 
 pub const RESOLUTIONS: [(&str, u32); 5] = [
     ("Native (window size)", 0),
@@ -180,11 +181,12 @@ pub struct Progress {
 impl Progress {
     pub fn load() -> Progress {
         let mut p: Progress = read_json(&path("progress.json")).unwrap_or_default();
-        p.best.resize(3, vec![]);
-        p.done.resize(3, vec![]);
-        for w in 0..3 {
-            p.best[w].resize(PER_WORLD, None);
-            p.done[w].resize(PER_WORLD, false);
+        p.best.resize(EVENTS + 1, vec![]);
+        p.done.resize(EVENTS + 1, vec![]);
+        for w in 0..=EVENTS {
+            let n = if w == EVENTS { FESTIVALS.len() } else { PER_WORLD };
+            p.best[w].resize(n, None);
+            p.done[w].resize(n, false);
         }
         p
     }
@@ -224,6 +226,10 @@ impl Progress {
     pub fn unlocked(&self, s: &Settings, w: usize, i: usize) -> bool {
         if s.unlock_all {
             return true;
+        }
+        // Events follow the calendar, and stay open once they are done.
+        if w == EVENTS {
+            return self.done[w][i] || FESTIVALS[i].is_on(today());
         }
         // A world opens after the one before it, and its landmark levels open with it.
         if i == 0 || i >= CLASSIC {

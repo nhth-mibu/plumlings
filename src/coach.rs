@@ -3,28 +3,23 @@
 
 use crate::crew::Eye;
 use crate::game::{CamRig, Game, Kit, LevelEntity, MainCam, Play, RenderView};
+use crate::icons::{Icon, Icons};
 use crate::pen::tube;
 use crate::terrain::MeshBuf;
 use crate::ui::{skill_color, Overlay, Screen, UiFont, UiState};
-use bevy::asset::RenderAssetUsages;
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
-use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::render::view::NoFrustumCulling;
 use bevy::window::PrimaryWindow;
-use zemmings_core::{plan, Mark, Plan, SKILLS, Sim, Skill, Todo};
+use zemmings_core::{plan, Mark, Plan, Sim, Skill, Todo};
 
 pub struct CoachPlugin;
 
 impl Plugin for CoachPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, draw_icons).add_systems(Update, (coach, place_pins).chain().after(Play));
+        app.add_systems(Update, (coach, place_pins).chain().after(Play));
     }
 }
-
-/// One picture for each skill, then the pen, a tap and the release rate.
-#[derive(Resource)]
-struct Icons(Vec<Handle<Image>>);
 
 /// The dotted way through the level.
 #[derive(Component)]
@@ -53,63 +48,12 @@ const INK: Color = Color::srgb(0.05, 0.03, 0.09);
 const GOLD: Color = Color::srgb(1.0, 0.82, 0.20);
 const PAPER: Color = Color::srgb(0.99, 0.95, 0.84);
 
-/// Line drawings on a 24 x 24 grid: (x0, y0, x1, y1), y down.
-#[rustfmt::skip]
-const DRAWINGS: [&[[f32; 4]]; 13] = [
-    // Climb: a wall, and an arrow up along it.
-    &[[18.0, 4.0, 18.0, 20.0], [21.0, 4.0, 21.0, 20.0], [10.0, 20.0, 10.0, 5.0], [10.0, 5.0, 5.5, 10.0], [10.0, 5.0, 14.5, 10.0]],
-    // Glide: a parachute.
-    &[[3.0, 11.0, 6.0, 6.0], [6.0, 6.0, 12.0, 4.0], [12.0, 4.0, 18.0, 6.0], [18.0, 6.0, 21.0, 11.0], [3.0, 11.0, 21.0, 11.0], [3.0, 11.0, 12.0, 20.0], [21.0, 11.0, 12.0, 20.0]],
-    // Burst: a star.
-    &[[12.0, 3.0, 12.0, 21.0], [3.0, 12.0, 21.0, 12.0], [5.5, 5.5, 18.5, 18.5], [18.5, 5.5, 5.5, 18.5]],
-    // Block: somebody with both arms out.
-    &[[12.0, 4.0, 12.0, 5.5], [12.0, 9.0, 12.0, 15.0], [3.0, 10.0, 21.0, 10.0], [3.0, 7.0, 3.0, 13.0], [21.0, 7.0, 21.0, 13.0], [12.0, 15.0, 8.0, 21.0], [12.0, 15.0, 16.0, 21.0]],
-    // Stairs.
-    &[[3.0, 20.0, 8.0, 20.0], [8.0, 20.0, 8.0, 15.0], [8.0, 15.0, 13.0, 15.0], [13.0, 15.0, 13.0, 10.0], [13.0, 10.0, 18.0, 10.0], [18.0, 10.0, 18.0, 5.0], [18.0, 5.0, 21.5, 5.0]],
-    // Bridge: a deck from bank to bank.
-    &[[2.5, 10.0, 21.5, 10.0], [2.5, 10.0, 2.5, 20.0], [21.5, 10.0, 21.5, 20.0], [7.5, 10.0, 7.5, 13.0], [12.0, 10.0, 12.0, 13.0], [16.5, 10.0, 16.5, 13.0]],
-    // Tunnel: an arrow through a hole.
-    &[[3.0, 5.0, 21.0, 5.0], [3.0, 19.0, 21.0, 19.0], [3.0, 12.0, 20.0, 12.0], [20.0, 12.0, 15.5, 8.5], [20.0, 12.0, 15.5, 15.5]],
-    // Drill: an arrow down a shaft.
-    &[[5.0, 3.0, 5.0, 21.0], [19.0, 3.0, 19.0, 21.0], [12.0, 3.0, 12.0, 20.0], [12.0, 20.0, 8.5, 15.5], [12.0, 20.0, 15.5, 15.5]],
-    // Boost: a wall, and somebody with raised arms under an arrow.
-    &[[20.0, 3.0, 20.0, 21.0], [11.0, 12.5, 11.0, 13.5], [11.0, 16.0, 11.0, 21.0], [5.5, 13.0, 11.0, 17.0], [16.5, 13.0, 11.0, 17.0], [11.0, 9.0, 11.0, 3.0], [11.0, 3.0, 8.0, 6.0], [11.0, 3.0, 14.0, 6.0]],
-    // Catch: a blanket, and an arrow down into it.
-    &[[3.0, 13.0, 7.0, 17.5], [7.0, 17.5, 17.0, 17.5], [17.0, 17.5, 21.0, 13.0], [3.0, 13.0, 3.0, 21.0], [21.0, 13.0, 21.0, 21.0], [12.0, 3.0, 12.0, 12.5], [12.0, 12.5, 8.5, 9.0], [12.0, 12.5, 15.5, 9.0]],
-    // Pen.
-    &[[4.0, 20.0, 6.0, 14.0], [6.0, 14.0, 16.0, 4.0], [16.0, 4.0, 20.0, 8.0], [20.0, 8.0, 10.0, 18.0], [10.0, 18.0, 4.0, 20.0]],
-    // Tap: a target.
-    &[[12.0, 12.0, 12.0, 12.5], [7.0, 5.0, 17.0, 5.0], [17.0, 5.0, 20.0, 12.0], [20.0, 12.0, 17.0, 19.0], [17.0, 19.0, 7.0, 19.0], [7.0, 19.0, 4.0, 12.0], [4.0, 12.0, 7.0, 5.0]],
-    // Release rate: two arrows, fast forward.
-    &[[4.0, 5.0, 11.0, 12.0], [11.0, 12.0, 4.0, 19.0], [13.0, 5.0, 20.0, 12.0], [20.0, 12.0, 13.0, 19.0]],
-];
-
-fn draw_icons(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
-    const N: u32 = 72;
-    let icons = DRAWINGS.map(|lines| {
-        let mut px = Vec::with_capacity((N * N * 4) as usize);
-        for i in 0..N * N {
-            let p = Vec2::new((i % N) as f32 + 0.5, (i / N) as f32 + 0.5) * 24.0 / N as f32;
-            let far = lines.iter().map(|l| {
-                let (a, b) = (Vec2::new(l[0], l[1]), Vec2::new(l[2], l[3]));
-                let t = ((p - a).dot(b - a) / (b - a).length_squared().max(1e-4)).clamp(0.0, 1.0);
-                p.distance(a + (b - a) * t)
-            });
-            let edge = (1.45 - far.fold(f32::MAX, f32::min)) * N as f32 / 24.0 + 0.5;
-            px.extend([255, 255, 255, (edge.clamp(0.0, 1.0) * 255.0) as u8]);
-        }
-        let size = Extent3d { width: N, height: N, depth_or_array_layers: 1 };
-        images.add(Image::new(size, TextureDimension::D2, px, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD))
-    });
-    commands.insert_resource(Icons(icons.into()));
-}
-
-fn look(todo: &Todo) -> (usize, Color) {
+fn look(todo: &Todo) -> (Icon, Color) {
     match todo {
-        Todo::Give(s) => (s.index(), skill_color(s.index())),
-        Todo::Draw(_) => (SKILLS, Color::srgb(0.20, 0.18, 0.62)),
-        Todo::Tap => (SKILLS + 1, Color::srgb(0.78, 0.50, 0.08)),
-        Todo::Rate(_) => (SKILLS + 2, Color::srgb(0.35, 0.38, 0.46)),
+        Todo::Give(s) => (Icon::skill(s.index()), skill_color(s.index())),
+        Todo::Draw(_) => (Icon::Pen, Color::srgb(0.20, 0.18, 0.62)),
+        Todo::Tap => (Icon::Tap, Color::srgb(0.78, 0.50, 0.08)),
+        Todo::Rate(_) => (Icon::Fast, Color::srgb(0.35, 0.38, 0.46)),
     }
 }
 
@@ -243,7 +187,7 @@ fn coach(
                 Visibility::Hidden,
             ))
             .with_children(|p| {
-                p.spawn((ImageNode::new(icons.0[icon].clone()), Node { width: Val::Px(29.0), height: Val::Px(29.0), ..default() }));
+                p.spawn((icons.image(icon, Color::WHITE), Node { width: Val::Px(29.0), height: Val::Px(29.0), ..default() }));
                 p.spawn((
                     Node {
                         position_type: PositionType::Absolute,

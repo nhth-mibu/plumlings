@@ -1,22 +1,28 @@
 //! Developer hooks, driven by environment variables (used for automated screenshots):
 //! ZEMMINGS_AUTOPLAY=2-5  starts level 2-5 and plays its built-in solution.
+//! ZEMMINGS_AUTOPLAY=4-9  city events are world 4, in the order of the cities.
+//! ZEMMINGS_DATE=2027-02-06  pretends it is that day.
+//! ZEMMINGS_MENU=4  opens the list of levels of that world, 0: the worlds.
 //! ZEMMINGS_STEP=0.05  runs on a fixed clock and draws the 3D view only around each screenshot,
 //!                      which keeps software-rendered checks quick and repeatable.
 //! ZEMMINGS_CLOSE=9  keeps the camera that close to whoever is using a skill, or else to the first in line.
 //! ZEMMINGS_AT=20,8,30  holds the camera on that cell, from that distance.
 //! ZEMMINGS_CHRISTMAS=0  city outfits, 1: Christmas figures (with ZEMMINGS_AUTOPLAY).
 //! ZEMMINGS_PARADE=0  lines up eight costumes from that number on, facing the camera.
+//! ZEMMINGS_PARADE=0,1,18,21  lines up those costumes, close by.
 //! ZEMMINGS_DANCE=1  lets the line-up do the dances of its cities.
 //! ZEMMINGS_FACE=1  gives the line-up its sad face, 2: startled.
 //! ZEMMINGS_NUKE=8  presses "Burst all" at that time (seconds).
 //! ZEMMINGS_REWIND=8,5  turns back time from that moment on, for so many seconds of play.
 //! ZEMMINGS_COACH=3  puts up the picture hint at that time. With a solution playing, the level goes on 2 seconds later.
 //! ZEMMINGS_SETTINGS=3  opens the settings at that time.
+//! ZEMMINGS_FILM=1  shares the result as a comic at once, then quits. Needs ZEMMINGS_STEP.
 //! ZEMMINGS_CREW=3  opens "My crew" at that time, 3c: the collection.
 //! ZEMMINGS_HELP=3  opens "How to play" at that time.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
 use crate::figure::{dress, Dancer, SCALE};
+use crate::film::{Film, MakeFilm};
 use crate::game::{CamRig, Game, Kit, LoadLevel, MainCam, Smooth};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::prelude::*;
@@ -92,6 +98,13 @@ impl Plugin for DevPlugin {
             };
             app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
         }
+        if let Some(w) = std::env::var("ZEMMINGS_MENU").ok().and_then(|v| v.parse::<usize>().ok()) {
+            app.add_systems(PostStartup, move |mut ui: ResMut<UiState>| {
+                ui.screen = if w == 0 { Screen::Worlds } else { Screen::Levels };
+                ui.world = w.clamp(1, 4) - 1;
+                ui.dirty = true;
+            });
+        }
         if let Ok(v) = std::env::var("ZEMMINGS_CREW") {
             let collection = v.ends_with('c');
             let open = move |mut ui: ResMut<UiState>, mut page: ResMut<crate::crew_page::CrewPage>, crew: Res<crate::crew::Crew>| {
@@ -118,27 +131,31 @@ impl Plugin for DevPlugin {
                 }
             });
         }
-        if let Some(first) = std::env::var("ZEMMINGS_PARADE").ok().and_then(|v| v.parse::<usize>().ok()) {
+        if let Ok(list) = std::env::var("ZEMMINGS_PARADE") {
+            // One number starts a row of eight; several name the costumes themselves.
+            let list: Vec<usize> = list.split(',').filter_map(|v| v.parse().ok()).collect();
+            let close = list.len() > 1;
+            let list = if close { list } else { list.iter().flat_map(|i| *i..*i + 8).collect() };
             let dancing = std::env::var("ZEMMINGS_DANCE").is_ok();
             app.add_systems(
                 Update,
                 move |mut commands: Commands, kit: Res<Kit>, time: Res<Time>, mut rig: ResMut<CamRig>, mut done: Local<bool>| {
                     let middle = Vec3::new(20.0, 14.0, 6.0);
                     rig.intro = None;
-                    rig.goal_target = middle + Vec3::Y * 0.15;
+                    rig.goal_target = middle + Vec3::Y * if close { 1.35 } else { 0.15 };
                     rig.target = rig.goal_target;
-                    rig.goal_dist = 10.5;
+                    rig.goal_dist = if close { 5.0 } else { 10.5 };
                     rig.dist = rig.goal_dist;
                     if *done || time.elapsed_secs() < 0.5 {
                         return;
                     }
                     *done = true;
-                    for (i, (_, wear)) in kit.wardrobe.iter().skip(first).take(8).enumerate() {
+                    for (i, (who, (_, wear))) in list.iter().filter_map(|i| Some((*i, kit.wardrobe.get(*i)?))).enumerate() {
                         let at = middle + Vec3::new((i % 4) as f32 * 1.5 - 2.25, 0.35 - (i / 4) as f32 * 1.95, 0.0);
                         let turn = Quat::from_rotation_y([0.35, -0.35][i % 2]);
                         if dancing {
                             commands.spawn((Transform::from_translation(at), Visibility::default())).with_children(|spot| {
-                                spot.spawn((Dancer::new(Some((first + i) / 2 % 9), [0.35, -0.35][i % 2]), Transform::from_scale(Vec3::splat(SCALE)), Visibility::default()))
+                                spot.spawn((Dancer::new(Some(who / 2 % 9), [0.35, -0.35][i % 2]), Transform::from_scale(Vec3::splat(SCALE)), Visibility::default()))
                                     .with_children(|root| dress(root, &kit, wear));
                             });
                             continue;
@@ -149,6 +166,18 @@ impl Plugin for DevPlugin {
                     }
                 },
             );
+        }
+        if std::env::var("ZEMMINGS_FILM").is_ok() {
+            app.add_systems(Update, |ui: Res<UiState>, film: Res<Film>, mut asked: Local<bool>, mut ask: EventWriter<MakeFilm>, mut exit: EventWriter<AppExit>| {
+                if ui.overlay == Overlay::Results && !*asked {
+                    *asked = true;
+                    ask.write(MakeFilm);
+                }
+                if let Some(line) = film.note.as_ref().filter(|_| *asked) {
+                    println!("{line}");
+                    exit.write(AppExit::Success);
+                }
+            });
         }
         if let Some(step) = std::env::var("ZEMMINGS_STEP").ok().and_then(|v| v.parse().ok()) {
             app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(step)))
@@ -218,7 +247,7 @@ fn take_shots(
 
 /// Leaves the 3D view out unless a screenshot is close.
 #[allow(clippy::too_many_arguments)]
-fn skip_drawing(shots: Res<Shots>, time: Res<Time>, mut commands: Commands, mut smooth: ResMut<Smooth>, mut clock: ResMut<TimeUpdateStrategy>, cam: Query<Entity, With<MainCam>>, mut left: Local<u32>, mut frame: Local<u32>, mut step: Local<Duration>) {
+fn skip_drawing((shots, film): (Res<Shots>, Res<Film>), time: Res<Time>, mut commands: Commands, mut smooth: ResMut<Smooth>, mut clock: ResMut<TimeUpdateStrategy>, cam: Query<Entity, With<MainCam>>, mut left: Local<u32>, mut frame: Local<u32>, mut step: Local<Duration>) {
     let t = time.elapsed_secs();
     if step.is_zero() {
         if let TimeUpdateStrategy::ManualDuration(d) = *clock {
@@ -226,8 +255,14 @@ fn skip_drawing(shots: Res<Shots>, time: Res<Time>, mut commands: Commands, mut 
         }
     }
     let next = shots.0.iter().map(|s| s.1 - t).fold(9.0, f32::min);
-    *clock = TimeUpdateStrategy::ManualDuration(if next < 1.0 { *step } else { Duration::from_millis(100) });
-    if next < 0.3 || t < 0.2 {
+    *clock = TimeUpdateStrategy::ManualDuration(if film.playing() {
+        Duration::from_secs_f32(1.0 / 30.0)
+    } else if next < 1.0 {
+        *step
+    } else {
+        Duration::from_millis(100)
+    });
+    if film.playing() || next < 0.3 || t < 0.2 {
         *left = 4;
     }
     *left = left.saturating_sub(1);

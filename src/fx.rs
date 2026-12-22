@@ -306,7 +306,7 @@ pub fn run_fx(
 ) {
     // Amount scale from the particle setting: off, low, medium, high.
     let k = [0.0, 0.45, 0.8, 1.3][settings.particles.min(3)];
-    let h = hues(game.world);
+    let h = hues(game.land());
     let mut room = ([0, 50, 130, 260][settings.particles.min(3)] as usize).saturating_sub(debris.iter().len());
     for e in ev.read() {
         let mut r = ps.rng();
@@ -319,7 +319,7 @@ pub fn run_fx(
             let (mesh, mat) = if wood {
                 (kit.parts[Kit::PLANK].clone(), kit.oak.clone())
             } else {
-                (kit.parts[Kit::ROCK + (r.f() * 3.0) as usize % 3].clone(), kit.rock[game.world].clone())
+                (kit.parts[Kit::ROCK + (r.f() * 3.0) as usize % 3].clone(), kit.rock[game.land()].clone())
             };
             let s = if wood { size * 3.0 } else { size };
             commands.spawn((
@@ -479,7 +479,7 @@ pub fn run_fx(
                 }
             }
             Fx::Splash(p) => {
-                let lava = game.world == 2;
+                let lava = game.land() == 2;
                 sfx.write(PlayAt(if lava { Sfx::Sizzle } else { Sfx::Splash }, p, 1.0));
                 let light = if lava { 0.9 } else { 0.0 };
                 for _ in 0..cnt(42.0) {
@@ -722,7 +722,7 @@ pub fn ambient(
     let span = rig.dist * 0.8;
     let haze = crate::game::hex(crate::look::CITIES[game.city].haze).to_linear();
     let haze = Vec3::new(haze.red, haze.green, haze.blue);
-    let rates = [[6.0, 26.0, 20.0][game.world] * k, 0.9 * k, 9.0 * k, 7.0 * k];
+    let rates = [[6.0, 26.0, 20.0][game.land()] * k, 0.9 * k, 9.0 * k, 7.0 * k];
     for (a, rate) in acc.iter_mut().zip(rates) {
         *a = (*a + dt * rate).min(6.0);
     }
@@ -730,7 +730,7 @@ pub fn ambient(
         acc[0] -= 1.0;
         let x = rig.target.x + (r.f() - 0.5) * span * 1.7;
         let z = r.r(-7.0, 6.0);
-        match game.world {
+        match game.land() {
             0 => {
                 let y = rig.target.y + (r.f() - 0.45) * span * 0.7;
                 ps.add(Puff { pos: Vec3::new(x, y, z), vel: Vec3::new(r.r(0.2, 0.6), r.r(-0.05, 0.2), 0.0), life: r.r(4.0, 8.0), size: (0.05, 0.05), from: Vec4::new(1.8, 1.5, 0.8, 0.55), to: Vec4::new(1.8, 1.4, 0.7, 0.0), light: 0.8, tile: Tile::Glow, ..default() });
@@ -768,7 +768,7 @@ pub fn ambient(
                 continue;
             };
             let p = Vec3::new(x as f32 + r.f(), y as f32 + 0.7, r.r(0.2, 1.3));
-            if game.world == 2 {
+            if game.land() == 2 {
                 ps.add(Puff { pos: p, vel: Vec3::new(r.r(-0.8, 0.8), r.r(1.5, 4.0), r.r(0.0, 0.8)), life: r.r(0.5, 1.2), size: (0.10, 0.02), from: Vec4::new(14.0, 4.5, 0.6, 1.0), to: Vec4::new(4.0, 0.5, 0.03, 0.0), light: 1.0, tile: Tile::Glow, gravity: 6.0, ..default() });
                 ps.add(Puff { pos: p, vel: Vec3::Y * r.r(0.4, 1.1), life: r.r(1.5, 3.0), size: (0.4, 1.8), from: Vec4::new(0.9, 0.24, 0.06, 0.12), to: Vec4::new(0.12, 0.09, 0.09, 0.0), light: 0.4, spin: r.r(-0.6, 0.6), ..default() });
             } else {
