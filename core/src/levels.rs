@@ -442,11 +442,15 @@ mod tests {
             sim.step();
         }
         assert!(!sim.finished && sim.walkers[0].state == State::Blocking);
+        assert!(!sim.bursting());
         sim.nuke();
         sim.events.clear();
         while !sim.finished {
+            // The button stays on "Bursting" as long as anybody is left.
+            assert_eq!(sim.bursting(), sim.out() > 0);
             sim.step();
         }
+        assert!(!sim.bursting());
         assert_eq!(sim.out(), 0);
         assert!(sim.events.iter().any(|e| matches!(e, crate::sim::Event::Exploded(..))));
     }

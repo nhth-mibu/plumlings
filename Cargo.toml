@@ -1,6 +1,6 @@
 [package]
 name = "zemmings"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 license = "MIT"
 description = "Zemmings: a colorful 3D puzzle game about guiding a crowd of little walkers home."

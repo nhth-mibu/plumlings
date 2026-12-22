@@ -5599,7 +5599,7 @@ checksum = "ac366ea532fa8ee6a992cec9dea525b1dc284e69702f36c2ab5fbebadc81ec86"
 
 [[package]]
 name = "zemmings"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bevy",
  "chrono",
@@ -5619,7 +5619,7 @@ dependencies = [
 
 [[package]]
 name = "zemmings_core"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "zeno"
