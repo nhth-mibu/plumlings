@@ -7,7 +7,7 @@ use crate::game::{Game, Play, VisMap};
 use crate::ui::{Overlay, Screen, UiFont, UiState};
 use bevy::prelude::*;
 use std::collections::VecDeque;
-use zemmings_core::{Cell, Sim};
+use zemmings_core::Sim;
 
 pub struct RewindPlugin;
 
@@ -40,7 +40,7 @@ pub struct RewindButton;
 
 fn record(mut tape: ResMut<Tape>, game: Res<Game>) {
     let sim = &game.sim;
-    if tape.active || game.demo {
+    if tape.active || game.demo || game.film.is_some() {
         return;
     }
     // A fresh level starts a fresh tape.
@@ -89,6 +89,7 @@ fn wind_back(
         }
         return;
     }
+    game.rewound = true;
     if !was {
         // Smoke and rubble do not run backwards: they are wiped off the page.
         particles.clear();
@@ -116,32 +117,16 @@ fn wind_back(
         tape.pages.pop_back();
     }
     let Some(page) = tape.pages.back().cloned() else { return };
-    let old = std::mem::replace(&mut game.sim, page);
-    let g = &mut *game;
-    g.ghosts.extend(old.walkers.iter().zip(&g.sim.walkers).filter(|(was, now)| was.death.is_some() && now.active()).map(|(_, now)| now.id));
-    g.acc = 0.0;
-    g.recorded = false;
-    g.hovered = None;
-    g.liquid_dirty = true;
-    g.works_dirty = true;
-    for y in 0..old.h {
-        for x in 0..old.w {
-            if old.get(x, y) == g.sim.get(x, y) {
-                continue;
-            }
-            if g.ground.concerns(&g.sim, x, y) {
-                g.ground.change(&g.sim, x, y, 0.12);
-            }
-            if g.sim.get(x, y) == Cell::Brick {
-                g.built.push((x, y));
-            }
-        }
-    }
+    let back = game.sim.walkers.iter().zip(&page.walkers).filter(|(was, now)| was.death.is_some() && now.active()).map(|(_, now)| now.id);
+    let back: Vec<u32> = back.collect();
+    game.ghosts.extend(back);
+    game.jump(page, 0.12);
+    game.recorded = false;
     // Send-offs are cut short; whoever was lost is back.
     for e in doomed.iter() {
         commands.entity(e).despawn();
     }
-    let born = g.sim.walkers.len() as u32;
+    let born = game.sim.walkers.len() as u32;
     vis.0.retain(|id, e| {
         let keep = *id < born;
         if !keep {

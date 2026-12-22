@@ -1,9 +1,16 @@
 mod classic;
 mod draft;
+pub mod highlights;
+mod festivals;
 mod landmarks;
 pub mod levels;
+pub mod replay;
 pub mod sim;
+pub mod stars;
 pub mod works;
+pub use highlights::*;
 pub use levels::*;
+pub use replay::*;
 pub use sim::*;
+pub use stars::*;
 pub use works::*;

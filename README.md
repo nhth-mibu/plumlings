@@ -10,12 +10,16 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
 | ![Zemmings in hanbok boarding a cable car in Seoul](docs/screenshots/seoul.jpg) | ![Father Christmas and friends parachuting off a cliff in Paris](docs/screenshots/paris-christmas.jpg) |
 
 - **Living ink**: draw a line and it turns real, as a bridge, a ramp, a wall or a rope. Every level gives you a few drops
+- **City events**: nine more levels that open around each city's big day, from Tet in Hanoi to Christmas in Copenhagen
 - **Nine landmark levels**, one per city, each with its own machinery: ride the Eiffel Tower's lift, stop Big Ben's hands,
   topple an emperor's column, catch the bullet train, glide on the Bosphorus wind
 - **Puzzles that build up**: levers and doors, doors that fall shut again, vents that blow on the beat, a boulder on the loose.
   Later levels chain several of them and ask for good timing
 - **Picture hints**: the hardest levels have a Hint button that draws the way home and shows what to do where
 - **Rewind**: hold a button and the comic flips back, friends included
+- **Stars and ghost races**: three stars per level (everyone home, few tools, fast), and your fastest run walks along as a blue ghost to beat
+- **Share it as a comic**: one tap turns a rescue or a disaster into a short clip with captions and big sound words. It is made
+  on your own device, and nothing is uploaded until you share it
 - **A crew with names**: they have natures and friends, they cheer, panic and mourn, and those you save travel on to the next city
 - **A story**: the ink has run out of the world's cities. Every rescue soaks colour back into the skyline and adds a part to its tune
 - **Chain reactions**: snow slides, water floods tunnels and turns lava to rock, columns fall where you push them
@@ -38,7 +42,7 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
 - **Render resolution up to 4K** (720p, 1080p, 1440p, 2160p or native), independent of window size
 - **Graphics processor choice**: automatic, high-performance GPU, power-saving GPU, or CPU software rendering
 - **Quality presets** (Low, Medium, High, Ultra) plus custom shadows, anti-aliasing, scenery detail and particles
-- Every level ships with a scripted solution that the test suite plays through, so all 39 are verified solvable
+- Every level ships with a scripted solution that the test suite plays through, so all 48 are verified solvable
 
 ## Play in the browser
 
@@ -70,6 +74,23 @@ Grab the latest build for Windows, macOS (universal) or Linux from the **Release
 | Release rate | `+` / `-` |
 | Restart / menu | `R` / `Esc` |
 
+## City events
+
+Each city has one special level that opens around its big day, by the date on your device.
+Finish it while it is on, and it stays open all year. The dates of the moon festivals are in `src/festival.rs`.
+
+| City | Event | Open |
+| --- | --- | --- |
+| Hanoi | Tet | A week before to two weeks after the lunar new year |
+| Tokyo | Cherry blossom | 20 March to 10 April |
+| Istanbul | Tulip festival | April |
+| Shanghai | Dragon Boat Festival | A week either side |
+| Paris | Bastille Day | 7 to 21 July |
+| Rome | Ferragosto | 8 to 22 August |
+| Seoul | Chuseok | A week either side |
+| London | Bonfire Night | 29 October to 12 November |
+| Copenhagen | Christmas | December |
+
 ## Your crew
 
 Every zemming that gets home joins your crew and travels on with you; two strangers from the city walk along in each new
@@ -80,6 +101,7 @@ level. *My crew* on the title screen shows who they are and lets you dress them.
 | One level, two levels | Its two outfits, each with a hat |
 | The landmark level | Its dance |
 | Every level | A souvenir hat |
+| The city event | A festive hat |
 
 Whoever you do not dress wears the outfit of the city, or a Christmas figure while that switch is on. The crew is saved on
 your device in `crew.json`.
@@ -101,7 +123,7 @@ Settings and progress are saved in your config folder under `zemmings/`.
 
 # Linux needs: libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
 cargo run --release          # or --profile quick for faster builds while editing
-cargo test -p zemmings_core   # plays all 39 level solutions
+cargo test -p zemmings_core   # plays all 48 level solutions
 ```
 
 ## Pictures, models and sound

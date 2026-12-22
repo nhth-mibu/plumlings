@@ -10,15 +10,15 @@ tokyo_a top=78 sleeve=79 cuff=80 skirt=81 pelvis=82 thigh=83 shin=84 boot=85 hai
 tokyo_b top=88 sleeve=89 cuff=90 skirt=91 pelvis=92 thigh=93 shin=94 boot=95 hair=96 hat=97
 seoul_a top=98 sleeve=99 cuff=100 skirt=101 pelvis=102 thigh=103 shin=104 boot=105 hair=106 hat=107
 seoul_b top=108 sleeve=109 cuff=110 skirt=111 pelvis=112 thigh=113 shin=114 boot=115 hair=116 hat=117
-istanbul_a top=118 sleeve=119 cuff=120 pelvis=121 thigh=122 shin=123 boot=124 hair=125 hat=126 face=127
-istanbul_b top=128 sleeve=129 cuff=130 skirt=131 pelvis=132 thigh=133 shin=134 boot=135 hair=136 hat=137
-shanghai_a top=138 sleeve=139 cuff=140 skirt=141 pelvis=142 thigh=143 shin=144 boot=145 hair=146 hat=147
-shanghai_b top=148 sleeve=149 skirt=150 pelvis=151 thigh=152 shin=153 boot=154 cuff=155 hair=156 hat=157
-hanoi_a top=158 sleeve=159 cuff=160 skirt=161 pelvis=162 thigh=163 shin=164 boot=165 hair=166 hat=167
-hanoi_b top=168 sleeve=169 cuff=170 skirt=171 pelvis=172 thigh=173 shin=174 boot=175 hair=176 hat=177
-xmas_santa top=178 sleeve=179 cuff=180 fore=181 skirt=182 pelvis=183 thigh=184 shin=185 boot=186 hair=187 hat=188 face=189 brows=190 sad=191 gasp=192
-xmas_mrsclaus top=193 sleeve=194 cuff=195 skirt=196 pelvis=197 thigh=198 shin=199 boot=200 hair=201 hat=202 face=203 brows=204 sad=205 gasp=206
-xmas_elf top=207 sleeve=208 cuff=209 skirt=210 pelvis=211 thigh=212 shin=213 boot=214 hair=215 hat=216
-xmas_reindeer head=217 lids=218 brows=219 sad=220 gasp=221 face=222 top=223 sleeve=224 cuff=225 fore=226 pelvis=227 thigh=228 shin=229 boot=230 hair=231 hat=232
-xmas_snowman head=233 lids=234 brows=235 sad=236 gasp=237 face=238 top=239 sleeve=240 cuff=241 fore=242 pelvis=243 thigh=244 shin=245 boot=246 hair=247 hat=248
-xmas_gingerbread head=249 lids=250 brows=251 sad=252 gasp=253 top=254 sleeve=255 cuff=256 fore=257 pelvis=258 thigh=259 shin=260 boot=261 hair=262 hat=263
+istanbul_a top=118 sleeve=119 cuff=120 pelvis=121 thigh=122 shin=123 boot=124 hair=125 hat=126 face=127 brows=128 sad=129 gasp=130
+istanbul_b top=131 sleeve=132 cuff=133 skirt=134 pelvis=135 thigh=136 shin=137 boot=138 hair=139 hat=140
+shanghai_a top=141 sleeve=142 cuff=143 skirt=144 pelvis=145 thigh=146 shin=147 boot=148 hair=149 hat=150
+shanghai_b top=151 sleeve=152 skirt=153 pelvis=154 thigh=155 shin=156 boot=157 cuff=158 hair=159 hat=160
+hanoi_a top=161 sleeve=162 cuff=163 skirt=164 pelvis=165 thigh=166 shin=167 boot=168 hair=169 hat=170
+hanoi_b top=171 sleeve=172 cuff=173 skirt=174 pelvis=175 thigh=176 shin=177 boot=178 hair=179 hat=180
+xmas_santa top=181 sleeve=182 cuff=183 fore=184 skirt=185 pelvis=186 thigh=187 shin=188 boot=189 hair=190 hat=191 face=192 brows=193 sad=194 gasp=195 eyes=196
+xmas_mrsclaus top=197 sleeve=198 cuff=199 skirt=200 pelvis=201 thigh=202 shin=203 boot=204 hair=205 hat=206 face=207 brows=208 sad=209 gasp=210
+xmas_elf top=211 sleeve=212 cuff=213 skirt=214 pelvis=215 thigh=216 shin=217 boot=218 hair=219 hat=220
+xmas_reindeer head=221 brows=222 sad=223 gasp=224 eyes=225 face=226 top=227 sleeve=228 cuff=229 fore=230 pelvis=231 thigh=232 shin=233 boot=234 hair=235 hat=236
+xmas_snowman head=237 brows=238 sad=239 gasp=240 eyes=241 face=242 top=243 sleeve=244 cuff=245 fore=246 pelvis=247 thigh=248 shin=249 boot=250 hair=251 hat=252
+xmas_gingerbread head=253 brows=254 sad=255 gasp=256 eyes=257 top=258 sleeve=259 cuff=260 fore=261 pelvis=262 thigh=263 shin=264 boot=265 hair=266 hat=267

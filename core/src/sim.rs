@@ -2,6 +2,7 @@
 //! Coordinates: x grows to the right, y grows upwards, cell (0,0) is bottom-left.
 
 use crate::levels::Level;
+use crate::replay::{Input, Move};
 use crate::works::{Gizmo, Stroke};
 use std::sync::Arc;
 
@@ -245,6 +246,8 @@ pub struct Sim {
     pub tick: u32,
     pub spawned: u32,
     pub saved: u32,
+    /// When enough of them were home.
+    pub won_at: Option<u32>,
     pub dead: u32,
     pub rate: u32,
     pub(crate) spawn_timer: u32,
@@ -256,6 +259,8 @@ pub struct Sim {
     pub events: Vec<Event>,
     pub finished: bool,
     pub time_up: bool,
+    /// Every move the player made, see `replay`.
+    pub log: Arc<Vec<Move>>,
     /// How long nobody but helpers has been left.
     idle: u32,
 }
@@ -271,6 +276,7 @@ impl Sim {
             tick: 0,
             spawned: 0,
             saved: 0,
+            won_at: None,
             dead: 0,
             rate: level.rate,
             spawn_timer: START_DELAY,
@@ -283,6 +289,7 @@ impl Sim {
             strokes: Vec::new(),
             gizmos: level.gizmos.clone(),
             level: Arc::new(level.clone()),
+            log: Arc::default(),
         };
         sim.place_gizmos();
         sim
@@ -323,7 +330,15 @@ impl Sim {
 
     pub fn set_rate(&mut self, r: i32) {
         let min_rate = (self.level.rate as i32).clamp(1, 99);
-        self.rate = r.clamp(min_rate, 99) as u32;
+        let r = r.clamp(min_rate, 99) as u32;
+        if r != self.rate {
+            self.rate = r;
+            self.note(Input::Rate(r));
+        }
+    }
+
+    pub(crate) fn note(&mut self, what: Input) {
+        Arc::make_mut(&mut self.log).push(Move { tick: self.tick, what });
     }
 
     pub fn time_limit(&self) -> u32 {
@@ -343,12 +358,18 @@ impl Sim {
     }
 
     pub fn nuke(&mut self) {
+        self.note(Input::Nuke);
         self.nuking = true;
         for w in self.walkers.iter_mut() {
             if w.active() && w.state != State::Exiting && w.burst.is_none() {
                 w.burst = Some(BURST_TICKS);
             }
         }
+    }
+
+    /// From "Burst all" until nobody is left to go off.
+    pub fn bursting(&self) -> bool {
+        self.nuking && !self.finished && self.out() > 0
     }
 
     pub fn step(&mut self) {
@@ -423,6 +444,9 @@ impl Sim {
             } else {
                 w.state = State::Saved;
                 self.saved += 1;
+                if self.success() {
+                    self.won_at.get_or_insert(self.tick);
+                }
                 self.events.push(Event::Saved(w.id));
             }
             self.walkers[i] = w;
@@ -796,6 +820,7 @@ impl Sim {
         if !self.can_assign(i, skill) {
             return false;
         }
+        self.note(Input::Give(i, skill));
         self.skills[skill.index()] -= 1;
         let w = &self.walkers[i];
         // Whoever lent a shoulder faces the wall: other work starts on the other side, unless it goes through.

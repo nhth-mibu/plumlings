@@ -104,7 +104,8 @@ pub struct Sounds {
     duck: f32,
     /// Steps the music back a little while somebody works.
     busy: f32,
-    city: Option<usize>,
+    /// The city and the ground it is heard on.
+    city: Option<(usize, usize)>,
     /// The layers of the next piece, until all of them have arrived.
     next: Vec<Handle<AudioSource>>,
 }
@@ -214,7 +215,7 @@ fn play(
         sounds.last.insert(s, now);
         sounds.seed = sounds.seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         let r = (sounds.seed >> 9) as usize;
-        let Some(h) = sounds.takes.get(&(s, game.world)).and_then(|t| t.get(r % n)).cloned() else { continue };
+        let Some(h) = sounds.takes.get(&(s, game.land())).and_then(|t| t.get(r % n)).cloned() else { continue };
         let pitch = 1.0 + ((r / 7 % 100) as f32 / 50.0 - 1.0) * spread;
         if s == Sfx::Boom {
             sounds.duck = 1.0;
@@ -252,10 +253,10 @@ fn change_city(
             commands.spawn((Music { layer, level: 0.0, leaving: false }, AudioPlayer::new(h), looped));
         }
     }
-    if sounds.city == Some(game.city) {
+    if sounds.city == Some((game.city, game.land())) {
         return;
     }
-    sounds.city = Some(game.city);
+    sounds.city = Some((game.city, game.land()));
     for mut m in old.iter_mut() {
         m.leaving = true;
     }
@@ -265,8 +266,8 @@ fn change_city(
             commands.entity(e).despawn();
         }
     }
-    let falls = if game.world == 2 { "lava" } else { "falls" };
-    for (bed, file) in [(Bed::Air, format!("air_{}", WORLDS[game.world])), (Bed::Falls, falls.to_string())] {
+    let falls = if game.land() == 2 { "lava" } else { "falls" };
+    for (bed, file) in [(Bed::Air, format!("air_{}", WORLDS[game.land()])), (Bed::Falls, falls.to_string())] {
         commands.spawn((
             bed,
             Fade(0.0),

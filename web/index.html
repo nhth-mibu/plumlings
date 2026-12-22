@@ -20,6 +20,20 @@
   #bar { width: min(320px, 70vw); height: 14px; border-radius: 8px; background: rgba(255,255,255,.18); overflow: hidden; margin: 18px auto 8px; }
   #bar i { display: block; height: 100%; width: 0; background: #faa842; transition: width .2s; }
   #msg { min-height: 1.4em; }
+  #clip { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(8,6,14,.82); }
+  #clip .card { box-sizing: border-box; width: min(440px, 94vw, 72vh); max-height: 96vh; overflow: auto; padding: 14px; background: #fdf2d9; color: #08050f; border: 4px solid #08050f; border-width: 4px 7px 9px 4px; text-align: center; }
+  #clip video { display: block; width: 100%; aspect-ratio: 1; background: #08050f; }
+  #clip p { margin: 10px 0 2px; }
+  #clip .row { display: flex; gap: 8px; margin-top: 10px; }
+  #clip button { flex: 1; min-height: 48px; font: inherit; color: #08050f; background: #fff; border: 3px solid #08050f; border-radius: 12px; cursor: pointer; }
+  #clip button.main { background: #faa842; }
+  /* Phones held sideways: a smaller picture leaves room for the buttons. */
+  @media (max-height: 520px) {
+    #clip .card { width: min(440px, 94vw); padding: 8px 14px; }
+    #clip video { width: auto; height: 42vh; margin: 0 auto; }
+    #clip p { margin: 6px 0 0; }
+    #clip .row { margin-top: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -39,8 +53,142 @@
     const Patched = function (...a) { const c = new Base(...a); contexts.push(c); return c; };
     Patched.prototype = Base.prototype;
     window.AudioContext = window.webkitAudioContext = Patched;
+    // While a comic replay is recorded, whatever goes to the speakers also goes into the clip.
+    const taps = new Map();
+    const connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (to, ...rest) {
+      const tap = taps.size && taps.get(this.context);
+      if (tap && to === this.context.destination) connect.call(this, tap);
+      return connect.call(this, to, ...rest);
+    };
+    window.zemmingsSound = {
+      open() {
+        const c = contexts.filter(c => c.state === 'running').pop();
+        if (!c) return null;
+        const tap = c.createMediaStreamDestination();
+        taps.set(c, tap);
+        return tap.stream.getAudioTracks()[0];
+      },
+      close() { taps.clear(); },
+    };
     const resume = () => contexts.forEach(c => { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); });
     ['pointerdown', 'touchend', 'keydown'].forEach(e => document.addEventListener(e, resume, { capture: true }));
+  })();
+</script>
+<script>
+  // Records comic replays. The game (src/reel.rs) calls start, then frame after each drawn frame, then
+  // finish or cancel. Everything stays in this browser until the player shares the clip.
+  (function () {
+    const SIDE = 720, FPS = 30;
+    const KINDS = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const LINK = 'https://nhth-mibu.github.io/zemmings/';
+    let job = null;
+
+    function start() {
+      cancel();
+      const kind = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && KINDS.find(k => MediaRecorder.isTypeSupported(k));
+      if (!kind) return false;
+      let sound = null;
+      try {
+        const page = document.createElement('canvas');
+        page.width = page.height = SIDE;
+        const pen = page.getContext('2d', { alpha: false });
+        const stream = page.captureStream(FPS);
+        sound = window.zemmingsSound && window.zemmingsSound.open();
+        if (sound) stream.addTrack(sound);
+        const recorder = new MediaRecorder(stream, { mimeType: kind, videoBitsPerSecond: 5e6 });
+        const parts = [];
+        recorder.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+        job = { pen, stream, recorder, parts, kind: kind.split(';')[0], game: document.getElementById('zemmings'), last: -1e9 };
+        return true;
+      } catch (e) {
+        console.error('zemmings clip:', e);
+        if (sound) window.zemmingsSound.close();
+        return false;
+      }
+    }
+
+    function frame(x, y, side) {
+      if (!job) return;
+      const now = performance.now();
+      // A little early is fine; otherwise a 60 Hz screen would land on 20 pictures a second.
+      if (now - job.last < 1000 / FPS - 4) return;
+      job.last = now;
+      job.pen.drawImage(job.game, x, y, side, side, 0, 0, SIDE, SIDE);
+      // Starts with the first picture, so the clip does not open on black.
+      if (job.recorder.state === 'inactive') job.recorder.start(1000);
+    }
+
+    function close(j) {
+      j.stream.getTracks().forEach(t => t.stop());
+      if (window.zemmingsSound) window.zemmingsSound.close();
+    }
+
+    function cancel() {
+      const j = job;
+      job = null;
+      if (!j) return;
+      j.recorder.onstop = null;
+      if (j.recorder.state !== 'inactive') j.recorder.stop();
+      close(j);
+    }
+
+    function finish(name, text) {
+      const j = job;
+      job = null;
+      if (!j) return;
+      if (j.recorder.state === 'inactive') return close(j);
+      j.recorder.onstop = () => {
+        close(j);
+        const file = new File(j.parts, 'zemmings-' + name + (j.kind === 'video/mp4' ? '.mp4' : '.webm'), { type: j.kind });
+        if (file.size) show(file, text);
+      };
+      j.recorder.stop();
+    }
+
+    function show(file, text) {
+      const url = URL.createObjectURL(file);
+      const sheet = document.createElement('div');
+      sheet.id = 'clip';
+      sheet.innerHTML = '<div class="card" role="dialog" aria-label="Your comic"><video playsinline loop controls></video><p></p><div class="row"></div></div>';
+      const video = sheet.querySelector('video');
+      video.src = url;
+      sheet.querySelector('p').textContent = text;
+      const row = sheet.querySelector('.row');
+      const add = (label, main, act) => {
+        const b = document.createElement('button');
+        b.textContent = label;
+        if (main) b.className = 'main';
+        b.onclick = () => act(b);
+        row.append(b);
+      };
+      const save = () => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        a.click();
+      };
+      const shut = () => {
+        removeEventListener('keydown', key, true);
+        sheet.remove();
+        URL.revokeObjectURL(url);
+        document.getElementById('zemmings').focus();
+      };
+      const key = e => {
+        e.stopPropagation();
+        if (e.key === 'Escape') shut();
+      };
+      addEventListener('keydown', key, true);
+      const share = { files: [file], text: text + ' ' + LINK };
+      const can = navigator.canShare && navigator.canShare(share);
+      if (can) add('Share', true, () => navigator.share(share).catch(e => { if (e.name !== 'AbortError') save(); }));
+      add('Save', !can, save);
+      add('Close', false, shut);
+      document.body.append(sheet);
+      video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+    }
+
+    window.zemmingsReel = { start, frame, finish, cancel };
   })();
 </script>
 <script type="module">

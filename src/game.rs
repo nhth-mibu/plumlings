@@ -122,17 +122,25 @@ pub struct Game {
     pub coached: bool,
     /// Time runs backwards.
     pub winding: bool,
+    /// Time was turned back at least once in this try.
+    pub rewound: bool,
     /// Lost zemmings that the rewind has brought back so far. They are ghosts until it stops.
     pub ghosts: HashSet<u32>,
     /// Ink, water or machinery changed since they were last drawn.
     pub works_dirty: bool,
     /// What happened in the last frame, for everyone who reacts to it.
     pub news: Vec<Event>,
+    /// A recorded run on show, and its speed (0 to 1). Its moments take the place of `sim`.
+    pub film: Option<(Replay, f32)>,
 }
 
 impl Game {
     pub fn level(&self) -> &Level {
         &self.levels[self.world][self.index]
+    }
+    /// The kind of ground: 0 meadow, 1 frost, 2 ember. For a city event that is not its place in the menu.
+    pub fn land(&self) -> usize {
+        self.level().world
     }
     pub fn running(&self, ui: &UiState) -> bool {
         if self.demo {
@@ -142,6 +150,27 @@ impl Game {
     }
     pub fn running_any(&self) -> bool {
         self.ticking
+    }
+    /// Puts another moment of the same level on the stage. Cells that differ change over `secs`.
+    pub fn jump(&mut self, to: Sim, secs: f32) {
+        let old = std::mem::replace(&mut self.sim, to);
+        self.acc = 0.0;
+        self.hovered = None;
+        self.liquid_dirty = true;
+        self.works_dirty = true;
+        for y in 0..old.h {
+            for x in 0..old.w {
+                if old.get(x, y) == self.sim.get(x, y) {
+                    continue;
+                }
+                if self.ground.concerns(&self.sim, x, y) {
+                    self.ground.change(&self.sim, x, y, secs);
+                }
+                if self.sim.get(x, y) == Cell::Brick {
+                    self.built.push((x, y));
+                }
+            }
+        }
     }
 }
 
@@ -173,6 +202,8 @@ pub struct CamRig {
     pub survey: bool,
     /// Where the camera goes back to after that.
     pub before: Option<(Vec3, f32)>,
+    /// The exact distance to stand at, whatever the shape of the window.
+    pub fixed: Option<f32>,
 }
 
 /// How long a level shows itself whole, and how long moving in takes.
@@ -278,7 +309,6 @@ pub struct Kit {
     pub gear: Handle<DetailMaterial>,
     pub nylon: Handle<DetailMaterial>,
     pub oak: Handle<DetailMaterial>,
-    pub eyes: Handle<StandardMaterial>,
     pub cord: Handle<StandardMaterial>,
     earth: [Handle<DetailMaterial>; 3],
     pub rock: [Handle<DetailMaterial>; 3],
@@ -289,6 +319,8 @@ pub struct Kit {
     ember: Handle<StandardMaterial>,
     lamp_glass: Handle<StandardMaterial>,
     glow: Handle<StandardMaterial>,
+    /// The blue cut-outs of an earlier run, see `race`.
+    pub ghost: Handle<StandardMaterial>,
     pub water: [Handle<LiquidMaterial>; 3],
     pub mattes: Handle<Backdrop>,
 }
@@ -300,7 +332,7 @@ impl Kit {
     pub const HEAD: usize = 2;
     pub const HAIR: usize = 3;
     pub const EYES: usize = 4;
-    pub const LIDS: usize = 5;
+    pub const GASP: usize = 5;
     pub const BROWS: usize = 6;
     pub const UPPER_ARM: usize = 7;
     pub const FOREARM: usize = 8;
@@ -321,8 +353,7 @@ impl Kit {
     const ARCH: usize = 25;
     const HATCH: usize = 26;
     pub const SAD: usize = 27;
-    pub const GASP: usize = 28;
-    const COUNT: usize = 29;
+    const COUNT: usize = 28;
 }
 
 /// Order of the meshes in foliage.glb.
@@ -360,7 +391,7 @@ pub fn hex(s: &str) -> Color {
 
 // ---------- setup ----------
 
-const FOV: f32 = 34.0 * PI / 180.0;
+pub const FOV: f32 = 34.0 * PI / 180.0;
 /// Where the haze starts and where it hides everything.
 const FOG: (f32, f32) = (40.0, 420.0);
 const MATTE_ASPECT: f32 = 3840.0 / 1620.0;
@@ -683,11 +714,6 @@ pub fn setup_scene(
         gear,
         nylon,
         oak,
-        eyes: mats.add(StandardMaterial {
-            perceptual_roughness: 0.04,
-            reflectance: 0.7,
-            ..default()
-        }),
         cord: mats.add(two_sided(plain("e8e2d2", 0.8, 0.0))),
         earth,
         rock,
@@ -702,6 +728,14 @@ pub fn setup_scene(
             ..default()
         }),
         glow,
+        ghost: mats.add(StandardMaterial {
+            base_color_texture: Some(images.add(crate::race::poses())),
+            unlit: true,
+            alpha_mode: AlphaMode::Blend,
+            cull_mode: None,
+            fog_enabled: false,
+            ..default()
+        }),
         water,
         mattes: mattes.add(Backdrop {
             matte: Handle::default(),
@@ -744,8 +778,9 @@ pub fn setup_scene(
         zoom: 1.0,
         survey: false,
         before: None,
+        fixed: None,
     });
-    let levels = all_levels();
+    let levels = whole_game();
     let sim = Sim::new(&levels[0][0]);
     let player = SolutionPlayer::new(&levels[0][0]);
     commands.insert_resource(Game {
@@ -775,9 +810,11 @@ pub fn setup_scene(
         slow: false,
         coached: false,
         winding: false,
+        rewound: false,
         ghosts: HashSet::default(),
         works_dirty: true,
         news: Vec::new(),
+        film: None,
     });
     ev.write(LoadLevel {
         world: 0,
@@ -844,12 +881,12 @@ fn warm_up(
     detailed.extend(kit.earth.iter().chain(&kit.rock));
     let shapes = [&kit.parts[Kit::TORSO], &kit.plants[Plant::Oak as usize], &kit.lines];
     let plain = [
-        (&kit.parts[Kit::EYES], &kit.eyes),
         (&kit.lines, &kit.cord),
         (&kit.plants[Plant::Ice as usize], &kit.ice),
         (&kit.plants[Plant::Ember as usize], &kit.ember),
         (&kit.plants[Plant::LampGlass as usize], &kit.lamp_glass),
         (&kit.quad, &kit.glow),
+        (&kit.quad, &kit.ghost),
     ];
     commands
         .spawn((WarmUp, Transform::from_translation(rig.target).with_scale(Vec3::splat(1e-3)), Visibility::default()))
@@ -979,12 +1016,14 @@ fn load_level(
         game.fast = false;
         game.acc = 0.0;
         game.recorded = false;
+        game.rewound = false;
         game.outro = 0.0;
         game.hovered = None;
         game.pen = false;
         game.slow = false;
         game.works_dirty = true;
         game.news.clear();
+        game.film = None;
         game.demo_wait = 0.0;
         if lv.skills[game.selected.index()] == 0 {
             if let Some(s) = Skill::ALL.iter().find(|s| lv.skills[s.index()] > 0) {
@@ -1032,11 +1071,12 @@ fn load_level(
         rig.yaw = rig.goal_yaw + 0.3;
         rig.trauma = 0.0;
         rig.before = None;
+        rig.fixed = None;
         rig.intro = (!game.demo).then_some(0.0);
     }
 
     // The city: matte, sky light, sun and haze.
-    let ci = city_of(world, lv.index);
+    let ci = city_of(game.world, game.index);
     let city = &CITIES[ci];
     game.city = ci;
     if let Some(m) = mattes.get_mut(&kit.mattes) {
@@ -1349,7 +1389,7 @@ fn rebuild_terrain(
         let dirty = g.ground.advance(*held);
         *held = 0.0;
         if !dirty.is_empty() {
-            let (near, deep) = rock_tint(g.world);
+            let (near, deep) = rock_tint(g.land());
             for (c, mut m) in chunks.iter_mut() {
                 if c.0 != Rock::Steel && dirty.contains(&c.1) {
                     m.0 = meshes.add(g.ground.mesh(c.0, c.1, near, deep));
@@ -1400,6 +1440,23 @@ fn tick_sim(
     game.ticking = false;
     game.news.clear();
     let dt = time.delta_secs().min(0.1);
+    if let Some((mut play, speed)) = game.film.take() {
+        game.ticking = speed > 0.0;
+        game.acc += dt * speed * TPS;
+        while game.acc >= 1.0 && !play.done() {
+            game.acc -= 1.0;
+            play.step();
+            let events = std::mem::take(&mut play.sim.events);
+            game.sim = play.sim.clone();
+            for e in events {
+                handle_event(&mut game, &e, &mut kick, &mut sfx, false);
+                game.news.push(e);
+            }
+        }
+        game.acc = game.acc.min(1.0);
+        game.film = Some((play, speed));
+        return;
+    }
     if game.demo && game.sim.finished && ui.screen != Screen::Play {
         game.demo_wait += dt;
         if game.demo_wait > 2.5 {
@@ -1784,14 +1841,15 @@ fn camera_apply(
     }
     if let Ok((mut tf, mut fog)) = cam.single_mut() {
         // On a tall phone the opening view stands far back; the haze steps back with it.
-        let back = (rig.dist * *aspect_k - 110.0).max(0.0);
+        let far = rig.fixed.unwrap_or(rig.dist * *aspect_k);
+        let back = (far - 110.0).max(0.0);
         fog.falloff = FogFalloff::Linear { start: FOG.0 + back, end: FOG.1 + back };
         let rot = Quat::from_euler(EulerRot::YXZ, rig.yaw, rig.pitch, 0.0);
-        tf.translation = rig.target + rot * Vec3::new(0.0, 0.0, rig.dist * *aspect_k);
+        tf.translation = rig.target + rot * Vec3::new(0.0, 0.0, far);
         tf.look_at(rig.target, Vec3::Y);
         // Shake: smooth noise, squared so small knocks stay subtle.
         rig.trauma = (rig.trauma - time.delta_secs() * 1.5).max(0.0);
-        let e = rig.trauma * rig.trauma * rig.dist * 0.022;
+        let e = rig.trauma * rig.trauma * rig.fixed.unwrap_or(rig.dist) * 0.022;
         if e > 1e-4 {
             let t = time.elapsed_secs() * 17.0;
             let n = |k: f32| crate::terrain::noise(Vec3::new(t, k, 0.5));
@@ -1911,7 +1969,7 @@ fn keyboard_play(
     if ui.screen != Screen::Play || game.demo {
         return;
     }
-    if ui.overlay == Overlay::Story {
+    if matches!(ui.overlay, Overlay::Story | Overlay::Film) {
         return;
     }
     if keys.just_pressed(KeyCode::Escape) {

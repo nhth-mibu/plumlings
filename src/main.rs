@@ -8,13 +8,21 @@ mod crew_page;
 mod dance;
 mod dev;
 mod effort;
+mod festival;
 mod figure;
+mod film;
 mod fx;
 mod game;
+mod icons;
 mod landmarks;
 mod library;
 mod look;
+#[cfg(not(target_arch = "wasm32"))]
+mod mp4;
+mod party;
 mod pen;
+mod race;
+mod reel;
 mod rewind;
 mod settings;
 mod story;
@@ -151,7 +159,7 @@ fn main() {
         ui::UiPlugin,
         dev::DevPlugin,
     ))
-    .add_plugins((pen::PenPlugin, landmarks::LandmarkPlugin, coach::CoachPlugin, rewind::RewindPlugin, crew::CrewPlugin, crew_page::CrewPagePlugin, story::StoryPlugin))
+    .add_plugins((pen::PenPlugin, landmarks::LandmarkPlugin, icons::IconPlugin, coach::CoachPlugin, rewind::RewindPlugin, race::RacePlugin, crew::CrewPlugin, crew_page::CrewPagePlugin, story::StoryPlugin, film::FilmPlugin, festival::FestivalPlugin))
     .add_systems(Update, confirm_cpu_start);
     if !notice.is_empty() {
         app.add_systems(PostStartup, move |mut ui: ResMut<ui::UiState>| {

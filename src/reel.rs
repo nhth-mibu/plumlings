@@ -1,0 +1,188 @@
+//! Turns what is on screen during a comic replay into a clip.
+//!
+//! In a browser the page does the work (`zemmingsReel` in web/index.html): it copies each finished
+//! frame to a small canvas, records that with the game's sound, and offers the clip for sharing.
+//! On a computer the frames are read back and written to an MP4 file, without sound.
+
+pub use imp::Reel;
+
+#[cfg(target_arch = "wasm32")]
+mod imp {
+    use bevy::prelude::*;
+    use bevy::render::{Render, RenderApp, RenderSet};
+    use js_sys::{Array, Function, Reflect};
+    use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+    use wasm_bindgen::{JsCast, JsValue};
+
+    /// The part of the canvas to copy: left, top, side. No side: not recording.
+    static FRAME: [AtomicU32; 3] = [const { AtomicU32::new(0) }; 3];
+
+    #[derive(Resource, Default)]
+    pub struct Reel {
+        works: bool,
+    }
+
+    pub fn plug(app: &mut App) {
+        // Right after the frame is drawn: a browser wipes the canvas once the page has been shown.
+        if let Some(render) = app.get_sub_app_mut(RenderApp) {
+            render.add_systems(Render, copy.in_set(RenderSet::Cleanup));
+        }
+    }
+
+    fn copy() {
+        let f = [0, 1, 2].map(|i| FRAME[i].load(Relaxed));
+        if f[2] > 0 {
+            call("frame", &f.map(JsValue::from));
+        }
+    }
+
+    /// Calls the page's recorder. Pages without one answer nothing.
+    fn call(name: &str, args: &[JsValue]) -> Option<JsValue> {
+        let reel = Reflect::get(&web_sys::window()?.into(), &"zemmingsReel".into()).ok()?;
+        let f: Function = Reflect::get(&reel, &name.into()).ok()?.dyn_into().ok()?;
+        f.apply(&reel, &args.iter().collect::<Array>()).ok()
+    }
+
+    impl Reel {
+        pub fn start(&mut self, _: &mut Commands, _: UVec3) {
+            self.works = call("start", &[]).is_some_and(|v| v.is_truthy());
+        }
+        pub fn shoot(&mut self, _: &mut Commands, f: UVec3, _: f32) {
+            for (to, v) in FRAME.iter().zip([f.x, f.y, if self.works { f.z } else { 0 }]) {
+                to.store(v, Relaxed);
+            }
+        }
+        pub fn cancel(&mut self) {
+            FRAME[2].store(0, Relaxed);
+            call("cancel", &[]);
+        }
+        pub fn finish(&mut self, name: &str, text: &str) -> Result<(), &'static str> {
+            FRAME[2].store(0, Relaxed);
+            if !self.works {
+                return Err("This browser cannot record clips.");
+            }
+            call("finish", &[name.into(), text.into()]);
+            Ok(())
+        }
+        /// The page shows the finished clip itself.
+        pub fn news(&mut self) -> Option<String> {
+            None
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod imp {
+    use bevy::prelude::*;
+    use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
+    use image::{imageops, RgbImage};
+    use openh264::encoder::{BitRate, Encoder, EncoderConfig, FrameRate};
+    use openh264::formats::{RgbSliceU8, YUVBuffer};
+    use openh264::{OpenH264API, Timestamp};
+    use std::error::Error;
+    use std::path::PathBuf;
+    use std::sync::mpsc::{channel, Receiver, Sender};
+    use std::sync::Mutex;
+
+    /// Width and height of the clip, and its pictures per second.
+    const SIDE: u32 = 720;
+    const FPS: f32 = 30.0;
+
+    enum Page {
+        Frame(u32, RgbImage),
+        /// The clip is complete; the last picture stays up until this one.
+        Save(PathBuf, u32),
+    }
+
+    #[derive(Resource, Default)]
+    pub struct Reel {
+        to: Option<Sender<Page>>,
+        done: Option<Mutex<Receiver<Result<PathBuf, String>>>>,
+        last: Option<u32>,
+    }
+
+    pub fn plug(_: &mut App) {}
+
+    impl Reel {
+        pub fn start(&mut self, _: &mut Commands, _: UVec3) {
+            let (to, pages) = channel();
+            let (tell, done) = channel();
+            std::thread::spawn(move || {
+                // Nothing to tell when the player cancelled.
+                if let Some(r) = record(pages).transpose() {
+                    let _ = tell.send(r.map_err(|e| e.to_string()));
+                }
+            });
+            *self = Reel { to: Some(to), done: Some(Mutex::new(done)), last: None };
+        }
+
+        pub fn shoot(&mut self, commands: &mut Commands, f: UVec3, secs: f32) {
+            let Some(to) = self.to.clone() else { return };
+            let n = (secs * FPS).round() as u32;
+            if self.last.is_some_and(|l| l >= n) {
+                return;
+            }
+            self.last = Some(n);
+            commands.spawn(Screenshot::primary_window()).observe(move |shot: Trigger<ScreenshotCaptured>| {
+                let Ok(img) = shot.event().0.clone().try_into_dynamic() else { return };
+                let mut img = img.into_rgb8();
+                if f.x + f.z <= img.width() && f.y + f.z <= img.height() {
+                    let _ = to.send(Page::Frame(n, imageops::crop(&mut img, f.x, f.y, f.z, f.z).to_image()));
+                }
+            });
+        }
+
+        pub fn cancel(&mut self) {
+            *self = Reel::default();
+        }
+
+        pub fn finish(&mut self, name: &str, _: &str) -> Result<(), &'static str> {
+            let to = self.to.take().ok_or("The clip could not be recorded.")?;
+            let dir = dirs::video_dir().or_else(dirs::home_dir).unwrap_or_default().join("Zemmings");
+            let file = dir.join(format!("zemmings-{name}-{}.mp4", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+            let _ = to.send(Page::Save(file, self.last.map_or(0, |l| l + 1)));
+            Ok(())
+        }
+
+        /// Where the clip was saved, once it is.
+        pub fn news(&mut self) -> Option<String> {
+            let r = self.done.as_ref()?.lock().ok()?.try_recv().ok()?;
+            self.done = None;
+            Some(match r {
+                Ok(p) => format!("Your clip is ready: {}", p.display()),
+                Err(e) => format!("The clip could not be saved: {e}"),
+            })
+        }
+    }
+
+    /// Writes the clip as its pictures come in. None if it was cancelled.
+    fn record(pages: Receiver<Page>) -> Result<Option<PathBuf>, Box<dyn Error>> {
+        let config = EncoderConfig::new().bitrate(BitRate::from_bps(3_500_000)).max_frame_rate(FrameRate::from_hz(FPS));
+        let mut encoder = Encoder::with_api_config(OpenH264API::from_source(), config)?;
+        let mut film = crate::mp4::Film::new(SIDE, FPS as u32);
+        let (mut last, mut save) = (None, None);
+        // Ends when the game and every picture still on its way have let go of the other end.
+        for page in pages {
+            match page {
+                Page::Frame(n, _) if last.is_some_and(|l| l >= n) => {}
+                Page::Frame(n, img) => {
+                    last = Some(n);
+                    let img = imageops::resize(&img, SIDE, SIDE, imageops::FilterType::Triangle);
+                    let yuv = YUVBuffer::from_rgb8_source(RgbSliceU8::new(img.as_raw(), (SIDE as usize, SIDE as usize)));
+                    let bits = encoder.encode_at(&yuv, Timestamp::from_millis((n as f32 * 1000.0 / FPS) as u64))?.to_vec();
+                    film.add(n, &bits);
+                }
+                Page::Save(to, end) => save = Some((to, end)),
+            }
+        }
+        let Some((to, end)) = save else { return Ok(None) };
+        let bytes = film.finish(end).ok_or("no pictures arrived")?;
+        if let Some(dir) = to.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::fs::write(&to, bytes)?;
+        Ok(Some(to))
+    }
+}
+
+pub use imp::plug;
