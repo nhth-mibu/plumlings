@@ -4,6 +4,11 @@ A hand-inked 3D puzzle game written in Rust with [Bevy](https://bevyengine.org).
 Zemmings drop from a floating ring and march forward without a care.
 Hand out skills so they bridge, dig, climb and glide their way to the glowing gate.
 
+| | |
+| --- | --- |
+| ![King's Guards crossing Big Ben's clock hands in London](docs/screenshots/london.jpg) | ![Zemmings parachuting past the minarets of Istanbul at sunset](docs/screenshots/istanbul.jpg) |
+| ![Zemmings in hanbok boarding a cable car in Seoul](docs/screenshots/seoul.jpg) | ![Father Christmas and friends parachuting off a cliff in Paris](docs/screenshots/paris-christmas.jpg) |
+
 - **Living ink**: draw a line and it turns real, as a bridge, a ramp, a wall or a rope. Every level gives you a few drops
 - **Nine landmark levels**, one per city, each with its own machinery: ride the Eiffel Tower's lift, stop Big Ben's hands,
   topple an emperor's column, catch the bullet train, glide on the Bosphorus wind
@@ -109,11 +114,6 @@ python tools/bake/music.py      # city music, three layers per city
 | Istanbul | Üsküdar'a gider iken (Kâtibim) |
 | Shanghai | Mo Li Hua (Jasmine Flower) |
 | Hanoi | Trống cơm |
-
-## Releases
-
-Push a tag such as `v0.1.0` and the **Release** workflow builds Windows, macOS and Linux packages
-and attaches them to a GitHub release.
 
 ## License
 
