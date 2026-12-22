@@ -291,7 +291,7 @@ pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
                     n.spawn((
                         Part(Lids),
                         own(Slot::Lids, Kit::LIDS, &kit.skin),
-                        Transform::from_translation(Vec3::new(0.0, 0.296, 0.048) - neck),
+                        Transform::from_translation(Vec3::new(0.0, 0.296, 0.048) - neck).with_rotation(Quat::from_rotation_x(-0.85)),
                         NotShadowCaster,
                     ));
                     n.spawn((Part(Helmet), m(Kit::HELMET), MeshMaterial3d(kit.shell.clone()), o, hidden));

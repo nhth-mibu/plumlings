@@ -252,7 +252,7 @@ def lids(p):
 
 
 def brows(p):
-    return cap(mx(p) * V(1, 1, 1), (0.013, 0.3235, 0.0735), (0.045, 0.3265, 0.0560), 0.0052, 0.0034) \
+    return cap(mx(p) * V(1, 1, 1), (0.013, 0.3300, 0.0725), (0.046, 0.3270, 0.0560), 0.0052, 0.0034) \
         + 0.0006 * np.sin(p[:, 0] * 1400)
 
 
@@ -486,9 +486,9 @@ def eye_paint(p):
     spoke = 0.5 + 0.5 * np.sin(np.arctan2(q[:, 1], q[:, 0]) * 26)
     c = np.tile(lin("f3ece6"), (len(p), 1))
     iris = lin("4d2f17") * (1 - spoke[:, None]) + lin("a56a33") * spoke[:, None]
-    c = np.where((a < 0.62)[:, None], iris, c)
-    c = np.where((np.abs(a - 0.60) < 0.05)[:, None], lin("24140a"), c)
-    return np.where((a < 0.29)[:, None], lin("050404"), c)
+    c = np.where((a < 0.50)[:, None], iris, c)
+    c = np.where((np.abs(a - 0.48) < 0.04)[:, None], lin("24140a"), c)
+    return np.where((a < 0.24)[:, None], lin("050404"), c)
 
 
 def canopy_paint(p):
