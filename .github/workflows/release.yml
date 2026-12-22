@@ -93,7 +93,8 @@ jobs:
           path: Zemmings-macos-universal.zip
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/')
+    # A build that fails or gets no machine does not hold back the others; re-running it adds its download.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') }}
     needs: [linux, windows, macos]
     runs-on: ubuntu-latest
     steps:
