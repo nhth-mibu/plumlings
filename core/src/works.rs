@@ -137,7 +137,7 @@ impl Sim {
             w.state = State::Falling;
             wait(w, 1);
         } else if w.count == 1 {
-            if self.solid(w.x, w.y - 1) {
+            if self.firm(w.x, w.y - 1) {
                 w.state = State::Walking;
                 wait(w, 2);
             } else {
@@ -157,7 +157,7 @@ impl Sim {
             w.y += 1;
             wait(w, CLIMB);
         } else {
-            let ledge = |s: i32| self.solid(w.x + s, w.y - 1) && !self.solid(w.x + s, w.y);
+            let ledge = |s: i32| self.firm(w.x + s, w.y - 1) && !self.firm(w.x + s, w.y);
             if ledge(w.dir) || ledge(-w.dir) {
                 if !ledge(w.dir) {
                     w.dir = -w.dir;
@@ -277,8 +277,6 @@ pub enum Kind {
 /// How many can wait in one cell without standing in each other.
 pub const PER_CELL: usize = 2;
 pub const SWING: u32 = 14;
-/// Cells the horse takes up in front of its carriage.
-pub const HORSE: i32 = 3;
 pub const TOPPLE: u32 = 18;
 /// How long before it blows a vent starts to hiss.
 pub const HISS: u32 = 24;
@@ -321,6 +319,11 @@ impl Gizmo {
     /// Whether a vent is blowing right now.
     pub fn blowing(&self) -> bool {
         matches!(self.kind, Kind::Jet { off, clock, .. } if clock >= off)
+    }
+
+    /// Driven or sailed, so it needs a clear way.
+    pub fn vehicle(&self) -> bool {
+        matches!(self.prop, Prop::Boat | Prop::Carriage | Prop::MineCart)
     }
 
     /// Whether somebody at (x, y) stands on its deck.
@@ -450,9 +453,16 @@ impl Sim {
         let leaving = self.unloading(g);
         let powered = self.powered(i);
         let halted = self.halted(g);
+        let empty = !self.walkers.iter().any(|w| w.active() && g.aboard(w.x, w.y));
+        let vehicle = g.vehicle();
         let Kind::Ride { stops, dwell, speed, at, clock, going, .. } = &mut g.kind else { return };
         let (tx, ty) = stops[*at];
         if !*going {
+            // A vehicle waits for its first passenger.
+            if vehicle && *at == 0 && empty {
+                *clock = 0;
+                return;
+            }
             if powered && dwell[*at] > 0 {
                 *clock += 1;
                 if *clock >= dwell[*at] && !leaving {
@@ -476,6 +486,10 @@ impl Sim {
         }
         let (nx, ny) = (g.x + (tx - g.x).signum(), g.y + (ty - g.y).signum());
         if halted {
+            // Nobody aboard can clear the way, so it comes back for more.
+            if empty {
+                *at = (*at + 1) % stops.len();
+            }
             return;
         }
         let speed = *speed;
@@ -508,13 +522,12 @@ impl Sim {
         !self.gizmos.iter().any(|g| matches!(g.kind, Kind::Plate { target, down: false } if target == i))
     }
 
-    /// Whether something solid lies on a vehicle's way. The horse goes first and needs its room too.
+    /// Whether something solid lies on a vehicle's way.
     pub fn halted(&self, g: &Gizmo) -> bool {
         let Kind::Ride { stops, at, going: true, .. } = &g.kind else { return false };
         let dir = (stops[*at].0 - g.x).signum();
-        let front = if g.prop == Prop::Carriage && dir > 0 { HORSE } else { 0 };
-        let x = if dir > 0 { g.x + g.w + front } else { g.x - 1 };
-        matches!(g.prop, Prop::Boat | Prop::Carriage | Prop::MineCart) && dir != 0 && x < self.w && (g.y..=g.y + 1).any(|y| self.solid(x, y))
+        let x = if dir > 0 { g.x + g.w } else { g.x - 1 };
+        g.vehicle() && dir != 0 && x < self.w && (g.y..=g.y + 1).any(|y| self.solid(x, y))
     }
 
     /// Whether a walker stays where it is: aboard a moving deck, at its edge, or waiting for it.
@@ -553,18 +566,26 @@ impl Sim {
             if w.lined && o.wait > 0 && o.from == (w.x, w.y) {
                 return true;
             }
-            ahead += o.lined as usize;
+            // At a gate, whoever is still arriving takes up room as well.
+            let gate = self.gizmos.iter().any(|g| matches!(&g.kind, Kind::Ride { gates, .. } if gates.contains(&(o.x, o.y, o.dir))));
+            ahead += (o.lined || gate) as usize;
         }
         ahead >= PER_CELL
     }
 
     /// Finds a walker its place in the cell it just stepped into.
     pub(crate) fn line_up(&self, w: &mut Walker) {
-        w.lined = self.gizmos.iter().any(|g| matches!(g.kind, Kind::Ride { .. }) && g.aboard(w.x, w.y));
+        w.lined = self.gizmos.iter().any(|g| matches!(g.kind, Kind::Ride { .. }) && g.aboard(w.x, w.y)) || self.must_wait(w);
+        self.pick_side(w);
+    }
+
+    /// Finds a free side in this cell. Returns whether there was one.
+    pub(crate) fn pick_side(&self, w: &mut Walker) -> bool {
         let taken = |side: i32| {
-            self.walkers.iter().filter(|o| o.id != w.id && o.lined && o.state == State::Walking && (o.x, o.y, o.side) == (w.x, w.y, side)).count()
+            self.walkers.iter().filter(|o| o.id != w.id && o.lined && o.state == State::Walking && (o.x, o.y, o.dir, o.side) == (w.x, w.y, w.dir, side)).count()
         };
         w.side = if taken(1) <= taken(-1) { 1 } else { -1 };
+        taken(w.side) == 0
     }
 
     pub(crate) fn no_entry(&self, w: &Walker) -> bool {

@@ -69,6 +69,12 @@ impl Draft {
         }
         self
     }
+    /// Steel at the edge of the level that turns everybody back, where they would walk off into the
+    /// deep. The lip on top stops climbers too. `dir` is the way they come.
+    pub fn stop(self, y: i32, dir: i32) -> Self {
+        let x = if dir > 0 { self.lv.w - 1 } else { 0 };
+        self.fill(x, y, 1, 3, Cell::Steel).fill(x - dir, y + 2, 1, 1, Cell::Steel)
+    }
     pub fn gizmo(mut self, prop: Prop, x: i32, y: i32, w: i32, kind: Kind) -> Self {
         self.lv.gizmos.push(Gizmo::new(prop, x, y, w, kind));
         self
@@ -183,7 +189,7 @@ impl Draft {
     pub fn guarded(self, x: i32, y: i32, plate: (i32, i32)) -> Self {
         self.fill(x, y, 4, 6, Cell::Steel)
             .fill(x, y, 4, 3, Cell::Air)
-            .gizmo(Prop::Door, x, y, 1, Kind::Door { h: 3, hold: 1, open: false, clock: 0 })
+            .gizmo(Prop::Door, x, y, 1, Kind::Door { h: 3, hold: 6, open: false, clock: 0 })
             .plate(plate.0, plate.1)
     }
     /// The gizmo added last runs by itself, whatever the player taps.

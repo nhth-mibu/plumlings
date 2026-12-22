@@ -302,6 +302,12 @@ impl Sim {
         self.get(x, y).solid()
     }
 
+    /// Solid for a walker. The level ends in open air on both sides: whoever walks past the last
+    /// block falls into the deep.
+    pub(crate) fn firm(&self, x: i32, y: i32) -> bool {
+        (0..self.w).contains(&x) && self.solid(x, y)
+    }
+
     pub(crate) fn set(&mut self, x: i32, y: i32, c: Cell) {
         if x < 0 || x >= self.w || y < 0 || y >= self.h {
             return;
@@ -443,7 +449,7 @@ impl Sim {
         w.from = (w.x, w.y);
         w.riding = false;
         // Pushed out if a block was built where it stands.
-        if self.solid(w.x, w.y) && !self.solid(w.x, w.y + 1) {
+        if self.firm(w.x, w.y) && !self.firm(w.x, w.y + 1) {
             w.y += 1;
         } else if self.get(w.x, w.y) == Cell::Snow && self.get(w.x, w.y + 1) == Cell::Snow {
             // Buried: digs its way up.
@@ -458,7 +464,7 @@ impl Sim {
             State::Walking => self.act_walk(&mut w),
             State::Climbing => self.act_climb(&mut w),
             State::Blocking => {
-                if !self.solid(w.x, w.y - 1) {
+                if !self.firm(w.x, w.y - 1) {
                     self.start_fall(&mut w);
                 } else {
                     wait(&mut w, 10);
@@ -471,7 +477,7 @@ impl Sim {
             State::Rope => self.act_rope(&mut w),
             State::Boost => self.act_boost(&mut w),
             State::Catch => {
-                if !self.solid(w.x, w.y - 1) {
+                if !self.firm(w.x, w.y - 1) {
                     self.start_fall(&mut w);
                 } else {
                     wait(&mut w, 10);
@@ -519,7 +525,7 @@ impl Sim {
     }
 
     fn act_fall(&mut self, w: &mut Walker) {
-        if self.solid(w.x, w.y - 1) {
+        if self.firm(w.x, w.y - 1) {
             let far = w.fall > MAX_SAFE_FALL && !w.glider;
             let caught = far && self.walkers.iter().any(|o| o.id != w.id && o.state == State::Catch && (o.x - w.x).abs() <= 1 && o.y == w.y);
             if caught {
@@ -552,11 +558,22 @@ impl Sim {
     }
 
     fn act_walk(&mut self, w: &mut Walker) {
-        if !self.solid(w.x, w.y - 1) {
+        if !self.firm(w.x, w.y - 1) {
             return self.start_fall(w);
         }
         if self.must_wait(w) || self.held_up(w) {
-            w.lined = true;
+            if !w.lined {
+                // Whoever was here first may have joined the queue only after this one came.
+                if !self.pick_side(w) && !self.solid(w.x - w.dir, w.y) && self.firm(w.x - w.dir, w.y - 1) {
+                    // No room left: takes a turn and comes back.
+                    w.dir = -w.dir;
+                    (w.x, w.from) = (w.x + w.dir, (w.x, w.y));
+                    wait(w, WALK);
+                    self.check_cell(w);
+                    return;
+                }
+                w.lined = true;
+            }
             wait(w, 4);
             return;
         }
@@ -566,13 +583,12 @@ impl Sim {
             wait(w, WALK);
             return;
         }
-        if !self.solid(nx, w.y) {
+        if !self.firm(nx, w.y) {
             w.x = nx;
-        } else if !self.solid(nx, w.y + 1) && !self.solid(w.x, w.y + 1) {
+        } else if !self.firm(nx, w.y + 1) && !self.firm(w.x, w.y + 1) {
             w.x = nx;
             w.y += 1;
-        } else if w.climber && (0..self.w).contains(&nx) {
-            // The edge of the level turns walkers back, but there is no wall to climb.
+        } else if w.climber {
             w.state = State::Climbing;
             wait(w, CLIMB);
             return;
@@ -594,18 +610,18 @@ impl Sim {
         let helped = self.walkers.iter().any(|o| o.id != w.id && o.state == State::Boost && (o.x, o.y) == (w.x, w.y));
         helped
             && (0..self.w).contains(&nx)
-            && (1..=BOOST_HEIGHT).find(|k| !self.solid(nx, w.y + k)).is_some_and(|k| (1..=k).all(|j| !self.solid(w.x, w.y + j)))
+            && (1..=BOOST_HEIGHT).find(|k| !self.firm(nx, w.y + k)).is_some_and(|k| (1..=k).all(|j| !self.firm(w.x, w.y + j)))
     }
 
     /// Walks up to the next wall, and stays there.
     fn act_boost(&mut self, w: &mut Walker) {
-        if !self.solid(w.x, w.y - 1) {
+        if !self.firm(w.x, w.y - 1) {
             return self.start_fall(w);
         }
         let nx = w.x + w.dir;
-        let up = self.solid(nx, w.y) as i32;
-        let wall = up == 1 && (self.solid(nx, w.y + 1) || self.solid(w.x, w.y + 1));
-        let edge = !wall && !self.solid(nx, w.y + up - 1);
+        let up = self.firm(nx, w.y) as i32;
+        let wall = up == 1 && (self.firm(nx, w.y + 1) || self.firm(w.x, w.y + 1));
+        let edge = !wall && !self.firm(nx, w.y + up - 1);
         if wall || edge || w.count >= BOOST_SEARCH || self.must_wait(w) {
             w.count = BOOST_SEARCH;
             wait(w, 10);
@@ -618,7 +634,7 @@ impl Sim {
     }
 
     fn act_climb(&mut self, w: &mut Walker) {
-        if self.solid(w.x, w.y + 1) {
+        if self.firm(w.x, w.y + 1) {
             w.dir = -w.dir;
             w.state = State::Falling;
             w.fall = 0;
@@ -626,10 +642,10 @@ impl Sim {
             return;
         }
         let nx = w.x + w.dir;
-        if self.solid(nx, w.y + 1) {
+        if self.firm(nx, w.y + 1) {
             w.y += 1;
             wait(w, CLIMB);
-        } else if self.solid(nx, w.y) {
+        } else if self.firm(nx, w.y) {
             w.x = nx;
             w.y += 1;
             w.state = State::Walking;
@@ -643,11 +659,11 @@ impl Sim {
     }
 
     fn act_stairs(&mut self, w: &mut Walker) {
-        if !self.solid(w.x, w.y - 1) {
+        if !self.firm(w.x, w.y - 1) {
             return self.start_fall(w);
         }
         let nx = w.x + w.dir;
-        if w.count >= BUILD_STEPS || self.solid(nx, w.y) || self.solid(nx, w.y + 1) {
+        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) || self.firm(nx, w.y + 1) {
             w.state = State::Walking;
             return self.act_walk(w);
         }
@@ -661,15 +677,15 @@ impl Sim {
     }
 
     fn act_bridge(&mut self, w: &mut Walker) {
-        if !self.solid(w.x, w.y - 1) {
+        if !self.firm(w.x, w.y - 1) {
             return self.start_fall(w);
         }
         let nx = w.x + w.dir;
-        if w.count >= BUILD_STEPS || self.solid(nx, w.y) {
+        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) {
             w.state = State::Walking;
             return self.act_walk(w);
         }
-        if !self.solid(nx, w.y - 1) {
+        if !self.firm(nx, w.y - 1) {
             self.set(nx, w.y - 1, Cell::Brick);
             self.events.push(Event::Placed(nx, w.y - 1));
         }
@@ -680,7 +696,7 @@ impl Sim {
     }
 
     fn act_tunnel(&mut self, w: &mut Walker) {
-        if !self.solid(w.x, w.y - 1) {
+        if !self.firm(w.x, w.y - 1) {
             return self.start_fall(w);
         }
         let nx = w.x + w.dir;
@@ -695,6 +711,8 @@ impl Sim {
             self.check_cell(w);
         } else if c == Cell::Rock {
             // Knocks on it until somebody blows it away.
+            w.dug = false;
+            w.count = 0;
             wait(w, TUNNEL);
         } else if c.solid() || w.dug || w.count >= 3 {
             w.state = State::Walking;
@@ -764,7 +782,7 @@ impl Sim {
             return false;
         }
         use State::*;
-        let grounded = self.solid(w.x, w.y - 1);
+        let grounded = self.firm(w.x, w.y - 1);
         let able = grounded && (w.helping() || matches!(w.state, Walking | Stairs | Bridge | Tunnel | Drill));
         match skill {
             Skill::Climb => !w.climber,
@@ -783,7 +801,14 @@ impl Sim {
             return false;
         }
         self.skills[skill.index()] -= 1;
+        let w = &self.walkers[i];
+        // Whoever lent a shoulder faces the wall: other work starts on the other side, unless it goes through.
+        let ahead = self.get(w.x + w.dir, w.y);
+        let turn = w.state == State::Boost && ahead.solid() && !matches!(skill, Skill::Climb | Skill::Glide | Skill::Burst | Skill::Drill) && !(skill == Skill::Tunnel && ahead.diggable());
         let w = &mut self.walkers[i];
+        if turn {
+            w.dir = -w.dir;
+        }
         // Start ground work promptly: finish the current step faster instead of waiting it out.
         if skill.on_ground() && w.state == State::Walking && w.wait > 2 {
             w.period = (3 * w.period / (w.wait + 1)).max(3);
