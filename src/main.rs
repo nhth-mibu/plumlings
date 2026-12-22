@@ -4,6 +4,7 @@
 mod audio;
 mod crew;
 mod dev;
+mod effort;
 mod figure;
 mod fx;
 mod game;
@@ -140,6 +141,7 @@ fn main() {
     .add_plugins((
         look::LookPlugin,
         audio::AudioFxPlugin,
+        effort::EffortPlugin,
         fx::FxPlugin,
         game::GamePlugin,
         ui::UiPlugin,

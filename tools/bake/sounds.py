@@ -537,7 +537,103 @@ def bloom(_):
     return room(out, 0.04)
 
 
+# ---------- voices of the crew ----------
+
+
+def swell(v, attack=0.08, fade=0.6):
+    """Eases a voice in and lets it die away."""
+    u = np.linspace(0, 1, len(v))
+    return v * np.minimum(u / attack, 1) * np.minimum((1 - u) / fade, 1) ** 0.8
+
+
+@sound("heave", 4)
+def heave(i):
+    """The little "hup!" of somebody putting their back into it."""
+    b = [330, 385, 300, 430][i]
+    sec = 0.24 + 0.02 * i
+    vowel = [U_, O_, A, U_][i]
+    v = voice(sec, [(0, b * 0.92), (0.25, b * 1.22), (1, b * 0.72)], [(0, vowel), (1, U_)], 500 + i, 0.12, 0.8)
+    out = np.zeros(int(0.5 * SR))
+    put(out, swell(v, 0.05, 0.7), 0.02)
+    put(out, band(noise(0.09, 505 + i), 900, 4200) * decay(0.09, 0.02, 0.012), 0, 0.5)  # breath let go
+    return room(out, 0.012)
+
+
+@sound("phew", 3)
+def phew(i):
+    """Job done: a long breath out through pursed lips, with a falling "whew" inside it."""
+    sec = 0.85 + 0.08 * i
+    t = t_of(sec)
+    b = 520 - 45 * i
+    v = swell(voice(sec, [(0, b * 0.8), (0.18, b * 1.35), (1, b * 0.55)], [(0, U_), (0.3, I_), (1, U_)], 510 + i, 0.03), 0.12, 0.8)
+    air = band(noise(sec, 515 + i), 700, 3400) * np.minimum(t / 0.09, 1) * np.exp(-t / 0.32)
+    out = np.zeros(int((sec + 0.3) * SR))
+    put(out, v, 0, 0.55)
+    put(out, air / np.abs(air).max(), 0, 1.6)
+    return room(out, 0.014)
+
+
+@sound("tired", 4)
+def tired(i):
+    """Worn out and going nowhere: a breath in, then a drooping "ohhh"."""
+    sec = 0.95 + 0.10 * i
+    b = [400, 350, 450, 375][i]
+    out = np.zeros(int((sec + 0.75) * SR))
+    t = t_of(0.34)
+    put(out, band(noise(0.34, 520 + i), 1100, 4600) * np.sin(np.pi * t / 0.34) ** 1.5, 0, 0.9)
+    fall = [(0, b), (0.12, b * 1.16), (0.55, b * 0.86), (1, b * 0.58)]
+    v = voice(sec, fall, [(0, A if i % 2 else O_), (0.5, O_), (1, U_)], 525 + i, 0.16, 0.5)
+    put(out, swell(v, 0.12, 0.75), 0.38, 1.0)
+    return room(out, 0.014)
+
+
+@sound("halt", 2)
+def halt(i):
+    """A guard's whistle: two short blasts with a rolling pea."""
+    out = np.zeros(int(0.75 * SR))
+    for at, d in ((0, 0.11), (0.17, 0.26)):
+        t = t_of(d)
+        f = (2150 + 130 * i) * (1 + 0.035 * np.sin(2 * np.pi * 34 * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        blow = (np.sin(ph) + 0.35 * np.sin(2 * ph)) * (0.72 + 0.28 * np.sin(2 * np.pi * 34 * t + 1))
+        blow += band(noise(d, 530 + i), 1800, 6000) * 0.10
+        put(out, blow * np.minimum(t / 0.012, 1) * np.minimum((d - t) / 0.03, 1), at, 0.8)
+    return room(out, 0.02)
+
+
+@sound("empty", 2)
+def empty(i):
+    """The last plank is used up: a knock on an empty box, twice."""
+    out = np.zeros(int(0.8 * SR))
+    for k, at in enumerate((0, 0.15)):
+        hollow = [(430 + 40 * i - 60 * k, 1, 0.06), (905, 0.6, 0.035), (1520, 0.4, 0.02), (2300, 0.2, 0.012)]
+        put(out, modes(0.4, hollow, 540 + i + 3 * k, 0.02), at, 1.0)
+        put(out, band(noise(0.02, 545 + k), 1200, 6000) * decay(0.02, 0.003, 0.0004), at, 0.6)
+    return room(out, 0.022)
+
+
+@sound("creak", 3)
+def creak(i):
+    """Rope taking weight: fibres slipping in little jerks."""
+    sec = 0.42 + 0.05 * i
+    n = int(sec * SR)
+    out = np.zeros(int((sec + 0.2) * SR))
+    r = rng(550 + i)
+    at = 0.0
+    while at < sec * 0.92:
+        u = at / sec
+        f = (620 + 90 * i) * (1 + 0.5 * u)
+        put(out, modes(0.05, [(f, 1, 0.009), (f * 2.1, 0.7, 0.007), (f * 3.7, 0.4, 0.004)], int(r.integers(1 << 30)), 0.03), at, np.sin(np.pi * u) ** 0.7 + 0.05)
+        at += 0.017 - 0.008 * np.sin(np.pi * u) + 0.002 * r.random()
+    put(out, band(noise(sec, 555 + i), 1500, 5500) * np.sin(np.pi * np.arange(n) / n) ** 2, 0, 0.12)
+    return room(out, 0.012)
+
+
 LOOPS = {"drill", "fuse", "flutter", "air_meadow", "air_frost", "air_ember", "falls", "lava"}
+
+# The sounds of work carry the game, so they are pressed together to be heard over the music,
+# also from the small speaker of a phone.
+PRESS = {"pick": 2.6, "crumble": 2.2, "hammer": 2.6, "plank": 2.2, "axe": 2.8, "chute": 2.2, "creak": 2.2, "empty": 1.8, "phew": 1.6, "tired": 1.4, "heave": 1.6}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or JOBS:
@@ -549,5 +645,8 @@ if __name__ == "__main__":
                 x = np.tanh(x * 0.11 / np.sqrt(np.mean(x**2)))
                 save(name, x, peak=np.abs(x).max(), quality=3, trim=False)
             else:
-                save(f"{name}{i}", fn(i))
+                x = fn(i)
+                if name in PRESS:
+                    x = soft(x / np.abs(x).max(), PRESS[name])
+                save(f"{name}{i}", x)
         print(name, flush=True)
