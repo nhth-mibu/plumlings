@@ -88,6 +88,7 @@ fn wind_back(
         }
         return;
     }
+    game.rewound = true;
     if !was {
         // Smoke and rubble do not run backwards: they are wiped off the page.
         particles.clear();

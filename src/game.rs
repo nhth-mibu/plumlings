@@ -122,6 +122,8 @@ pub struct Game {
     pub coached: bool,
     /// Time runs backwards.
     pub winding: bool,
+    /// Time was turned back at least once in this try.
+    pub rewound: bool,
     /// Ink, water or machinery changed since they were last drawn.
     pub works_dirty: bool,
     /// What happened in the last frame, for everyone who reacts to it.
@@ -284,6 +286,8 @@ pub struct Kit {
     ember: Handle<StandardMaterial>,
     lamp_glass: Handle<StandardMaterial>,
     glow: Handle<StandardMaterial>,
+    /// The blue cut-outs of an earlier run, see `race`.
+    pub ghost: Handle<StandardMaterial>,
     pub water: [Handle<LiquidMaterial>; 3],
     pub mattes: Handle<Backdrop>,
 }
@@ -686,6 +690,14 @@ pub fn setup_scene(
             ..default()
         }),
         glow,
+        ghost: mats.add(StandardMaterial {
+            base_color_texture: Some(images.add(crate::race::poses())),
+            unlit: true,
+            alpha_mode: AlphaMode::Blend,
+            cull_mode: None,
+            fog_enabled: false,
+            ..default()
+        }),
         water,
         mattes: mattes.add(Backdrop {
             matte: Handle::default(),
@@ -759,6 +771,7 @@ pub fn setup_scene(
         slow: false,
         coached: false,
         winding: false,
+        rewound: false,
         works_dirty: true,
         news: Vec::new(),
     });
@@ -833,6 +846,7 @@ fn warm_up(
         (&kit.plants[Plant::Ember as usize], &kit.ember),
         (&kit.plants[Plant::LampGlass as usize], &kit.lamp_glass),
         (&kit.quad, &kit.glow),
+        (&kit.quad, &kit.ghost),
     ];
     commands
         .spawn((WarmUp, Transform::from_translation(rig.target).with_scale(Vec3::splat(1e-3)), Visibility::default()))
@@ -943,6 +957,7 @@ fn load_level(
         game.fast = false;
         game.acc = 0.0;
         game.recorded = false;
+        game.rewound = false;
         game.outro = 0.0;
         game.hovered = None;
         game.pen = false;

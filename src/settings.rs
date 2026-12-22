@@ -56,6 +56,8 @@ pub struct Settings {
     pub season: i32,
     /// Eases the 3D resolution to hold 120 frames per second.
     pub smooth: bool,
+    /// The best run so far walks along.
+    pub ghost: bool,
     pub unlock_all: bool,
     pub cpu_pending: bool,
 }
@@ -79,6 +81,7 @@ impl Default for Settings {
             christmas: false,
             season: 0,
             smooth: true,
+            ghost: true,
             unlock_all: false,
             cpu_pending: false,
         };
@@ -170,6 +173,8 @@ pub struct Progress {
     pub best: Vec<Vec<Option<u32>>>,
     /// Whether each level was completed, as [world][level].
     pub done: Vec<Vec<bool>>,
+    /// The stars earned, one bit each, as [world][level]. Rows grow when needed.
+    pub stars: Vec<Vec<u8>>,
 }
 
 impl Progress {
@@ -192,6 +197,28 @@ impl Progress {
         if success {
             self.done[w][i] = true;
         }
+        self.save();
+    }
+    /// The stars of a level, one bit each.
+    pub fn star_bits(&self, w: usize, i: usize) -> u8 {
+        self.stars.get(w).and_then(|r| r.get(i)).copied().unwrap_or(0)
+    }
+    /// How many stars a level has, 0 to 3.
+    pub fn stars_at(&self, w: usize, i: usize) -> u32 {
+        self.star_bits(w, i).count_ones()
+    }
+    pub fn stars_in(&self, w: usize) -> u32 {
+        (0..self.stars.get(w).map_or(0, Vec::len)).map(|i| self.stars_at(w, i)).sum()
+    }
+    /// Adds stars to those a level has. They are never taken away.
+    pub fn add_stars(&mut self, w: usize, i: usize, bits: u8) {
+        if self.star_bits(w, i) | bits == self.star_bits(w, i) {
+            return;
+        }
+        self.stars.resize(self.stars.len().max(w + 1), vec![]);
+        let row = &mut self.stars[w];
+        row.resize(row.len().max(i + 1), 0);
+        row[i] |= bits;
         self.save();
     }
     pub fn unlocked(&self, s: &Settings, w: usize, i: usize) -> bool {
@@ -283,6 +310,14 @@ mod tests {
         assert_eq!((s.display, s.resolution, s.processor, s.preset), (d.display, d.resolution, d.processor, d.preset));
         assert_eq!((s.shadows, s.msaa, s.detail, s.particles), (d.shadows, d.msaa, d.detail, d.particles));
         assert_eq!((s.volume, s.music, s.zoom), (10, 10, d.zoom));
+    }
+
+    #[test]
+    fn stars_add_up_and_old_progress_has_none() {
+        let mut p: Progress = serde_json::from_str(r#"{"best":[[5]],"done":[[true]]}"#).unwrap();
+        assert_eq!((p.stars_at(0, 0), p.stars_in(7)), (0, 0));
+        p.stars = vec![vec![], vec![0, 0b101]];
+        assert_eq!((p.stars_at(1, 1), p.stars_in(1), p.star_bits(1, 0)), (2, 2, 0));
     }
 
     #[test]

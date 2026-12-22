@@ -210,6 +210,8 @@ pub struct Sim {
     pub tick: u32,
     pub spawned: u32,
     pub saved: u32,
+    /// When enough of them were home.
+    pub won_at: Option<u32>,
     pub dead: u32,
     pub rate: u32,
     pub(crate) spawn_timer: u32,
@@ -236,6 +238,7 @@ impl Sim {
             tick: 0,
             spawned: 0,
             saved: 0,
+            won_at: None,
             dead: 0,
             rate: level.rate,
             spawn_timer: START_DELAY,
@@ -388,6 +391,9 @@ impl Sim {
             } else {
                 w.state = State::Saved;
                 self.saved += 1;
+                if self.success() {
+                    self.won_at.get_or_insert(self.tick);
+                }
                 self.events.push(Event::Saved(w.id));
             }
             self.walkers[i] = w;

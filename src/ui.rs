@@ -3,6 +3,7 @@
 use crate::audio::{PlaySfx, Sfx};
 use crate::library::asset;
 use crate::look::{city_of, InkLines, CITIES};
+use crate::race::{clock, versus, Race};
 use crate::game::{hex, Game, LoadLevel};
 use crate::settings::*;
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
@@ -87,6 +88,8 @@ enum Hud {
     Hint,
     Info,
     CoachBtn,
+    Goal(usize),
+    Race,
 }
 
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
@@ -117,6 +120,7 @@ enum Action {
     CloseOverlay,
     Set(Key, i32),
     RestartApp,
+    Ghost,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -151,6 +155,7 @@ const LIGHT: Color = Color::srgb(0.90, 0.91, 0.94);
 const SOFT: Color = Color::srgb(0.70, 0.73, 0.80);
 const PAPER: Color = Color::srgb(0.98, 0.93, 0.80);
 const GOLD: Color = Color::srgb(1.0, 0.84, 0.52);
+const STAR: Color = Color::srgb(1.0, 0.76, 0.16);
 
 pub fn skill_color(i: usize) -> Color {
     hex([
@@ -242,6 +247,22 @@ impl B<'_> {
     }
 }
 
+/// A row of stars, gold for the ones in `bits`.
+fn stars(p: &mut ChildSpawnerCommands, star: &Handle<Image>, bits: u8, size: f32) {
+    p.spawn(Node { flex_direction: FlexDirection::Row, column_gap: Val::Px(size * 0.15), ..default() }).with_children(|r| {
+        for i in 0..STARS {
+            r.spawn(star_icon(star, bits >> i & 1 == 1, size));
+        }
+    });
+}
+
+fn star_icon(star: &Handle<Image>, lit: bool, size: f32) -> impl Bundle {
+    (
+        ImageNode { image: star.clone(), color: if lit { STAR } else { Color::srgba(1.0, 1.0, 1.0, 0.18) }, ..default() },
+        Node { width: Val::Px(size), height: Val::Px(size), ..default() },
+    )
+}
+
 fn button(
     p: &mut ChildSpawnerCommands,
     b: &B,
@@ -328,6 +349,7 @@ fn rebuild_ui(
     adapter: Option<Res<RenderAdapterInfo>>,
     server: Res<AssetServer>,
     crew: Res<crate::crew::Crew>,
+    race: Res<Race>,
     mut shown: Local<(usize, usize, bool)>,
 ) {
     // A level can finish loading after the screen for it was built.
@@ -431,6 +453,12 @@ fn rebuild_ui(
                                     "Locked: finish the previous world".into()
                                 };
                                 c.spawn(b.text(status, 17.0, SOFT));
+                                if open {
+                                    c.spawn(Node { align_items: AlignItems::Center, column_gap: Val::Px(6.0), ..default() }).with_children(|r| {
+                                        r.spawn(star_icon(&race.star, true, 20.0));
+                                        r.spawn(b.text(format!("{} of {}", progress.stars_in(w), game.levels[w].len() * STARS), 17.0, GOLD));
+                                    });
+                                }
                             });
                         });
                     }
@@ -470,7 +498,7 @@ fn rebuild_ui(
                             Action::Level(w, if open { i } else { 99 }),
                             Node {
                                 width: Val::Px(196.0),
-                                height: Val::Px(120.0),
+                                height: Val::Px(142.0),
                                 margin: UiRect::all(Val::Px(8.0)),
                                 padding: UiRect::all(Val::Px(14.0)),
                                 flex_direction: FlexDirection::Column,
@@ -499,13 +527,16 @@ fn rebuild_ui(
                             };
                             let s = if open && lv.tough { format!("{s}  Very hard") } else { s };
                             c.spawn(b.text(s, 16.0, ink));
+                            if open {
+                                stars(c, &race.star, progress.star_bits(w, i), 20.0);
+                            }
                         });
                     }
                 });
                 button(p, &b, "Back", Action::ToWorlds, 220.0, false);
             });
         }
-        Screen::Play => build_hud(&mut commands, &b, &game),
+        Screen::Play => build_hud(&mut commands, &b, &game, &race, progress.star_bits(game.world, game.index)),
     }
 
     match ui.overlay {
@@ -517,6 +548,9 @@ fn rebuild_ui(
                     q.spawn(b.text("Paused", 44.0, Color::WHITE));
                     button(q, &b, "Resume", Action::Resume, 300.0, true);
                     button(q, &b, "Restart level", Action::Restart, 300.0, false);
+                    if race.ghost.is_some() {
+                        button(q, &b, if settings.ghost { "Ghost: on" } else { "Ghost: off" }, Action::Ghost, 300.0, false);
+                    }
                     button(q, &b, "How to play", Action::OpenHelp, 300.0, false);
                     button(q, &b, "Settings", Action::OpenSettings, 300.0, false);
                     button(
@@ -551,6 +585,24 @@ fn rebuild_ui(
                         22.0,
                         LIGHT,
                     ));
+                    if let (true, Some(out)) = (ok, race.result) {
+                        q.spawn(Node { flex_direction: FlexDirection::Row, column_gap: Val::Px(18.0), margin: UiRect::vertical(Val::Px(10.0)), ..default() }).with_children(|r| {
+                            for i in 0..STARS {
+                                let lit = out.stars >> i & 1 == 1;
+                                r.spawn(Node { flex_direction: FlexDirection::Column, align_items: AlignItems::Center, width: Val::Px(118.0), row_gap: Val::Px(4.0), ..default() }).with_children(|c| {
+                                    c.spawn(star_icon(&race.star, lit, if i == 1 { 66.0 } else { 54.0 }));
+                                    c.spawn(b.text(race.goal(i, &game).0, 16.0, if lit { GOLD } else { SOFT }));
+                                });
+                            }
+                        });
+                        if let Some(t) = out.time {
+                            let line = match out.rival {
+                                Some(r) => versus(t, r),
+                                None => format!("Your ghost will run {}. Try to beat it!", clock(t)),
+                            };
+                            q.spawn(b.text(line, 18.0, hex("9fd4ff")));
+                        }
+                    }
                     if sim.time_up {
                         q.spawn(b.text("Time ran out.", 20.0, hex("ffb0b0")));
                     }
@@ -642,6 +694,7 @@ fn rebuild_ui(
                     }
                     q.spawn(Node { height: Val::Px(10.0), ..default() });
                     q.spawn(b.text("Pen (9): drag to draw with living ink. Across is a bridge or a ramp, upright is a wall, and upright beside a ledge is a rope. Tap a landmark with a gold marker to work it. Hold Rewind (Z) to turn back time. A lever opens the door of its colour. Vents hiss before they blow. Very hard levels have a Hint button that draws the way.", 18.0, GOLD));
+                    q.spawn(b.text("Every level has three stars: one for bringing everyone home, one for using few tools and one for being fast. You can earn them one at a time. Your fastest run comes back as a blue ghost to race.", 18.0, GOLD));
                     q.spawn(b.text("Keys: 1-8 skills · 9 pen · Z rewind · Space pause · F fast · R restart · +/- release rate · H hint · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, SOFT));
                     button(q, &b, "Close", Action::CloseOverlay, 220.0, true);
                 });
@@ -807,7 +860,7 @@ fn small(p: &mut ChildSpawnerCommands, b: &B, label: &str, action: Action) {
     });
 }
 
-fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
+fn build_hud(commands: &mut Commands, b: &B, game: &Game, race: &Race, had: u8) {
     let lv = game.level();
     commands
         .spawn((
@@ -853,6 +906,14 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                         ),
                     ));
                     t.spawn(b.text(CITIES[city_of(lv.world, lv.index)].name, 17.0, GOLD));
+                    if !game.demo {
+                        t.spawn(Node { flex_direction: FlexDirection::Row, align_items: AlignItems::Center, column_gap: Val::Px(6.0), ..default() }).with_children(|r| {
+                            for i in 0..STARS {
+                                r.spawn(star_icon(&race.star, had >> i & 1 == 1, 20.0));
+                                r.spawn((Hud::Goal(i), Node { margin: UiRect::right(Val::Px(10.0)), ..default() }, b.text("", 17.0, LIGHT)));
+                            }
+                        });
+                    }
                     t.spawn((Hud::Hint, b.text(lv.hint.clone(), 17.0, SOFT)));
                 });
                 top.spawn((
@@ -870,6 +931,9 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                 ))
                 .with_children(|t| {
                     t.spawn((Hud::Stats, b.text("", 24.0, Color::WHITE)));
+                    if race.ghost.is_some() {
+                        t.spawn((Hud::Race, b.text("", 17.0, hex("9fd4ff"))));
+                    }
                     t.spawn((Hud::Fps, b.text("", 15.0, SOFT)));
                 });
             });
@@ -1067,7 +1131,7 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn update_hud(
     game: Res<Game>,
-    pen: Res<crate::pen::Pen>,
+    (pen, race): (Res<crate::pen::Pen>, Res<Race>),
     mut ui: ResMut<UiState>,
     time: Res<Time>,
     settings: Res<Settings>,
@@ -1099,6 +1163,19 @@ fn update_hud(
                 } else {
                     Color::WHITE
                 };
+            }
+            Hud::Goal(i) => {
+                let (text, open) = race.goal(*i, &game);
+                if t.0 != text {
+                    t.0 = text;
+                }
+                c.0 = if open { LIGHT } else { SOFT.with_alpha(0.45) };
+            }
+            Hud::Race => {
+                let text = race.standing(&game).filter(|_| settings.ghost).unwrap_or_default();
+                if t.0 != text {
+                    t.0 = text;
+                }
             }
             Hud::Rate => t.0 = format!("{}", sim.rate),
             Hud::Ink => {
@@ -1347,6 +1424,10 @@ fn button_actions(
                 });
                 ui.screen = Screen::Play;
                 ui.overlay = Overlay::None;
+            }
+            Action::Ghost => {
+                settings.ghost = !settings.ghost;
+                settings.save();
             }
             Action::Menu => ui.overlay = Overlay::Pause,
             Action::Resume => ui.overlay = Overlay::None,
