@@ -10,9 +10,11 @@
 //! ZEMMINGS_NUKE=8  presses "Burst all" at that time (seconds).
 //! ZEMMINGS_COACH=3  puts up the picture hint at that time. With a solution playing, the level goes on 2 seconds later.
 //! ZEMMINGS_SETTINGS=3  opens the settings at that time.
+//! ZEMMINGS_FILM=1  shares the result as a comic at once, then quits. Needs ZEMMINGS_STEP.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
 use crate::figure::{dress, SCALE};
+use crate::film::{Film, MakeFilm};
 use crate::game::{CamRig, Game, Kit, LoadLevel, MainCam, Smooth};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::prelude::*;
@@ -115,6 +117,18 @@ impl Plugin for DevPlugin {
                 },
             );
         }
+        if std::env::var("ZEMMINGS_FILM").is_ok() {
+            app.add_systems(Update, |ui: Res<UiState>, film: Res<Film>, mut asked: Local<bool>, mut ask: EventWriter<MakeFilm>, mut exit: EventWriter<AppExit>| {
+                if ui.overlay == Overlay::Results && !*asked {
+                    *asked = true;
+                    ask.write(MakeFilm);
+                }
+                if let Some(line) = film.note.as_ref().filter(|_| *asked) {
+                    println!("{line}");
+                    exit.write(AppExit::Success);
+                }
+            });
+        }
         if let Some(step) = std::env::var("ZEMMINGS_STEP").ok().and_then(|v| v.parse().ok()) {
             app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(step)))
                 .add_systems(Last, skip_drawing);
@@ -183,7 +197,7 @@ fn take_shots(
 
 /// Leaves the 3D view out unless a screenshot is close.
 #[allow(clippy::too_many_arguments)]
-fn skip_drawing(shots: Res<Shots>, time: Res<Time>, mut commands: Commands, mut smooth: ResMut<Smooth>, mut clock: ResMut<TimeUpdateStrategy>, cam: Query<Entity, With<MainCam>>, mut left: Local<u32>, mut frame: Local<u32>, mut step: Local<Duration>) {
+fn skip_drawing((shots, film): (Res<Shots>, Res<Film>), time: Res<Time>, mut commands: Commands, mut smooth: ResMut<Smooth>, mut clock: ResMut<TimeUpdateStrategy>, cam: Query<Entity, With<MainCam>>, mut left: Local<u32>, mut frame: Local<u32>, mut step: Local<Duration>) {
     let t = time.elapsed_secs();
     if step.is_zero() {
         if let TimeUpdateStrategy::ManualDuration(d) = *clock {
@@ -191,8 +205,14 @@ fn skip_drawing(shots: Res<Shots>, time: Res<Time>, mut commands: Commands, mut 
         }
     }
     let next = shots.0.iter().map(|s| s.1 - t).fold(9.0, f32::min);
-    *clock = TimeUpdateStrategy::ManualDuration(if next < 1.0 { *step } else { Duration::from_millis(100) });
-    if next < 0.3 || t < 0.2 {
+    *clock = TimeUpdateStrategy::ManualDuration(if film.playing() {
+        Duration::from_secs_f32(1.0 / 30.0)
+    } else if next < 1.0 {
+        *step
+    } else {
+        Duration::from_millis(100)
+    });
+    if film.playing() || next < 0.3 || t < 0.2 {
         *left = 4;
     }
     *left = left.saturating_sub(1);

@@ -46,6 +46,8 @@ pub enum Overlay {
     Results,
     Help,
     Story,
+    /// A comic replay plays and is recorded, see film.rs.
+    Film,
 }
 
 #[derive(Resource)]
@@ -103,6 +105,7 @@ enum Action {
     Pen,
     Rewind,
     UndoFail,
+    Film,
     Coach,
     TurnPage,
     RateDown,
@@ -327,7 +330,7 @@ fn rebuild_ui(
     settings: Res<Settings>,
     adapter: Option<Res<RenderAdapterInfo>>,
     server: Res<AssetServer>,
-    crew: Res<crate::crew::Crew>,
+    (crew, film): (Res<crate::crew::Crew>, Res<crate::film::Film>),
     mut shown: Local<(usize, usize, bool)>,
 ) {
     // A level can finish loading after the screen for it was built.
@@ -505,11 +508,12 @@ fn rebuild_ui(
                 button(p, &b, "Back", Action::ToWorlds, 220.0, false);
             });
         }
+        Screen::Play if ui.overlay == Overlay::Film => {}
         Screen::Play => build_hud(&mut commands, &b, &game),
     }
 
     match ui.overlay {
-        Overlay::None => {}
+        Overlay::None | Overlay::Film => {}
         Overlay::Pause => {
             let root = center_root(&mut commands, true);
             commands.entity(root).with_children(|p| {
@@ -581,6 +585,10 @@ fn rebuild_ui(
                     }
                     if !ok && sim.level.tough {
                         button(q, &b, "Show me how", Action::Coach, 320.0, false);
+                    }
+                    button(q, &b, "Share as a comic", Action::Film, 320.0, false);
+                    if let Some(line) = &film.note {
+                        q.spawn((b.text(line.clone(), 16.0, GOLD), TextLayout::new_with_justify(JustifyText::Center)));
                     }
                     button(q, &b, "Try again", Action::Restart, 320.0, false);
                     button(
@@ -1211,7 +1219,7 @@ fn button_actions(
     mut settings: ResMut<Settings>,
     progress: Res<Progress>,
     mut tape: ResMut<crate::rewind::Tape>,
-    mut load: EventWriter<LoadLevel>,
+    (mut load, mut film): (EventWriter<LoadLevel>, EventWriter<crate::film::MakeFilm>),
     mut sfx: EventWriter<PlaySfx>,
     mut exit: EventWriter<AppExit>,
 ) {
@@ -1292,6 +1300,10 @@ fn button_actions(
                 ui.overlay = Overlay::None;
                 game.sim.finished = false;
                 tape.auto = 8.0;
+            }
+            Action::Film => {
+                film.write(crate::film::MakeFilm);
+                continue;
             }
             Action::Coach => {
                 game.coached = !game.coached || game.recorded;

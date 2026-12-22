@@ -126,6 +126,8 @@ pub struct Game {
     pub works_dirty: bool,
     /// What happened in the last frame, for everyone who reacts to it.
     pub news: Vec<Event>,
+    /// A recorded run on show, and its speed (0 to 1). Its moments take the place of `sim`.
+    pub film: Option<(Replay, f32)>,
 }
 
 impl Game {
@@ -140,6 +142,27 @@ impl Game {
     }
     pub fn running_any(&self) -> bool {
         self.ticking
+    }
+    /// Puts another moment of the same level on the stage. Cells that differ change over `secs`.
+    pub fn jump(&mut self, to: Sim, secs: f32) {
+        let old = std::mem::replace(&mut self.sim, to);
+        self.acc = 0.0;
+        self.hovered = None;
+        self.liquid_dirty = true;
+        self.works_dirty = true;
+        for y in 0..old.h {
+            for x in 0..old.w {
+                if old.get(x, y) == self.sim.get(x, y) {
+                    continue;
+                }
+                if self.ground.concerns(&self.sim, x, y) {
+                    self.ground.change(&self.sim, x, y, secs);
+                }
+                if self.sim.get(x, y) == Cell::Brick {
+                    self.built.push((x, y));
+                }
+            }
+        }
     }
 }
 
@@ -171,6 +194,8 @@ pub struct CamRig {
     pub survey: bool,
     /// Where the camera goes back to after that.
     pub before: Option<(Vec3, f32)>,
+    /// The exact distance to stand at, whatever the shape of the window.
+    pub fixed: Option<f32>,
 }
 
 /// How long a level shows itself whole, and how long moving in takes.
@@ -355,7 +380,7 @@ pub fn hex(s: &str) -> Color {
 
 // ---------- setup ----------
 
-const FOV: f32 = 34.0 * PI / 180.0;
+pub const FOV: f32 = 34.0 * PI / 180.0;
 /// Where the haze starts and where it hides everything.
 const FOG: (f32, f32) = (40.0, 420.0);
 const MATTE_ASPECT: f32 = 3840.0 / 1620.0;
@@ -728,6 +753,7 @@ pub fn setup_scene(
         zoom: 1.0,
         survey: false,
         before: None,
+        fixed: None,
     });
     let levels = all_levels();
     let sim = Sim::new(&levels[0][0]);
@@ -761,6 +787,7 @@ pub fn setup_scene(
         winding: false,
         works_dirty: true,
         news: Vec::new(),
+        film: None,
     });
     ev.write(LoadLevel {
         world: 0,
@@ -949,6 +976,7 @@ fn load_level(
         game.slow = false;
         game.works_dirty = true;
         game.news.clear();
+        game.film = None;
         game.demo_wait = 0.0;
         if lv.skills[game.selected.index()] == 0 {
             if let Some(s) = Skill::ALL.iter().find(|s| lv.skills[s.index()] > 0) {
@@ -996,6 +1024,7 @@ fn load_level(
         rig.yaw = rig.goal_yaw + 0.3;
         rig.trauma = 0.0;
         rig.before = None;
+        rig.fixed = None;
         rig.intro = (!game.demo).then_some(0.0);
     }
 
@@ -1360,6 +1389,23 @@ fn tick_sim(
     game.ticking = false;
     game.news.clear();
     let dt = time.delta_secs().min(0.1);
+    if let Some((mut play, speed)) = game.film.take() {
+        game.ticking = speed > 0.0;
+        game.acc += dt * speed * TPS;
+        while game.acc >= 1.0 && !play.done() {
+            game.acc -= 1.0;
+            play.step();
+            let events = std::mem::take(&mut play.sim.events);
+            game.sim = play.sim.clone();
+            for e in events {
+                handle_event(&mut game, &e, &mut kick, &mut sfx, false);
+                game.news.push(e);
+            }
+        }
+        game.acc = game.acc.min(1.0);
+        game.film = Some((play, speed));
+        return;
+    }
     if game.demo && game.sim.finished && ui.screen != Screen::Play {
         game.demo_wait += dt;
         if game.demo_wait > 2.5 {
@@ -1738,14 +1784,15 @@ fn camera_apply(
     }
     if let Ok((mut tf, mut fog)) = cam.single_mut() {
         // On a tall phone the opening view stands far back; the haze steps back with it.
-        let back = (rig.dist * *aspect_k - 110.0).max(0.0);
+        let far = rig.fixed.unwrap_or(rig.dist * *aspect_k);
+        let back = (far - 110.0).max(0.0);
         fog.falloff = FogFalloff::Linear { start: FOG.0 + back, end: FOG.1 + back };
         let rot = Quat::from_euler(EulerRot::YXZ, rig.yaw, rig.pitch, 0.0);
-        tf.translation = rig.target + rot * Vec3::new(0.0, 0.0, rig.dist * *aspect_k);
+        tf.translation = rig.target + rot * Vec3::new(0.0, 0.0, far);
         tf.look_at(rig.target, Vec3::Y);
         // Shake: smooth noise, squared so small knocks stay subtle.
         rig.trauma = (rig.trauma - time.delta_secs() * 1.5).max(0.0);
-        let e = rig.trauma * rig.trauma * rig.dist * 0.022;
+        let e = rig.trauma * rig.trauma * rig.fixed.unwrap_or(rig.dist) * 0.022;
         if e > 1e-4 {
             let t = time.elapsed_secs() * 17.0;
             let n = |k: f32| crate::terrain::noise(Vec3::new(t, k, 0.5));
@@ -1865,7 +1912,7 @@ fn keyboard_play(
     if ui.screen != Screen::Play || game.demo {
         return;
     }
-    if ui.overlay == Overlay::Story {
+    if matches!(ui.overlay, Overlay::Story | Overlay::Film) {
         return;
     }
     if keys.just_pressed(KeyCode::Escape) {

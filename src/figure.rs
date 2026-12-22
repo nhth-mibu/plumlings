@@ -520,7 +520,12 @@ pub fn sync_walkers(
 
         if wv.born == 0.0 {
             wv.last = pos;
-            fx.write(Fx::Drop(pos + Vec3::Y * 1.6));
+            if w.age < 8 {
+                fx.write(Fx::Drop(pos + Vec3::Y * 1.6));
+            } else {
+                // Already on its way when a replay cuts to it.
+                wv.born = 1.0;
+            }
         }
         wv.born += live;
         // Slide out of the hatch.

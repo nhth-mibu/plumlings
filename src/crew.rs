@@ -176,7 +176,7 @@ fn muster(mut crew: ResMut<Crew>, game: Res<Game>, mut moods: ResMut<Moods>, mut
 }
 
 #[derive(Component)]
-struct Bubble {
+pub struct Bubble {
     id: u32,
     left: f32,
 }
@@ -289,6 +289,8 @@ fn feel(
         }
     }
     let mut showing = bubbles.iter().len();
+    // Replays are watched on small screens, and from close up.
+    let big = if game.film.is_some() { 1.6 } else { 1.0 };
     let now = moods.now;
     for (id, text, urgent) in said {
         let hushed = moods.hush.get(&id).is_some_and(|t| *t > now);
@@ -302,7 +304,7 @@ fn feel(
                 Bubble { id, left: 1.9 },
                 Node {
                     position_type: PositionType::Absolute,
-                    padding: UiRect::axes(Val::Px(9.0), Val::Px(3.0)),
+                    padding: UiRect::axes(Val::Px(9.0 * big), Val::Px(3.0 * big)),
                     border: UiRect::all(Val::Px(2.5)),
                     ..default()
                 },
@@ -315,7 +317,7 @@ fn feel(
             .with_children(|p| {
                 p.spawn((
                     Text::new(text),
-                    TextFont { font: font.0.clone(), font_size: if urgent { 21.0 } else { 17.0 }, ..default() },
+                    TextFont { font: font.0.clone(), font_size: big * if urgent { 21.0 } else { 17.0 }, ..default() },
                     TextColor(if urgent { Color::srgb(0.75, 0.08, 0.10) } else { Color::srgb(0.03, 0.02, 0.06) }),
                     TextLayout::new_with_no_wrap(),
                 ));
@@ -354,6 +356,8 @@ fn float_bubbles(
     mut last: Local<HashMap<u32, Vec3>>,
 ) {
     let eye = Eye::new(&cam, &windows, &view, scale.0);
+    // Close up, words beside the head would cover the face.
+    let lift = if ui.overlay == Overlay::Film { 0.70 } else { 0.45 };
     if q.is_empty() {
         last.clear();
     }
@@ -371,7 +375,7 @@ fn float_bubbles(
         if let Some(p) = vpos.0.get(&(b.id as usize)) {
             last.insert(b.id, *p);
         }
-        let at = last.get(&b.id).and_then(|p| eye.as_ref()?.see(*p + Vec3::Y * 0.43 * SCALE * 1.05));
+        let at = last.get(&b.id).and_then(|p| eye.as_ref()?.see(*p + Vec3::Y * lift * SCALE));
         let Some(p) = at else { continue };
         let s = size.size() * size.inverse_scale_factor();
         let mut r = Rect::from_corners(p + Vec2::new(2.0, -s.y - 6.0), p + Vec2::new(2.0 + s.x, -6.0));
@@ -384,7 +388,7 @@ fn float_bubbles(
         placed.push(r);
         n.left = Val::Px(r.min.x);
         n.top = Val::Px(r.min.y);
-        v.set_if_neq(if s.x > 0.0 && ui.overlay == Overlay::None { Visibility::Visible } else { Visibility::Hidden });
+        v.set_if_neq(if s.x > 0.0 && matches!(ui.overlay, Overlay::None | Overlay::Film) { Visibility::Visible } else { Visibility::Hidden });
     }
 }
 
