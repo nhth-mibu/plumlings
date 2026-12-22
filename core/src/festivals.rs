@@ -155,8 +155,8 @@ fn shanghai() -> Draft {
         .crowd(16, 14, 60)
         .time(62)
         .skills(&[(Tunnel, 1), (Stairs, 1)])
-        .ride(Prop::Boat, 6, [(10, 4), (20, 4)], [60, 30], 3, (9, 5))
-        .ride(Prop::Boat, 6, [(40, 4), (52, 4)], [60, 30], 3, (39, 5))
+        .ride(Prop::DragonBoat, 6, [(10, 4), (20, 4)], [60, 30], 3, (9, 5))
+        .ride(Prop::DragonBoat, 6, [(40, 4), (52, 4)], [60, 30], 3, (39, 5))
         .go(Tunnel, 31, 5, 1)
         .go(Stairs, 60, 5, 1)
 }
@@ -193,7 +193,7 @@ mod tests {
         for lv in all {
             let full = run_level(&lv, true);
             assert!(full.success() && !full.time_up, "{}: {} saved", lv.name, full.saved);
-            for i in (0..8).filter(|i| lv.skills[*i] > 0) {
+            for i in (0..lv.skills.len()).filter(|i| lv.skills[*i] > 0) {
                 let mut less = lv.clone();
                 less.skills[i] = 0;
                 assert!(!run_level(&less, true).success(), "{} works without {:?}", lv.name, crate::sim::Skill::ALL[i]);

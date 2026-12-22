@@ -82,6 +82,7 @@ fn wind_back(
     if !tape.active {
         tape.held = 0.0;
         tape.auto = 0.0;
+        game.ghosts.clear();
         if was {
             // Hands the moment back to the player, who may want to think first.
             game.acc = 0.0;
@@ -117,6 +118,7 @@ fn wind_back(
     let Some(page) = tape.pages.back().cloned() else { return };
     let old = std::mem::replace(&mut game.sim, page);
     let g = &mut *game;
+    g.ghosts.extend(old.walkers.iter().zip(&g.sim.walkers).filter(|(was, now)| was.death.is_some() && now.active()).map(|(_, now)| now.id));
     g.acc = 0.0;
     g.recorded = false;
     g.hovered = None;

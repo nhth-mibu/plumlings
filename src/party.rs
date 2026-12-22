@@ -94,7 +94,7 @@ pub fn moving(b: &mut MeshBuf, g: &Gizmo) {
                 bead(b, v(x + 0.2, 0.42, -0.9), v(r * 1.2, r, 0.5), [0.80, 0.84, 0.93, 1.0]);
             }
         }
-        Prop::Boat => {
+        Prop::DragonBoat => {
             let n = 26;
             let keel: Vec<Vec3> = (0..=n)
                 .map(|i| {
