@@ -3,6 +3,7 @@
 // position), so sculpted shapes need no unwrapping and nothing swims when a figure moves.
 #import bevy_pbr::{
     pbr_fragment::pbr_input_from_standard_material,
+    pbr_types,
     pbr_functions::{alpha_discard, apply_pbr_lighting, main_pass_post_lighting_processing},
     forward_io::{Vertex, VertexOutput, FragmentOutput},
     mesh_functions,
@@ -17,6 +18,8 @@ struct Detail {
     surf: vec4<f32>,
     // rgb: light from the deepest cracks, w: soft-skin amount
     glow: vec4<f32>,
+    // x: 1 = inked comic look, y: brightness at which light turns to shade, z: 1 = ground
+    ink: vec4<f32>,
 }
 
 @group(2) @binding(100) var<uniform> detail: Detail;
@@ -28,7 +31,8 @@ const RELIEF: i32 = 14;
 struct Surface { color: vec3<f32>, bump: vec3<f32>, height: f32 }
 
 fn plane(layer: i32, uv: vec2<f32>) -> vec3<f32> {
-    let c = textureSample(library, library_sampler, uv, layer).rgb;
+    // Inked surfaces keep only the broad shapes of the texture.
+    let c = textureSampleBias(library, library_sampler, uv, layer, detail.ink.x * mix(4.5, 1.2, detail.ink.z)).rgb;
     return c * c;
 }
 
@@ -48,6 +52,24 @@ fn triplanar(layer: i32, p: vec3<f32>, n: vec3<f32>) -> Surface {
     s.bump = vec3(0.0, rx.y, rx.x) * w.x + vec3(ry.x, 0.0, ry.y) * w.y + vec3(rz.x, rz.y, 0.0) * w.z;
     s.height = rx.z * w.x + ry.z * w.y + rz.z * w.z;
     return s;
+}
+
+// Flat colour, one step of violet shade with hatching along its edge. The alpha channel carries
+// the surface direction, which ink.wgsl turns into contour lines.
+fn inked(pbr: pbr_types::PbrInput, lit: vec3<f32>, at: vec2<f32>) -> vec4<f32> {
+    let grey = vec3(0.30, 0.55, 0.15);
+    let base = pbr.material.base_color.rgb;
+    let level = dot(lit, grey) / max(dot(base, grey), 0.02) / detail.ink.y;
+    let px = view.viewport.w / 1080.0;
+    let line = abs(fract((at.x + at.y * 0.8) / (7.0 * px)) - 0.5) * 2.0;
+    let half_tone = smoothstep(mix(0.45, 0.22, detail.ink.z), mix(1.05, 0.72, detail.ink.z), level);
+    let light = smoothstep(-0.12, 0.12, half_tone - mix(0.5, 0.14 + 0.72 * line, 0.85));
+    let vivid = max(mix(vec3(dot(base, grey)), base, 1.32), vec3(0.0));
+    let sunny = vivid * vec3(1.42, 1.30, 1.16) + 0.015;
+    let shade = vivid * vec3(0.52, 0.46, 0.82) + vec3(0.012, 0.006, 0.040);
+    let c = mix(shade, sunny, light) + pbr.material.emissive.rgb * 0.5;
+    let facing = dot(pbr.world_normal, normalize(vec3(0.55, 0.62, 0.56)));
+    return vec4(c, 0.42 + 0.36 * facing);
 }
 
 @vertex
@@ -84,6 +106,7 @@ fn vertex(v: Vertex) -> VertexOutput {
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
     var pbr = pbr_input_from_standard_material(in, is_front);
     pbr.material.base_color = alpha_discard(pbr.material, pbr.material.base_color);
+    var relief_line = 0.0;
 #ifdef VERTEX_UVS_B
     if detail.layers.x >= 0.0 {
         let local = vec3(in.uv, in.uv_b.x);
@@ -125,8 +148,14 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         }
         let gain = detail.surf.w * mix(1.0, 0.72 + 0.56 * broad, step(0.0, detail.layers.y));
         pbr.material.base_color = vec4(pbr.material.base_color.rgb * s.color * gain, pbr.material.base_color.a);
+        if detail.ink.z > 0.5 {
+            // Stones, cracks and turf get their own pen lines and a flatter fill.
+            let cut = smoothstep(0.47, 0.53, s.height);
+            relief_line = 0.17 * cut;
+            pbr.material.base_color *= mix(1.0, 0.80 + 0.30 * cut, detail.ink.x);
+        }
         pbr.material.perceptual_roughness = clamp(rough, 0.05, 1.0);
-        let g = s.bump * detail.layers.w;
+        let g = s.bump * detail.layers.w * (1.0 - detail.ink.x * (0.8 + 0.2 * detail.ink.z));
         let gw = (wx * dot(cross(ly, ln), g) + wy * dot(cross(ln, lx), g)) / (ll * ll) + wn / wl * dot(ln, g) / ll * sqrt(wl / ll);
         pbr.N = normalize(n + (gw - n * dot(n, gw)) / max(sqrt(wl / ll), 1e-6));
         let crack = smoothstep(0.30, 0.02, s.height);
@@ -138,6 +167,11 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let rim = pow(1.0 - saturate(dot(pbr.N, pbr.V)), 3.0);
     pbr.material.emissive = vec4(pbr.material.emissive.rgb + pbr.material.base_color.rgb * vec3(1.0, 0.32, 0.18) * rim * detail.glow.w, pbr.material.emissive.a);
     var out: FragmentOutput;
+    if detail.ink.x > 0.5 {
+        out.color = inked(pbr, apply_pbr_lighting(pbr).rgb, in.position.xy);
+        out.color.a -= relief_line;
+        return out;
+    }
     out.color = apply_pbr_lighting(pbr);
     out.color = main_pass_post_lighting_processing(pbr, out.color);
     return out;

@@ -60,6 +60,7 @@ impl Plugin for GamePlugin {
                         keep_smooth,
                         update_render_size,
                         apply_graphics,
+                        apply_style,
                     )
                         .chain(),
                 )
@@ -336,11 +337,6 @@ pub fn setup_scene(
     commands.init_resource::<Smooth>();
     commands.init_resource::<Environment>();
 
-    let tone = ColorGradingSection {
-        contrast: 1.13,
-        saturation: 1.0,
-        ..default()
-    };
     commands.spawn((
         MainCam,
         Camera3d::default(),
@@ -357,15 +353,7 @@ pub fn setup_scene(
             ..default()
         }),
         Tonemapping::TonyMcMapface,
-        ColorGrading {
-            global: ColorGradingGlobal {
-                post_saturation: 0.94,
-                ..default()
-            },
-            shadows: tone,
-            midtones: tone,
-            highlights: tone,
-        },
+        film(),
         Msaa::Sample4,
         DistanceFog::default(),
         SpatialListener::new(6.0),
@@ -822,7 +810,7 @@ fn load_level(
         };
         rig.goal_dist = (fit_h * if game.demo { 0.66 } else { 0.58 }).clamp(18.0, 30.0);
         // Aim a little low, so the ground stays clear of the skill bar.
-        rig.goal_target = Vec3::new(start_x, start_y - if game.demo { 0.0 } else { rig.goal_dist * 0.075 }, 0.0);
+        rig.goal_target = Vec3::new(start_x, start_y - if game.demo { 0.0 } else { rig.goal_dist * 0.045 }, 0.0);
         rig.goal_yaw = if game.demo { -0.25 } else { 0.0 };
         rig.target = rig.goal_target + Vec3::new(-6.0, 3.0, 0.0);
         rig.dist = rig.goal_dist * 1.35;
@@ -836,7 +824,7 @@ fn load_level(
     game.city = ci;
     if let Some(m) = mattes.get_mut(&kit.mattes) {
         m.matte = server.load(asset(&format!("sky/{}.jpg", city.id)));
-        m.look = Vec4::new(0.862, 1.05, 0.9 + city.night * 1.6, 0.0);
+        m.look = Vec4::new(0.862, 1.05, 0.9 + city.night * 1.6, m.look.w);
     }
     env.city = ci;
     env.source = Some(server.load(asset(&format!("sky/{}.hdr", city.id))));
@@ -1738,6 +1726,57 @@ fn update_render_size(
     }
 }
 
+/// Switches materials, city and film response between the photoreal and the inked look.
+fn apply_style(
+    mut commands: Commands,
+    settings: Res<Settings>,
+    game: Res<Game>,
+    kit: Res<Kit>,
+    mut details: ResMut<Assets<DetailMaterial>>,
+    mut mattes: ResMut<Assets<Backdrop>>,
+    cam: Query<Entity, With<MainCam>>,
+    mut last: Local<Option<(usize, usize)>>,
+) {
+    if *last == Some((settings.style, game.city)) {
+        return;
+    }
+    *last = Some((settings.style, game.city));
+    let ink = settings.style == 1;
+    // Shade begins at a third of what the city's sun gives.
+    let shade = CITIES[game.city].lux / 9500.0 * 1.5;
+    for (_, m) in details.iter_mut() {
+        let p = &mut m.extension.params.ink;
+        *p = Vec4::new(ink as u8 as f32, shade, p.z, 0.0);
+    }
+    if let Some(m) = mattes.get_mut(&kit.mattes) {
+        m.look.w = ink as u8 as f32;
+    }
+    if let Ok(e) = cam.single() {
+        commands.entity(e).insert((
+            if ink { Tonemapping::None } else { Tonemapping::TonyMcMapface },
+            if ink { ColorGrading::default() } else { film() },
+        ));
+    }
+}
+
+/// Contrast and colour of the photoreal look.
+fn film() -> ColorGrading {
+    let tone = ColorGradingSection {
+        contrast: 1.13,
+        saturation: 1.0,
+        ..default()
+    };
+    ColorGrading {
+        global: ColorGradingGlobal {
+            post_saturation: 0.94,
+            ..default()
+        },
+        shadows: tone,
+        midtones: tone,
+        highlights: tone,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn apply_graphics(
     mut commands: Commands,
@@ -1762,7 +1801,7 @@ fn apply_graphics(
         1 if !cfg!(target_arch = "wasm32") => Msaa::Sample2,
         _ => Msaa::Sample4,
     });
-    if settings.bloom {
+    if settings.bloom && settings.style == 0 {
         ec.insert(Bloom {
             intensity: 0.22,
             ..Bloom::NATURAL

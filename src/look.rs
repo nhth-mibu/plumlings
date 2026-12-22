@@ -30,6 +30,7 @@ impl Plugin for LookPlugin {
                 shadows_enabled: false,
                 ..default()
             },
+            UiMaterialPlugin::<InkLines>::default(),
         ))
         .add_systems(PreStartup, start_surfaces)
         .add_systems(Update, (build_surfaces, build_environment));
@@ -71,6 +72,8 @@ pub struct DetailParams {
     pub layers: Vec4,
     pub surf: Vec4,
     pub glow: Vec4,
+    /// Inked look: on, brightness where shade begins, ground.
+    pub ink: Vec4,
 }
 
 impl MaterialExtension for Detail {
@@ -109,6 +112,20 @@ pub struct Backdrop {
 impl Material for Backdrop {
     fn fragment_shader() -> ShaderRef {
         "embedded://shaders/backdrop.wgsl".into()
+    }
+}
+
+/// The finished 3D frame with pen lines drawn over it.
+#[derive(Asset, AsBindGroup, TypePath, Clone, Debug)]
+pub struct InkLines {
+    #[texture(0)]
+    #[sampler(1)]
+    pub frame: Handle<Image>,
+}
+
+impl UiMaterial for InkLines {
+    fn fragment_shader() -> ShaderRef {
+        "embedded://shaders/ink.wgsl".into()
     }
 }
 
@@ -158,6 +175,7 @@ impl Look {
                     layers: Vec4::new(id(self.side), id(self.top), self.scale, self.bump),
                     surf: Vec4::new(self.rough.0, self.rough.1, self.sway, self.gain),
                     glow: self.glow,
+                    ink: Vec4::new(0.0, 1.0, self.top.is_some() as u8 as f32, 0.0),
                 },
                 library: surfaces.array.clone(),
             },

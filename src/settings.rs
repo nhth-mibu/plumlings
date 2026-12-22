@@ -12,6 +12,7 @@ pub const RESOLUTIONS: [(&str, u32); 5] = [
     ("3840 × 2160 (4K UHD)", 2160),
 ];
 pub const DISPLAY_MODES: [&str; 3] = ["Windowed", "Borderless fullscreen", "Exclusive fullscreen"];
+pub const STYLES: [&str; 2] = ["Photoreal", "Inked comic"];
 pub const PROCESSORS: [&str; 4] = [
     "Automatic",
     "GPU: high performance",
@@ -39,6 +40,8 @@ pub struct Settings {
     pub show_fps: bool,
     pub volume: u32,
     pub music: u32,
+    /// Picture style: 0 photoreal, 1 inked comic.
+    pub style: usize,
     /// Eases the 3D resolution to hold 120 frames per second.
     pub smooth: bool,
     pub unlock_all: bool,
@@ -61,6 +64,7 @@ impl Default for Settings {
             show_fps: false,
             volume: 7,
             music: 6,
+            style: 0,
             smooth: true,
             unlock_all: false,
             cpu_pending: false,

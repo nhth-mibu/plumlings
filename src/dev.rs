@@ -3,6 +3,7 @@
 //! ZEMMINGS_STEP=0.05  runs on a fixed clock and draws the 3D view only around each screenshot,
 //!                      which keeps software-rendered checks quick and repeatable.
 //! ZEMMINGS_CLOSE=9  keeps the camera that close to whoever is using a skill.
+//! ZEMMINGS_STYLE=1  uses the inked look (with ZEMMINGS_AUTOPLAY).
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
 use crate::game::{CamRig, Game, LoadLevel, MainCam, Smooth};
@@ -54,7 +55,7 @@ impl Plugin for DevPlugin {
     }
 }
 
-fn autoplay(mut game: ResMut<Game>, mut ui: ResMut<UiState>, mut load: EventWriter<LoadLevel>) {
+fn autoplay(mut game: ResMut<Game>, mut settings: ResMut<crate::settings::Settings>, mut ui: ResMut<UiState>, mut load: EventWriter<LoadLevel>) {
     let Ok(v) = std::env::var("ZEMMINGS_AUTOPLAY") else {
         return;
     };
@@ -64,6 +65,9 @@ fn autoplay(mut game: ResMut<Game>, mut ui: ResMut<UiState>, mut load: EventWrit
     let (Ok(w), Ok(i)) = (w.parse::<usize>(), i.parse::<usize>()) else {
         return;
     };
+    if let Some(style) = std::env::var("ZEMMINGS_STYLE").ok().and_then(|v| v.parse().ok()) {
+        settings.style = style;
+    }
     game.autoplay = std::env::var("ZEMMINGS_NOSOLVE").is_err();
     ui.screen = Screen::Play;
     ui.overlay = Overlay::None;

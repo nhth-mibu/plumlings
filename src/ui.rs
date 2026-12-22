@@ -2,7 +2,7 @@
 
 use crate::audio::{PlaySfx, Sfx};
 use crate::library::asset;
-use crate::look::{city_of, CITIES};
+use crate::look::{city_of, InkLines, CITIES};
 use crate::game::{hex, Game, LoadLevel};
 use crate::settings::*;
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
@@ -19,6 +19,7 @@ impl Plugin for UiPlugin {
                 Update,
                 (
                     scale_ui,
+                    style_view,
                     button_actions,
                     rebuild_ui,
                     update_hud,
@@ -108,6 +109,7 @@ enum Action {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Key {
+    Style,
     Display,
     Resolution,
     Processor,
@@ -173,6 +175,27 @@ fn setup_ui(
         notice: String::new(),
         processor_at_start: settings.processor,
     });
+}
+
+/// Shows the frame as it is, or through the pen-line shader.
+fn style_view(
+    mut commands: Commands,
+    settings: Res<Settings>,
+    view: Res<crate::game::RenderView>,
+    mut lines: ResMut<Assets<InkLines>>,
+    node: Query<(Entity, Has<ImageNode>), With<ViewImage>>,
+) {
+    for (e, plain) in node.iter() {
+        if settings.style == 1 && plain {
+            let ink = lines.add(InkLines { frame: view.image.clone() });
+            commands.entity(e).remove::<ImageNode>().insert(MaterialNode(ink));
+        } else if settings.style == 0 && !plain {
+            commands.entity(e).remove::<MaterialNode<InkLines>>().insert(ImageNode::new(view.image.clone()));
+        } else if settings.style == 1 && view.is_changed() {
+            // A resized frame is a new texture; touching the material binds it again.
+            for (_, _m) in lines.iter_mut() {}
+        }
+    }
 }
 
 /// Shrinks the whole interface on small screens such as phones.
@@ -577,6 +600,7 @@ fn rebuild_ui(
                 panel(p, 720.0, |q| {
                     q.spawn(b.text("Settings", 40.0, Color::WHITE));
                     let mut rows: Vec<(&str, String, Key)> = vec![
+                        ("Picture style", STYLES[settings.style.min(1)].into(), Key::Style),
                         (
                             "Display mode",
                             DISPLAY_MODES[settings.display].into(),
@@ -1230,6 +1254,7 @@ fn change_setting(s: &mut Settings, key: Key, d: i32) {
         Key::Vsync => s.vsync = !s.vsync,
         Key::Fps => s.show_fps = !s.show_fps,
         Key::Volume => s.volume = (s.volume as i32 + d).clamp(0, 10) as u32,
+        Key::Style => s.style = cycle(s.style, 2, d),
         Key::Smooth => s.smooth = !s.smooth,
         Key::Music => s.music = (s.music as i32 + d).clamp(0, 10) as u32,
         Key::Unlock => s.unlock_all = !s.unlock_all,

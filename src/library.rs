@@ -30,7 +30,8 @@ impl Plugin for LibraryPlugin {
             "",
             "shaders/detail.wgsl",
             "shaders/liquid.wgsl",
-            "shaders/backdrop.wgsl"
+            "shaders/backdrop.wgsl",
+            "shaders/ink.wgsl"
         );
         #[cfg(not(target_arch = "wasm32"))]
         ship!(
