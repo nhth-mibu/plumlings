@@ -181,13 +181,13 @@ fn build(sp: Spec, world: usize, index: usize) -> Level {
     for seg in sp.segs.iter().copied() {
         let x0 = cols.len() as i32;
         match seg {
-            Seg::Flat(n) => cols.extend(std::iter::repeat(h).take(n as usize)),
+            Seg::Flat(n) => cols.extend(std::iter::repeat_n(h, n as usize)),
             Seg::Exit(n) => {
-                cols.extend(std::iter::repeat(h).take(n as usize));
+                cols.extend(std::iter::repeat_n(h, n as usize));
                 exit = (x0 + n / 2, h);
             }
             Seg::ExitAt(n, off) => {
-                cols.extend(std::iter::repeat(h).take(n as usize));
+                cols.extend(std::iter::repeat_n(h, n as usize));
                 exit = (x0 + off, h);
             }
             Seg::Bump(n) => {
@@ -196,7 +196,7 @@ fn build(sp: Spec, world: usize, index: usize) -> Level {
                 }
             }
             Seg::Gap(n) => {
-                cols.extend(std::iter::repeat(0).take(n as usize));
+                cols.extend(std::iter::repeat_n(0, n as usize));
                 ops.push((x0, 0, n, 2.min(h - 2).max(1), Cell::Hazard));
                 let first = steps.len();
                 let mut s = Step::at(Skill::Bridge, x0 - 1, h);
@@ -222,7 +222,7 @@ fn build(sp: Spec, world: usize, index: usize) -> Level {
             }
             Seg::Down(dh) => h -= dh,
             Seg::Hill(hh, n) => {
-                cols.extend(std::iter::repeat(h + hh).take(n as usize));
+                cols.extend(std::iter::repeat_n(h + hh, n as usize));
                 let mut s = Step::at(Skill::Tunnel, x0 - 1, h);
                 s.who = worker;
                 steps.push(s);
@@ -233,14 +233,14 @@ fn build(sp: Spec, world: usize, index: usize) -> Level {
                     "{}: no room for stairs",
                     sp.name
                 );
-                cols.extend(std::iter::repeat(h + hh).take(n as usize));
+                cols.extend(std::iter::repeat_n(h + hh, n as usize));
                 ops.push((x0, h, n, hh, Cell::Steel));
                 let mut s = Step::at(Skill::Stairs, x0 - hh, h);
                 s.who = worker;
                 steps.push(s);
             }
             Seg::Shaft(d, n) => {
-                cols.extend(std::iter::repeat(h).take(n as usize));
+                cols.extend(std::iter::repeat_n(h, n as usize));
                 ops.push((x0 + 2, h - d, n - 2, 2, Cell::Air));
                 ops.push((x0 + n - 2, h - d + 2, 1, TOP, Cell::Steel));
                 let mut s = Step::at(Skill::Drill, x0 + 3, h);
@@ -249,7 +249,7 @@ fn build(sp: Spec, world: usize, index: usize) -> Level {
                 h -= d;
             }
             Seg::Tower(hh, n) => {
-                cols.extend(std::iter::repeat(h + hh).take(n as usize));
+                cols.extend(std::iter::repeat_n(h + hh, n as usize));
                 ops.push((x0, h, 1, hh, Cell::Steel));
                 let mut t = h + hh - 2;
                 while t > h {
@@ -757,10 +757,11 @@ impl SolutionPlayer {
             }
             if let Who::FirstSpawns(n) = st.who {
                 for wi in 0..sim.walkers.len() {
-                    if (sim.walkers[wi].id as u32) < n && self.given[i] <= sim.walkers[wi].id {
-                        if sim.assign(wi, st.skill) {
-                            self.given[i] = sim.walkers[wi].id + 1;
-                        }
+                    if sim.walkers[wi].id < n
+                        && self.given[i] <= sim.walkers[wi].id
+                        && sim.assign(wi, st.skill)
+                    {
+                        self.given[i] = sim.walkers[wi].id + 1;
                     }
                 }
                 if self.given[i] >= n || sim.spawned >= sim.level.count {
@@ -872,5 +873,55 @@ mod tests {
             }
         }
         assert!(trivial.is_empty(), "solvable without skills: {:?}", trivial);
+    }
+
+    #[test]
+    fn climbers_only_climb_real_walls() {
+        for lv in all_levels().iter().flatten() {
+            for solve in [false, true] {
+                let mut sim = Sim::new(lv);
+                sim.skills[Skill::Climb.index()] += lv.count;
+                let mut player = SolutionPlayer::new(lv);
+                while !sim.finished {
+                    if solve {
+                        player.update(&mut sim);
+                    }
+                    for i in 0..sim.walkers.len() {
+                        sim.assign(i, Skill::Climb);
+                    }
+                    sim.step();
+                    for w in sim.walkers.iter().filter(|w| w.state == State::Climbing) {
+                        let wall = w.x + w.dir;
+                        assert!((0..sim.w).contains(&wall), "{}: climbs thin air at {},{}", lv.name, w.x, w.y);
+                    }
+                }
+            }
+        }
+    }
+
+    /// "Burst all" with only blockers left: the level goes on until their fuses have burned down.
+    #[test]
+    fn level_waits_for_the_last_fuse() {
+        let mut lv = all_levels()[0][0].clone();
+        lv.count = 2;
+        lv.skills[Skill::Block.index()] = 2;
+        let mut sim = Sim::new(&lv);
+        for _ in 0..2000 {
+            for i in 0..sim.walkers.len() {
+                sim.assign(i, Skill::Block);
+            }
+            if sim.walkers.len() == 1 && sim.walkers[0].state == State::Blocking {
+                break;
+            }
+            sim.step();
+        }
+        assert!(!sim.finished && sim.walkers[0].state == State::Blocking);
+        sim.nuke();
+        sim.events.clear();
+        while !sim.finished {
+            sim.step();
+        }
+        assert_eq!(sim.out(), 0);
+        assert!(sim.events.iter().any(|e| matches!(e, crate::sim::Event::Exploded(..))));
     }
 }

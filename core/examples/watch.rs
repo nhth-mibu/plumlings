@@ -8,7 +8,7 @@ fn main() {
     let mut sim = Sim::new(lv);
     let mut player = SolutionPlayer::new(lv);
     while !sim.finished {
-        if sim.tick % every == 0 {
+        if sim.tick.is_multiple_of(every) {
             println!("t={} out={} saved={} dead={} ink={}", sim.tick, sim.out(), sim.saved, sim.dead, sim.ink);
             for y in (0..sim.h).rev() {
                 let row: String = (0..sim.w)

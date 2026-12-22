@@ -273,7 +273,8 @@ impl Sim {
     }
 
     pub fn set_rate(&mut self, r: i32) {
-        self.rate = (r.clamp(self.level.rate as i32, 99)) as u32;
+        let min_rate = (self.level.rate as i32).clamp(1, 99);
+        self.rate = r.clamp(min_rate, 99) as u32;
     }
 
     pub fn time_limit(&self) -> u32 {
@@ -347,7 +348,8 @@ impl Sim {
         let busy = self
             .walkers
             .iter()
-            .filter(|w| w.active() && w.state != State::Blocking)
+            // A blocker stands still for good, unless its fuse is burning.
+            .filter(|w| w.active() && (w.state != State::Blocking || w.burst.is_some()))
             .count();
         if busy == 0 && (self.spawned >= self.level.count || self.nuking) && self.tick > START_DELAY
         {
@@ -507,7 +509,8 @@ impl Sim {
         } else if !self.solid(nx, w.y + 1) && !self.solid(w.x, w.y + 1) {
             w.x = nx;
             w.y += 1;
-        } else if w.climber {
+        } else if w.climber && (0..self.w).contains(&nx) {
+            // The edge of the level turns walkers back, but there is no wall to climb.
             w.state = State::Climbing;
             wait(w, CLIMB);
             return;
@@ -641,7 +644,9 @@ impl Sim {
         if self.skills[skill.index()] == 0 {
             return false;
         }
-        let w = &self.walkers[i];
+        let Some(w) = self.walkers.get(i) else {
+            return false;
+        };
         if !w.active() || w.state == State::Exiting {
             return false;
         }
@@ -706,4 +711,38 @@ impl Sim {
 pub(crate) fn wait(w: &mut Walker, p: u32) {
     w.period = p;
     w.wait = p - 1;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::levels::all_levels;
+
+    #[test]
+    fn can_assign_out_of_bounds_returns_false() {
+        let levels = all_levels();
+        let mut sim = Sim::new(&levels[0][1]);
+        assert!(!sim.can_assign(0, Skill::Bridge));
+        assert!(!sim.can_assign(999, Skill::Bridge));
+        assert!(!sim.assign(999, Skill::Bridge));
+    }
+
+    #[test]
+    fn set_rate_clamps_safely_even_with_extreme_level_rate() {
+        let levels = all_levels();
+        let mut lv = levels[0][0].clone();
+        lv.rate = 0;
+        let mut sim = Sim::new(&lv);
+        sim.set_rate(-10);
+        assert_eq!(sim.rate, 1);
+        sim.set_rate(150);
+        assert_eq!(sim.rate, 99);
+
+        lv.rate = 120;
+        let mut sim_high = Sim::new(&lv);
+        sim_high.set_rate(50);
+        assert_eq!(sim_high.rate, 99);
+        sim_high.set_rate(200);
+        assert_eq!(sim_high.rate, 99);
+    }
 }

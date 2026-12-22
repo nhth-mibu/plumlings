@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 use chrono::Datelike;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use zemmings_core::{CLASSIC, PER_WORLD};
 
 pub const RESOLUTIONS: [(&str, u32); 5] = [
@@ -23,6 +23,14 @@ pub const PROCESSORS: [&str; 4] = [
 pub const PRESETS: [&str; 5] = ["Low", "Medium", "High", "Ultra", "Custom"];
 pub const SHADOWS: [&str; 4] = ["Off", "Low (1024)", "High (2048)", "Ultra (4096)"];
 pub const MSAA: [&str; 3] = ["Off", "2× MSAA", "4× MSAA"];
+/// How far the camera stands back during play, as a multiple of the closest framing that suits a level.
+pub const ZOOMS: [(&str, f32); 5] = [
+    ("Very far", 1.95),
+    ("Far", 1.56),
+    ("Medium", 1.25),
+    ("Close", 1.0),
+    ("Very close", 0.8),
+];
 pub const LEVELS4: [&str; 4] = ["Off", "Low", "Medium", "High"];
 
 #[derive(Resource, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -36,6 +44,8 @@ pub struct Settings {
     pub msaa: usize,
     pub detail: usize,
     pub particles: usize,
+    /// Index into ZOOMS.
+    pub zoom: usize,
     pub vsync: bool,
     pub show_fps: bool,
     pub volume: u32,
@@ -61,6 +71,7 @@ impl Default for Settings {
             msaa: 0,
             detail: 0,
             particles: 0,
+            zoom: 2,
             vsync: true,
             show_fps: false,
             volume: 7,
@@ -97,8 +108,40 @@ impl Settings {
         self.particles = pa;
     }
 
+    /// Camera distance factor for the chosen zoom.
+    pub fn zoom_factor(&self) -> f32 {
+        ZOOMS[self.zoom.min(ZOOMS.len() - 1)].1
+    }
+
+    /// Puts values from an old or damaged file that no menu offers back to their defaults.
+    fn sanitize(&mut self) {
+        let d = Settings::default();
+        for (value, count, normal) in [
+            (&mut self.display, DISPLAY_MODES.len(), d.display),
+            (&mut self.resolution, RESOLUTIONS.len(), d.resolution),
+            (&mut self.processor, PROCESSORS.len(), d.processor),
+            (&mut self.preset, PRESETS.len(), d.preset),
+            (&mut self.shadows, SHADOWS.len(), d.shadows),
+            (&mut self.msaa, MSAA.len(), d.msaa),
+            (&mut self.detail, LEVELS4.len(), d.detail),
+            (&mut self.particles, LEVELS4.len(), d.particles),
+            (&mut self.zoom, ZOOMS.len(), d.zoom),
+        ] {
+            if *value >= count {
+                *value = normal;
+            }
+        }
+        self.volume = self.volume.min(10);
+        self.music = self.music.min(10);
+        if cfg!(target_arch = "wasm32") {
+            // Browsers have no monitors to pick from: asking for fullscreen at the start stops the game.
+            self.display = 0;
+        }
+    }
+
     pub fn load() -> Settings {
         let mut s: Settings = read_json(&path("settings.json")).unwrap_or_default();
+        s.sanitize();
         let today = chrono::Local::now();
         s.enter_season(today.year(), today.month());
         s
@@ -176,13 +219,13 @@ pub(crate) fn path(name: &str) -> PathBuf {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &PathBuf) -> Option<T> {
+pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &Path) -> Option<T> {
     let text = std::fs::read_to_string(p).ok()?;
     serde_json::from_str(&text).ok()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn write_json<T: Serialize>(p: &PathBuf, v: &T) {
+pub(crate) fn write_json<T: Serialize>(p: &Path, v: &T) {
     let _ = std::fs::create_dir_all(dir());
     if let Ok(text) = serde_json::to_string_pretty(v) {
         let _ = std::fs::write(p, text);
@@ -196,7 +239,7 @@ fn storage() -> Option<web_sys::Storage> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn key(p: &PathBuf) -> String {
+fn key(p: &Path) -> String {
     format!(
         "zemmings/{}",
         p.file_name().and_then(|f| f.to_str()).unwrap_or("data")
@@ -204,13 +247,13 @@ fn key(p: &PathBuf) -> String {
 }
 
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &PathBuf) -> Option<T> {
+pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &Path) -> Option<T> {
     let text = storage()?.get_item(&key(p)).ok()??;
     serde_json::from_str(&text).ok()
 }
 
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn write_json<T: Serialize>(p: &PathBuf, v: &T) {
+pub(crate) fn write_json<T: Serialize>(p: &Path, v: &T) {
     if let (Some(st), Ok(text)) = (storage(), serde_json::to_string(v)) {
         let _ = st.set_item(&key(p), &text);
     }
@@ -219,6 +262,28 @@ pub(crate) fn write_json<T: Serialize>(p: &PathBuf, v: &T) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zoom_is_remembered_and_old_files_get_the_default() {
+        let old: Settings = serde_json::from_str(r#"{"volume": 3}"#).unwrap();
+        assert_eq!((old.volume, ZOOMS[old.zoom].0), (3, "Medium"));
+        let s = Settings { zoom: 4, ..Settings::default() };
+        let back: Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        assert_eq!(back.zoom, 4);
+        assert_eq!(Settings { zoom: 99, ..s }.zoom_factor(), ZOOMS[4].1);
+    }
+
+    #[test]
+    fn damaged_settings_come_back_in_range() {
+        let raw = r#"{"display":999,"resolution":999,"processor":999,"preset":999,"shadows":999,
+            "msaa":999,"detail":999,"particles":999,"zoom":999,"volume":999,"music":999}"#;
+        let mut s: Settings = serde_json::from_str(raw).unwrap();
+        s.sanitize();
+        let d = Settings::default();
+        assert_eq!((s.display, s.resolution, s.processor, s.preset), (d.display, d.resolution, d.processor, d.preset));
+        assert_eq!((s.shadows, s.msaa, s.detail, s.particles), (d.shadows, d.msaa, d.detail, d.particles));
+        assert_eq!((s.volume, s.music, s.zoom), (10, 10, d.zoom));
+    }
 
     #[test]
     fn christmas_figures_follow_the_calendar() {

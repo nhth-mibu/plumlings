@@ -120,6 +120,7 @@ enum Action {
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Key {
     Christmas,
+    Zoom,
     Display,
     Resolution,
     Processor,
@@ -657,6 +658,7 @@ fn rebuild_ui(
                     q.spawn(b.text("Settings", 40.0, Color::WHITE));
                     let mut rows: Vec<(&str, String, Key)> = vec![
                         ("Christmas figures", onoff(settings.christmas), Key::Christmas),
+                        ("Zoom", ZOOMS[settings.zoom.min(ZOOMS.len() - 1)].0.into(), Key::Zoom),
                         (
                             "Display mode",
                             DISPLAY_MODES[settings.display].into(),
@@ -1033,7 +1035,7 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
 
 // ---------- per-frame HUD ----------
 
-#[allow(clippy::type_complexity)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn update_hud(
     game: Res<Game>,
     pen: Res<crate::pen::Pen>,
@@ -1319,7 +1321,7 @@ fn button_actions(
                 } else {
                     Overlay::None
                 };
-                if ui.screen == Screen::Play && game.sim.finished {
+                if ui.screen == Screen::Play && game.sim.finished && game.recorded {
                     ui.overlay = Overlay::Results;
                 }
             }
@@ -1329,13 +1331,14 @@ fn button_actions(
             }
             Action::RestartApp => {
                 settings.save();
-                if let Ok(exe) = std::env::current_exe() {
-                    if std::process::Command::new(exe).spawn().is_ok() {
-                        exit.write(AppExit::Success);
-                    } else {
-                        ui.notice =
-                            "Could not restart automatically. Please reopen the game.".into();
-                    }
+                let ok = std::env::current_exe()
+                    .ok()
+                    .and_then(|exe| std::process::Command::new(exe).spawn().ok())
+                    .is_some();
+                if ok {
+                    exit.write(AppExit::Success);
+                } else {
+                    ui.notice = "Could not restart automatically. Please reopen the game.".into();
                 }
             }
         }
@@ -1378,7 +1381,11 @@ fn change_setting(s: &mut Settings, key: Key, d: i32) {
             custom(s)
         }
         Key::Msaa => {
-            s.msaa = cycle(s.msaa, 3, d);
+            if WEB {
+                s.msaa = if s.msaa == 0 { 2 } else { 0 };
+            } else {
+                s.msaa = cycle(s.msaa, 3, d);
+            }
             custom(s)
         }
         Key::Detail => {
@@ -1393,6 +1400,8 @@ fn change_setting(s: &mut Settings, key: Key, d: i32) {
         Key::Fps => s.show_fps = !s.show_fps,
         Key::Volume => s.volume = (s.volume as i32 + d).clamp(0, 10) as u32,
         Key::Christmas => s.christmas = !s.christmas,
+        // Steps from far to close, without wrapping round.
+        Key::Zoom => s.zoom = (s.zoom as i32 + d).clamp(0, ZOOMS.len() as i32 - 1) as usize,
         Key::Smooth => s.smooth = !s.smooth,
         Key::Music => s.music = (s.music as i32 + d).clamp(0, 10) as u32,
         Key::Unlock => s.unlock_all = !s.unlock_all,
