@@ -16,9 +16,9 @@ shanghai_a top=138 sleeve=139 cuff=140 skirt=141 pelvis=142 thigh=143 shin=144 b
 shanghai_b top=148 sleeve=149 skirt=150 pelvis=151 thigh=152 shin=153 boot=154 cuff=155 hair=156 hat=157
 hanoi_a top=158 sleeve=159 cuff=160 skirt=161 pelvis=162 thigh=163 shin=164 boot=165 hair=166 hat=167
 hanoi_b top=168 sleeve=169 cuff=170 skirt=171 pelvis=172 thigh=173 shin=174 boot=175 hair=176 hat=177
-xmas_santa top=178 sleeve=179 cuff=180 fore=181 skirt=182 pelvis=183 thigh=184 shin=185 boot=186 hair=187 hat=188 face=189 brows=190
-xmas_mrsclaus top=191 sleeve=192 cuff=193 skirt=194 pelvis=195 thigh=196 shin=197 boot=198 hair=199 hat=200 face=201 brows=202
-xmas_elf top=203 sleeve=204 cuff=205 skirt=206 pelvis=207 thigh=208 shin=209 boot=210 hair=211 hat=212
-xmas_reindeer head=213 lids=214 brows=215 face=216 top=217 sleeve=218 cuff=219 fore=220 pelvis=221 thigh=222 shin=223 boot=224 hair=225 hat=226
-xmas_snowman head=227 lids=228 face=229 top=230 sleeve=231 cuff=232 fore=233 pelvis=234 thigh=235 shin=236 boot=237 hair=238 hat=239
-xmas_gingerbread head=240 lids=241 brows=242 top=243 sleeve=244 cuff=245 fore=246 pelvis=247 thigh=248 shin=249 boot=250 hair=251 hat=252
+xmas_santa top=178 sleeve=179 cuff=180 fore=181 skirt=182 pelvis=183 thigh=184 shin=185 boot=186 hair=187 hat=188 face=189 brows=190 sad=191 gasp=192
+xmas_mrsclaus top=193 sleeve=194 cuff=195 skirt=196 pelvis=197 thigh=198 shin=199 boot=200 hair=201 hat=202 face=203 brows=204 sad=205 gasp=206
+xmas_elf top=207 sleeve=208 cuff=209 skirt=210 pelvis=211 thigh=212 shin=213 boot=214 hair=215 hat=216
+xmas_reindeer head=217 lids=218 brows=219 sad=220 gasp=221 face=222 top=223 sleeve=224 cuff=225 fore=226 pelvis=227 thigh=228 shin=229 boot=230 hair=231 hat=232
+xmas_snowman head=233 lids=234 brows=235 sad=236 gasp=237 face=238 top=239 sleeve=240 cuff=241 fore=242 pelvis=243 thigh=244 shin=245 boot=246 hair=247 hat=248
+xmas_gingerbread head=249 lids=250 brows=251 sad=252 gasp=253 top=254 sleeve=255 cuff=256 fore=257 pelvis=258 thigh=259 shin=260 boot=261 hair=262 hat=263

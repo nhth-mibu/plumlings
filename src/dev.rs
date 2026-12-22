@@ -2,10 +2,11 @@
 //! ZEMMINGS_AUTOPLAY=2-5  starts level 2-5 and plays its built-in solution.
 //! ZEMMINGS_STEP=0.05  runs on a fixed clock and draws the 3D view only around each screenshot,
 //!                      which keeps software-rendered checks quick and repeatable.
-//! ZEMMINGS_CLOSE=9  keeps the camera that close to whoever is using a skill.
+//! ZEMMINGS_CLOSE=9  keeps the camera that close to whoever is using a skill, or else to the first in line.
 //! ZEMMINGS_AT=20,8,30  holds the camera on that cell, from that distance.
 //! ZEMMINGS_CHRISTMAS=0  city outfits, 1: Christmas figures (with ZEMMINGS_AUTOPLAY).
 //! ZEMMINGS_PARADE=0  lines up eight costumes from that number on, facing the camera.
+//! ZEMMINGS_FACE=1  gives the line-up its sad face, 2: startled.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
 use crate::figure::{dress, SCALE};
@@ -42,7 +43,7 @@ impl Plugin for DevPlugin {
         if let Some(d) = std::env::var("ZEMMINGS_CLOSE").ok().and_then(|v| v.parse::<f32>().ok()) {
             app.add_systems(Update, move |game: Res<Game>, mut rig: ResMut<CamRig>| {
                 let busy = |w: &&Walker| w.active() && w.state != State::Walking;
-                let Some(w) = game.sim.walkers.iter().find(|w| w.burst.is_some()).or(game.sim.walkers.iter().find(busy)) else {
+                let Some(w) = game.sim.walkers.iter().find(|w| w.burst.is_some()).or(game.sim.walkers.iter().find(busy)).or(game.sim.walkers.iter().find(|w| w.active())) else {
                     return;
                 };
                 rig.goal_target = Vec3::new(w.x as f32 + 0.5, w.y as f32 + 1.2, 0.0);
@@ -58,6 +59,13 @@ impl Plugin for DevPlugin {
                 rig.target = rig.goal_target;
                 rig.goal_dist = d;
                 rig.dist = d;
+            });
+        }
+        if let Some(look) = std::env::var("ZEMMINGS_FACE").ok().and_then(|v| v.parse::<usize>().ok()) {
+            app.add_systems(Update, move |mut faces: Query<(&crate::figure::Face, &mut Mesh3d)>| {
+                for (f, mut m) in faces.iter_mut() {
+                    m.0 = f.0[look.min(2)].clone();
+                }
             });
         }
         if let Some(first) = std::env::var("ZEMMINGS_PARADE").ok().and_then(|v| v.parse::<usize>().ok()) {

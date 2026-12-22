@@ -24,6 +24,8 @@ const SHIN: f32 = 0.085;
 const ANKLE: f32 = 0.0367;
 const UPPER: f32 = 0.070;
 const FORE: f32 = 0.074;
+/// Childlike: the head is a little larger than it was sculpted.
+const HEAD: f32 = 1.13;
 const SHOULDER: Vec3 = Vec3::new(0.079, 0.166, -0.002);
 
 #[derive(Component)]
@@ -49,6 +51,53 @@ pub struct WalkerVis {
     born: f32,
     /// Where it stands in a waiting crowd, beside the middle of its cell.
     spread: Vec2,
+    /// Seconds of cheering left, after a landing or a rescue.
+    joy: f32,
+    /// Cells reached so far on this stretch: left, right, bottom, top.
+    ground: [i32; 4],
+    /// Seconds without new ground, and turns made meanwhile.
+    stale: f32,
+    turns: u32,
+    heading: i32,
+}
+
+/// The expression a zemming wears; each is one mesh with eyebrows and mouth.
+#[derive(Clone, Copy, PartialEq)]
+enum Look {
+    Glad,
+    Sad,
+    Gasp,
+}
+
+#[derive(Component)]
+pub struct Face(pub [Handle<Mesh>; 3]);
+
+/// Seconds without new ground before a zemming loses heart.
+const PATIENCE: f32 = 4.5;
+
+impl WalkerVis {
+    /// Stuck means turning back and forth, or standing, for a while without reaching any new ground.
+    fn stuck(&mut self, w: &Walker, idle: bool, live: f32) -> bool {
+        let g = &mut self.ground;
+        let fresh = w.x < g[0] || w.x > g[1] || w.y < g[2] || w.y > g[3];
+        if w.dir != self.heading {
+            self.heading = w.dir;
+            self.turns += 1;
+        }
+        if w.state != State::Walking || w.riding {
+            if self.stale > PATIENCE && self.turns > 1 {
+                self.joy = 1.4;
+            }
+            *g = [w.x, w.x, w.y, w.y];
+            (self.stale, self.turns) = (0.0, 0);
+        } else if fresh {
+            *g = [g[0].min(w.x), g[1].max(w.x), g[2].min(w.y), g[3].max(w.y)];
+            (self.stale, self.turns) = (0.0, 0);
+        } else {
+            self.stale += live;
+        }
+        self.stale > PATIENCE && (self.turns > 1 || idle)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -137,14 +186,16 @@ pub enum Slot {
     Face,
     Brows,
     Lids,
+    Sad,
+    Gasp,
 }
-const SLOTS: [&str; 15] = [
-    "top", "sleeve", "cuff", "fore", "pelvis", "skirt", "thigh", "shin", "boot", "head", "hair", "hat", "face", "brows", "lids",
+const SLOTS: [&str; 17] = [
+    "top", "sleeve", "cuff", "fore", "pelvis", "skirt", "thigh", "shin", "boot", "head", "hair", "hat", "face", "brows", "lids", "sad", "gasp",
 ];
 
 /// One costume: which mesh of cast.glb goes into each slot.
 #[derive(Clone, Copy, Default)]
-pub struct Wear(pub [Option<usize>; 15]);
+pub struct Wear(pub [Option<usize>; 17]);
 
 /// Every costume: two for each city, in the order of `CITIES`, then the Christmas cast.
 pub fn wardrobe() -> Vec<Wear> {
@@ -221,6 +272,11 @@ fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32, wear: &Wear) -> Ent
                 fuse: 0.0,
                 born: 0.0,
                 spread: Vec2::ZERO,
+                joy: 0.0,
+                ground: [i32::MAX, i32::MIN, i32::MAX, i32::MIN],
+                stale: 0.0,
+                turns: 0,
+                heading: 1,
             },
             Transform::default(),
             Visibility::default(),
@@ -239,7 +295,7 @@ pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
     };
     let own = |s: Slot, i: usize, mat: &Handle<DetailMaterial>| match wear.0[s as usize] {
         Some(c) => {
-            let cloth = !matches!(s, Slot::Hair | Slot::Brows | Slot::Boot);
+            let cloth = !matches!(s, Slot::Hair | Slot::Boot);
             let mat = if cloth { &kit.jersey } else { mat };
             (Mesh3d(kit.cast[c].clone()), MeshMaterial3d(mat.clone()))
         }
@@ -281,7 +337,7 @@ pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
                     hidden,
                 ));
                 let neck = Vec3::new(0.0, 0.205, -0.004);
-                b.spawn((Part(Head), Transform::from_translation(neck), Visibility::default())).with_children(|n| {
+                b.spawn((Part(Head), Transform::from_translation(neck).with_scale(Vec3::splat(HEAD)), Visibility::default())).with_children(|n| {
                     let o = Transform::from_translation(-neck);
                     n.spawn((own(Slot::Head, Kit::HEAD, &kit.skin), o));
                 if let Some(s) = extra(Slot::Face) {
@@ -290,7 +346,8 @@ pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
                 if let Some(s) = extra(Slot::Hat) {
                     n.spawn((Part(Hat), s, o));
                 }
-                    n.spawn((own(Slot::Brows, Kit::BROWS, &kit.hair), o, NotShadowCaster));
+                    let faces = [(Slot::Brows, Kit::BROWS), (Slot::Sad, Kit::SAD), (Slot::Gasp, Kit::GASP)].map(|(s, i)| own(s, i, &kit.jersey).0 .0);
+                    n.spawn((Mesh3d(faces[0].clone()), MeshMaterial3d(kit.jersey.clone()), Face(faces), o, NotShadowCaster));
                     n.spawn((m(Kit::EYES), MeshMaterial3d(kit.eyes.clone()), o, NotShadowCaster));
                     n.spawn((
                         Part(Lids),
@@ -383,7 +440,7 @@ fn stride(f: f32, half: f32, lift: f32) -> (f32, f32, f32) {
 pub fn sync_walkers(
     mut commands: Commands,
     game: Res<Game>,
-    (kit, settings, moods): (Res<Kit>, Res<Settings>, Res<Moods>),
+    (kit, settings, moods, mut faces): (Res<Kit>, Res<Settings>, Res<Moods>, Query<(&Face, &mut Mesh3d)>),
     mut vis: ResMut<VisMap>,
     mut vpos: ResMut<VisPos>,
     time: Res<Time>,
@@ -478,6 +535,28 @@ pub fn sync_walkers(
         let horizontal = moving && !w.riding && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
         let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel);
         let working = matches!(w.state, State::Stairs | State::Bridge | State::Tunnel | State::Drill);
+        let idle = w.state == State::Walking && !striding;
+        let stuck = wv.stuck(w, idle, live);
+        let fear = doomed_fall || w.burst.is_some_and(|left| (left as f32) < BURST_TICKS as f32 * 0.55);
+        let mood = moods.of(wv.id);
+        let look = match mood {
+            _ if fear => Look::Gasp,
+            Some(Mood::Scared) => Look::Gasp,
+            Some(Mood::Sad) => Look::Sad,
+            Some(Mood::Glad) => Look::Glad,
+            None if stuck => Look::Sad,
+            None => Look::Glad,
+        };
+        let glad = look == Look::Glad;
+        // Hops need headroom. They lift the drawn figure only; springs and effects follow the ground.
+        let zip = ((wv.room - 1.75) / 0.2).clamp(0.0, 1.0) * (glad && w.burst.is_none()) as u8 as f32;
+        let (mut hop, mut spin) = (0.0, 0.0);
+        // Turning the head this way looks out of the picture, at the player.
+        let out = -dir * 0.62;
+        // The figure's own clock: it stops with the game.
+        let beat = wv.born;
+        // Arms in the air: the near one behind the face, the far one ahead of it.
+        let cheer = |j: f32| [-1.0, 1.0].map(|s: f32| Vec3::new(s * 0.125, 0.520 - s * j, 0.030 + 0.085 * s * dir));
         let crossed = |at: f32, was: f32, now: f32| speed > 0.0 && if now >= was { was < at && now >= at } else { now >= at || was < at };
         if striding {
             // Phase follows the ground covered, so planted feet do not slide.
@@ -496,20 +575,101 @@ pub fn sync_walkers(
             }
             let c = (wv.phase * TAU).cos();
             let s2 = (wv.phase * TAU * 2.0 + 0.6).sin();
-            pose.hip = Vec3::new(c * 0.0035, 0.217 + s2 * 0.0055, 0.0);
-            pose.lean = Vec3::new(0.085, -c * 0.16, -c * 0.035);
-            pose.head = Vec3::new(-0.05 - s2 * 0.02, c * 0.13, c * 0.03);
-            for i in 0..2 {
-                let s = i as f32 * 2.0 - 1.0;
-                let sw = -c * s;
-                pose.hands[i] = Vec3::new(s * (0.100 - 0.012 * sw.max(0.0)), 0.268 + 0.030 * sw.abs() * (sw > 0.0) as u8 as f32, 0.020 + sw * 0.078);
+            if w.state == State::Walking && glad {
+                // Skipping: land, dip, and hop off the same foot while the other knee comes up.
+                let u = (wv.phase * 2.0).fract();
+                let air = ((u - 0.36) / 0.64).max(0.0);
+                let float = 4.0 * air * (1.0 - air);
+                hop = 0.19 * float * zip;
+                let dip = (1.0 - u / 0.36).max(0.0) * (u / 0.36) * 4.0;
+                pose.hip = Vec3::new(c * 0.006, 0.218 - 0.017 * dip + 0.010 * float, 0.0);
+                pose.lean = Vec3::new(0.05 - 0.07 * float, -c * 0.22 + out * 0.35, -c * 0.085);
+                pose.head = Vec3::new(-0.10 - 0.08 * float, out + c * 0.10, c * 0.17);
+                for i in 0..2 {
+                    pose.toe[i] += 0.40 * float * zip;
+                    let knee = ((wv.phase + i as f32 * 0.5).rem_euclid(1.0) - 0.5).max(0.0) * 2.0;
+                    pose.feet[i].y += 0.034 * (knee * PI).sin() * zip;
+                }
+                // Each child has a favourite way of skipping, and changes it now and then.
+                let style = (wv.id as usize + (beat * 0.16 + id * 0.37) as usize) % 3;
+                for i in 0..2 {
+                    let s = i as f32 * 2.0 - 1.0;
+                    let sw = -c * s;
+                    let fwd = sw.max(0.0);
+                    pose.hands[i] = match style {
+                        // Big swinging arms.
+                        0 => Vec3::new(s * (0.118 - 0.03 * fwd), 0.285 + 0.115 * fwd, 0.020 + sw * 0.118),
+                        // An aeroplane, banking from side to side.
+                        1 => Vec3::new(s * 0.200, 0.418 + 0.050 * s * (wv.phase * PI).sin() + 0.015 * float, -0.012),
+                        // Fists in the air, one after the other.
+                        _ => Vec3::new(s * (0.128 - 0.02 * fwd), 0.310 + 0.190 * fwd, 0.070 + 0.050 * fwd),
+                    };
+                }
+                // And every so often simply a leap for joy, sometimes with a twirl.
+                let turn = beat * 0.15 + id * 0.381;
+                let q = turn.fract() / 0.10;
+                if q < 1.0 && beat > 2.0 && zip > 0.9 {
+                    hop += 0.36 * 4.0 * q * (1.0 - q);
+                    let j = (beat * 22.0).sin() * 0.012;
+                    pose.hands = cheer(j);
+                    pose.head.x -= 0.12;
+                    if (turn as i32 + wv.id as i32) % 2 == 0 {
+                        spin = dir * TAU * q * q * (3.0 - 2.0 * q);
+                    }
+                }
+                target_yaw = dir * 1.32;
+            } else if w.state == State::Walking && look == Look::Sad {
+                // Trudging: feet hardly leave the ground, everything hangs.
+                for f in pose.feet.iter_mut() {
+                    f.y *= 0.35;
+                }
+                pose.hip = Vec3::new(c * 0.007, 0.209 + s2 * 0.003, -0.006);
+                pose.lean = Vec3::new(0.25, out * 0.30 - c * 0.05, -c * 0.05);
+                pose.head = Vec3::new(0.10 + 0.08 * (beat * 0.9 + id).sin(), out * 1.05, dir * 0.12 + c * 0.05);
+                for i in 0..2 {
+                    let s = i as f32 * 2.0 - 1.0;
+                    pose.hands[i] = Vec3::new(s * 0.084, 0.232, 0.058 - c * s * 0.018);
+                }
+                target_yaw = dir * 1.32;
+            } else {
+                pose.hip = Vec3::new(c * 0.0035, 0.217 + s2 * 0.0055, 0.0);
+                pose.lean = Vec3::new(0.085, -c * 0.16, -c * 0.035);
+                pose.head = Vec3::new(-0.05 - s2 * 0.02, c * 0.13, c * 0.03);
+                for i in 0..2 {
+                    let s = i as f32 * 2.0 - 1.0;
+                    let sw = -c * s;
+                    pose.hands[i] = Vec3::new(s * (0.100 - 0.012 * sw.max(0.0)), 0.268 + 0.030 * sw.abs() * (sw > 0.0) as u8 as f32, 0.020 + sw * 0.078);
+                }
             }
             stiff = 26.0;
-        } else if w.state == State::Walking || w.state == State::Blocking {
+        } else if idle && look == Look::Sad {
+            // Waiting without hope: a sigh, and now and then a pleading look at the player.
+            let sigh = (beat * 1.3 + id).sin();
+            let plead = ((beat * 0.5 + id * 1.9).sin() * 3.0).clamp(-1.0, 1.0) * 0.5 + 0.5;
+            pose.hip.y -= 0.010 - sigh * 0.002;
+            pose.lean = Vec3::new(0.25 + sigh * 0.03, 0.0, 0.0);
+            pose.head = Vec3::new(0.24 - 0.34 * plead, 0.0, 0.16 * plead);
+            pose.hands = [Vec3::new(-0.084, 0.240 + sigh * 0.004, 0.055), Vec3::new(0.084, 0.240 + sigh * 0.004, 0.055)];
+            target_yaw = dir * 0.45;
+        } else if idle {
+            // Can't stand still: little hops, swaying, and a wave to the player.
+            let b = beat * 5.2 + id * 1.7;
+            let up = b.sin().abs();
+            hop = up * 0.085 * zip;
+            let sway = (b * 0.5).sin();
+            pose.hip = Vec3::new(sway * 0.010, 0.222 + 0.010 * up, 0.0);
+            pose.lean = Vec3::new(0.02, sway * 0.22, -sway * 0.08);
+            pose.head = Vec3::new(-0.06, -sway * 0.12, sway * 0.16);
+            pose.hands = [Vec3::new(-0.118 + sway * 0.03, 0.290, 0.050 + sway * 0.05), Vec3::new(0.118 + sway * 0.03, 0.290, 0.050 - sway * 0.05)];
+            if (beat * 0.19 + id * 0.27).fract() < 0.30 {
+                pose.hands[1] = Vec3::new(0.150 + (beat * 13.0).sin() * 0.030, 0.525, 0.030);
+            }
+            target_yaw = dir * 0.40;
+        } else if w.state == State::Blocking {
             let br = (t * 1.9 + id).sin();
             pose.hip.y += br * 0.0012;
             pose.lean.x = 0.02 + br * 0.012;
-            pose.head = Vec3::new(0.02 * br, 0.5 * ((t * 0.37 + id * 1.9).sin() * 1.8).clamp(-1.0, 1.0), 0.0);
+            pose.head = Vec3::new(0.02 * br, 0.5 * ((t * 0.37 + id * 1.9).sin() * 1.8).clamp(-1.0, 1.0), 0.10 * (t * 2.3 + id).sin());
         }
         match w.state {
             State::Climbing => {
@@ -529,7 +689,7 @@ pub fn sync_walkers(
                 }
                 pose.hip = Vec3::new(((cyc * PI).sin()) * 0.008, 0.215, -0.022);
                 pose.lean = Vec3::new(0.10, 0.0, (cyc * PI).sin() * 0.07);
-                pose.head = Vec3::new(-0.42, (cyc * PI).sin() * 0.15, 0.0);
+                pose.head = Vec3::new(-0.42, (cyc * PI).sin() * 0.15 + out * 0.6, 0.0);
                 if crossed(0.6, wv.beat, p) {
                     let s = if (w.y & 1) == 0 { 1.0 } else { -1.0 };
                     fx.write(Fx::AxeBite(pos + Vec3::new(dir * 0.27, 1.45, 0.19 * s), Vec3::new(-dir, 0.2, 0.3)));
@@ -556,9 +716,9 @@ pub fn sync_walkers(
                 target_yaw = 0.0;
                 let push = (t * 2.3 + id).sin();
                 pose.feet = [Vec3::new(-0.078, 0.0, 0.012), Vec3::new(0.078, 0.0, -0.004)];
-                pose.hip.y = 0.213;
+                pose.hip.y = 0.213 + 0.008 * (t * 4.6 + id).sin();
                 pose.hands = [Vec3::new(-0.205, 0.405 + push * 0.004, 0.035), Vec3::new(0.205, 0.405 - push * 0.004, 0.035)];
-                pose.lean.z = push * 0.015;
+                pose.lean.z = push * 0.055;
             }
             State::Tunnel => {
                 // One heavy swing per cell: the blow lands as the rock gives way.
@@ -571,7 +731,7 @@ pub fn sync_walkers(
                 pose.hands = [pose.tool + along * 0.062 + Vec3::X * -0.004, pose.tool - along * 0.018];
                 pose.lean = Vec3::new(0.34 - 0.30 * up, 0.18 * (up - 0.5), 0.0);
                 pose.hip.y -= 0.012 * (1.0 - up);
-                pose.head = Vec3::new(-0.10, 0.0, 0.0);
+                pose.head = Vec3::new(-0.10, out * 0.6, 0.06 * (up - 0.5));
                 if crossed(0.13, wv.beat, p) && w.count == 0 {
                     fx.write(Fx::Pick(pos + Vec3::new(dir * 0.62, 0.62, 0.15), Vec3::new(-dir, 0.35, 0.35)));
                 }
@@ -605,7 +765,9 @@ pub fn sync_walkers(
                 pose.hands[0] = Vec3::new(-0.088, 0.300, 0.062);
                 pose.lean = Vec3::new(0.40 - 0.16 * up, 0.12 * (0.5 - up), 0.0);
                 pose.hip.y -= 0.016;
-                pose.head = Vec3::new(0.10, 0.0, 0.0);
+                // Bopping along with the hammer.
+                pose.lean.z = 0.07 * (p * TAU).sin();
+                pose.head = Vec3::new(0.04, out * 0.75, -0.14 * (p * TAU).sin());
                 let pw = (wv.beat * 2.0 + 0.25).fract();
                 if crossed(0.35, pw, u) {
                     fx.write(Fx::Hammer(pos + Vec3::new(dir * 0.62, 0.10, 0.2)));
@@ -622,19 +784,24 @@ pub fn sync_walkers(
                     pose.feet[i].y = y;
                     pose.toe[i] = toe;
                 }
-                pose.hands[1] = Vec3::new(0.115 + (t * 15.0).sin() * 0.03, 0.555, 0.03);
-                pose.head.y = -0.7;
+                // Home! Both arms up and hopping.
+                hop = (p * TAU * 1.5).sin().abs() * 0.16;
+                let wave = (t * 15.0).sin() * 0.03;
+                pose.hands = [Vec3::new(-0.120 + wave, 0.545, 0.03), Vec3::new(0.120 + wave, 0.545, 0.03)];
+                pose.head = Vec3::new(-0.10, -0.7, 0.15 * (t * 7.0).sin());
                 scale *= 1.0 - 0.9 * ((p - 0.65) / 0.35).max(0.0);
                 stiff = 24.0;
             }
             State::Falling if gliding => {
                 let sw = (t * 2.0 + id).sin();
                 pose.hands = [Vec3::new(-0.060, 0.500, 0.028), Vec3::new(0.060, 0.500, 0.028)];
-                pose.feet = [Vec3::new(-0.030, 0.012 + 0.02 * sw, -0.03 + 0.035 * sw), Vec3::new(0.030, 0.012 - 0.02 * sw, -0.03 - 0.035 * sw)];
-                pose.toe = [0.5; 2];
+                // Legs paddle with delight.
+                let kick = (t * 7.5 + id).sin();
+                pose.feet = [Vec3::new(-0.034, 0.030 + 0.022 * kick, 0.010 + 0.070 * kick), Vec3::new(0.034, 0.030 - 0.022 * kick, 0.010 - 0.070 * kick)];
+                pose.toe = [0.35 - 0.3 * kick, 0.35 + 0.3 * kick];
                 pose.hip.y = 0.236;
-                pose.head = Vec3::new(0.12, sw * 0.35, 0.0);
-                target_yaw = dir * 0.95;
+                pose.head = Vec3::new(-0.04, sw * 0.25, sw * 0.16);
+                target_yaw = dir * 0.70;
                 stiff = 9.0;
             }
             State::Falling => {
@@ -671,33 +838,24 @@ pub fn sync_walkers(
             }
         }
         // Those who stand and wait make room for each other.
-        let idle = w.state == State::Walking && !striding;
         let spot = if idle { Vec2::new((id * 0.618).fract() - 0.5, (id * 0.382).fract() - 0.5) * Vec2::new(0.9, 1.1) } else { Vec2::ZERO };
         wv.spread += (spot - wv.spread) * (1.0 - (-live * 7.0).exp());
         pos += Vec3::new(wv.spread.x, 0.0, wv.spread.y);
         if w.state == State::Walking {
-            match moods.of(wv.id) {
-                Some(Mood::Glad) => {
-                    let j = (t * 9.0 + id).sin();
-                    pose.hands = [Vec3::new(-0.125, 0.53 + 0.02 * j, 0.03), Vec3::new(0.125, 0.53 - 0.02 * j, 0.03)];
-                    pose.head.x -= 0.18;
-                    if idle {
-                        pos.y += (t * 7.0 + id).sin().abs() * 0.22 * speed.min(1.0);
-                    }
+            if glad && (wv.joy > 0.0 || mood == Some(Mood::Glad)) && w.burst.is_none() {
+                let j = (t * 9.0 + id).sin();
+                pose.hands = cheer(0.02 * j);
+                pose.head.x -= 0.10;
+                if idle {
+                    hop = (t * 7.0 + id).sin().abs() * 0.24 * speed.min(1.0) * zip;
                 }
-                Some(Mood::Scared) => {
-                    let j = (t * 31.0 + id).sin() * 0.006;
-                    pose.hands = [Vec3::new(-0.062 + j, 0.445, 0.060), Vec3::new(0.062 + j, 0.445, 0.060)];
-                    pose.lean.x -= 0.10;
-                    pose.head = Vec3::new(0.10, j * 30.0, 0.0);
-                }
-                Some(Mood::Sad) => {
-                    pose.lean.x += 0.20;
-                    pose.head = Vec3::new(0.55, (t * 1.6 + id).sin() * 0.12, 0.0);
-                    pose.hands = [Vec3::new(-0.088, 0.245, 0.045), Vec3::new(0.088, 0.245, 0.045)];
-                }
-                None => {}
+            } else if mood == Some(Mood::Scared) {
+                let j = (t * 31.0 + id).sin() * 0.006;
+                pose.hands = [Vec3::new(-0.062 + j, 0.445, 0.060), Vec3::new(0.062 + j, 0.445, 0.060)];
+                pose.lean.x -= 0.10;
+                pose.head = Vec3::new(0.10, j * 30.0, 0.0);
             }
+            wv.joy = (wv.joy - live).max(0.0);
         }
         if stoop > 0.01 && !matches!(w.state, State::Climbing | State::Rope) {
             let low = pose.hip.y - 0.095 * stoop;
@@ -720,6 +878,7 @@ pub fn sync_walkers(
         if wv.vel.y < -3.0 && vel.y > -1.0 && born >= 1.0 && w.state == State::Walking {
             let hit = (-wv.vel.y / 7.0).min(1.0);
             wv.give_v -= hit * 1.5;
+            wv.joy = wv.joy.max(0.8);
             fx.write(Fx::Land(pos + Vec3::Z * 0.15, if w.glider { hit * 0.4 } else { hit }));
         }
         let acc = ((vel - wv.vel) / live.max(1e-4)).clamp_length_max(90.0);
@@ -764,8 +923,8 @@ pub fn sync_walkers(
         wv.yaw += dy * (1.0 - (-dt * 11.0).exp());
         let swing = if gliding { (t * 1.7 + id * 1.3).sin() * 0.13 * wv.chute.clamp(0.0, 1.0) } else { 0.0 };
         let tumble = if doomed_fall { (t * 6.0 + id).sin() * 0.5 } else { 0.0 };
-        tf.translation = pos;
-        tf.rotation = Quat::from_rotation_z(-swing * 0.8 + tumble) * Quat::from_rotation_y(wv.yaw);
+        tf.translation = pos + Vec3::Y * hop;
+        tf.rotation = Quat::from_rotation_z(-swing * 0.8 + tumble) * Quat::from_rotation_y(wv.yaw + spin);
         tf.scale = scale * SCALE;
         vpos.0.insert(wv.id as usize, pos);
 
@@ -785,13 +944,23 @@ pub fn sync_walkers(
             wv.blink = 1.6 + ((id * 7.7 + t).sin() * 0.5 + 0.5) * 3.2;
         }
         let shut = if wv.blink < 0.0 { ((-wv.blink / 0.13) * PI).sin() } else { 0.0 };
-        let wide = if falling || w.burst.is_some() { 0.35 } else { 0.0 };
+        let wide = match look {
+            Look::Gasp => 0.35,
+            Look::Sad => -0.38,
+            Look::Glad => 0.0,
+        };
         let open = wv.chute.clamp(0.0, 1.35);
         let show = |on: bool| if on { Visibility::Inherited } else { Visibility::Hidden };
         let mut stack: Vec<Entity> = kids.iter().collect();
         while let Some(c) = stack.pop() {
             if let Ok(ch) = children.get(c) {
                 stack.extend(ch.iter());
+            }
+            if let Ok((face, mut mesh)) = faces.get_mut(c) {
+                let want = &face.0[look as usize];
+                if mesh.0 != *want {
+                    mesh.0 = want.clone();
+                }
             }
             let Ok((part, mut pt, mut pv)) = parts.get_mut(c) else { continue };
             match part.0 {

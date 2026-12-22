@@ -160,7 +160,7 @@ def fall(d, w):
 
 
 # ---------- the zemming (body space: origin at the hips) ----------
-EY, EZ, EX = 0.296, 0.048, 0.0295
+EY, EZ, EX = 0.297, 0.047, 0.0315
 
 
 def torso(p):
@@ -191,18 +191,13 @@ def head(p):
     q = mx(p)
     d = ell(p, (0, 0.302, -0.006), (0.071, 0.072, 0.074))
     d = su(d, ell(p, (0, 0.255, 0.018), (0.049, 0.044, 0.046)), 0.032)
-    d = su(d, ell(q, (0.036, 0.262, 0.037), (0.024, 0.022, 0.021)), 0.02)      # cheeks
+    d = su(d, ell(q, (0.041, 0.2655, 0.040), (0.026, 0.0235, 0.022)), 0.016)      # cheeks, pushed up by the smile
     d = su(d, ell(p, (0, 0.219, 0.046), (0.02, 0.014, 0.017)), 0.018)           # chin
     d = su(d, cap(q, (0.012, 0.327, 0.060), (0.048, 0.323, 0.044), 0.008), 0.014)  # brow
-    d = ss(d, ell(q, (EX, EY, EZ + 0.024), (0.021, 0.0165, 0.017)), 0.010)      # sockets
+    d = ss(d, ell(q, (EX, EY, EZ + 0.024), (0.0245, 0.0205, 0.018)), 0.010)      # sockets
     d = su(d, cap(p, (0, 0.302, 0.064), (0, 0.273, 0.083), 0.0068, 0.0105), 0.010)
     d = su(d, ell(q, (0.0105, 0.270, 0.077), (0.0075, 0.0062, 0.0085)), 0.005)
     d = ss(d, ell(q, (0.0062, 0.2645, 0.083), (0.0032, 0.0028, 0.005)), 0.002)
-    bend = 26 * p[:, 0] ** 2
-    m = p - np.stack([0 * bend, bend, -0.8 * bend * 2], -1)
-    d = su(d, cap(m, (-0.017, 0.2435, 0.066), (0.017, 0.2435, 0.066), 0.0042), 0.005)
-    d = su(d, cap(m, (-0.013, 0.2355, 0.066), (0.013, 0.2355, 0.066), 0.005), 0.005)
-    d = ss(d, cap(m, (-0.021, 0.2398, 0.074), (0.021, 0.2398, 0.074), 0.0022), 0.002)
     e = rot(q, 1, -0.35, (0.069, 0.288, -0.006))
     ear = ell(e, (0.073, 0.288, -0.008), (0.0075, 0.021, 0.0145))
     ear = ss(ear, ell(e, (0.081, 0.290, -0.005), (0.006, 0.013, 0.008)), 0.004)
@@ -242,18 +237,69 @@ def hair(p):
 
 
 def eyes(p):
-    return ln(mx(p) - V(EX, EY, EZ)) - 0.0185
+    return ln(mx(p) - V(EX, EY, EZ)) - 0.0222
 
 
 def lids(p):
     q = mx(p) - V(EX, 0, 0)
-    s = np.abs(ln(q) - 0.0198) - 0.0011
+    s = np.abs(ln(q) - 0.0236) - 0.0012
     return np.maximum(s, -q[:, 1] * 1.0 - 0.0005)
 
 
-def brows(p):
-    return cap(mx(p) * V(1, 1, 1), (0.013, 0.3300, 0.0725), (0.046, 0.3270, 0.0560), 0.0052, 0.0034) \
-        + 0.0006 * np.sin(p[:, 0] * 1400)
+def arc(p, pts, r0=0.0050, r1=0.0036):
+    """A pair of eyebrows through (x, y, z) points, inner end first."""
+    d = np.minimum(cap(mx(p), pts[0], pts[1], r0), cap(mx(p), pts[1], pts[2], r0, r1))
+    return d + 0.0006 * np.sin(p[:, 0] * 1400)
+
+
+GLAD_BROWS = ((0.015, 0.3340, 0.0700), (0.032, 0.3400, 0.0640), (0.050, 0.3310, 0.0520))
+SAD_BROWS = ((0.012, 0.3420, 0.0690), (0.030, 0.3340, 0.0660), (0.049, 0.3240, 0.0540))
+GASP_BROWS = ((0.014, 0.3440, 0.0670), (0.032, 0.3480, 0.0610), (0.050, 0.3400, 0.0500))
+
+
+def mouth(kind, skin, y=0.0, w=1.0, lift=0.0030):
+    """A mouth lying on a face: (distance field, colour). `y` shifts it, `w` scales it."""
+    def flat(p):
+        a, b = p[:, 0] / w, (p[:, 1] - 0.2450 - y) / w
+        if kind == "glad":      # wide open and laughing, corners up
+            return a, b, np.maximum(b - 0.0045 - 8.5 * a * a, -0.0190 + 25.0 * a * a - b) * 0.75
+        if kind == "sad":       # a trembling arch, corners down
+            return a, b, np.maximum(np.abs(b + 0.0030 + 14.0 * a * a) - 0.0036, np.abs(a) - 0.021) * 0.85
+        return a, b, (np.hypot(a / 0.0125, (b + 0.0040) / 0.0150) - 1) * 0.0125
+
+    def f(p):
+        return np.maximum(np.maximum(np.abs(skin(p) - lift + 0.004) - 0.004, flat(p)[2] * w), 0.02 - p[:, 2])
+
+    def color(p):
+        a, b, d = flat(p)
+        c = np.tile(lin("5a0f1c"), (len(p), 1))
+        if kind == "sad":
+            return np.tile(lin("8a2f38"), (len(p), 1))
+        c = np.where((np.hypot(a / 0.017, (b + 0.0190) / 0.0085) < 1)[:, None], lin("f0687a"), c)
+        if kind == "glad":
+            c = np.where((b > -0.0030 + 8.5 * a * a)[:, None], lin("ffffff"), c)
+        return c
+    return f, color
+
+
+def face(kind, skin, brow, y=0.0, w=1.0, lift=0.0030, out=0.0):
+    """Eyebrows and mouth in one mesh, so changing the expression only swaps a mesh."""
+    m, mc = mouth(kind, skin, y, w, lift)
+    pts = [(x, h, z + out) for x, h, z in dict(glad=GLAD_BROWS, sad=SAD_BROWS, gasp=GASP_BROWS)[kind]]
+
+    def tear(p):
+        if kind != "sad":
+            return np.full(len(p), 9.0)
+        return su(ell(p, (0.047, 0.2600, 0.0600), (0.0070, 0.0080, 0.0060)), cap(p, (0.047, 0.262, 0.0600), (0.046, 0.2755, 0.0610), 0.0045, 0.0015), 0.003)
+
+    def f(p):
+        return np.minimum(np.minimum(arc(p, pts), m(p)), tear(p))
+
+    def color(p):
+        c = mc(p)
+        c = np.where((tear(p) < 0.0012)[:, None], lin("4fb8ff"), c)
+        return np.where((p[:, 1] > 0.312)[:, None], lin(brow), c)
+    return f, color
 
 
 def upper_arm(p):
@@ -472,10 +518,9 @@ def hatch(p):
 SK = "f0bd9b"
 skin_paint = paint(
     SK,
-    ("e08a72", lambda p: 0.55 * fall(ln((mx(p) - V(0.044, 0.262, 0.05)) * V(1, 1, 0.5)) - 0.004, 0.018)),
+    ("ee6a58", lambda p: 0.75 * fall(ln((mx(p) - V(0.050, 0.264, 0.05)) * V(1, 1, 0.5)) - 0.006, 0.013)),
     ("dd8068", lambda p: 0.5 * fall(ln(p - V(0, 0.271, 0.088)) - 0.004, 0.012)),
     ("e2917a", lambda p: 0.6 * fall(0.074 - np.abs(p[:, 0]), 0.004)),
-    ("b9564c", lambda p: 0.85 * fall(np.maximum(np.abs(p[:, 1] - 0.2395 - 26 * p[:, 0] ** 2) - 0.0055, np.abs(p[:, 0]) - 0.017), 0.0030) * (p[:, 2] > 0.055)),
 )
 
 
@@ -488,7 +533,11 @@ def eye_paint(p):
     iris = lin("4d2f17") * (1 - spoke[:, None]) + lin("a56a33") * spoke[:, None]
     c = np.where((a < 0.50)[:, None], iris, c)
     c = np.where((np.abs(a - 0.48) < 0.04)[:, None], lin("24140a"), c)
-    return np.where((a < 0.24)[:, None], lin("050404"), c)
+    c = np.where((a < 0.27)[:, None], lin("050404"), c)
+    # The sparkle sits on the same side in both eyes, as from one light.
+    side = np.sign(p[:, 0])
+    shine = np.arccos(np.clip(q[:, 0] * -0.17 * side + q[:, 1] * 0.19 + q[:, 2] * 0.967, -1, 1))
+    return np.where((shine < 0.15)[:, None], lin("ffffff"), c)
 
 
 def canopy_paint(p):
@@ -499,15 +548,16 @@ def canopy_paint(p):
     return np.where(seam[:, None], c * 0.45, c)
 
 
+GLAD, SAD, GASP = (face(k, head, "4a2a14") for k in ("glad", "sad", "gasp"))
 wood = lambda f: paint("c98f55", ("aab0b8", f))
 PARTS = [
     ("torso", torso, (-.12, 0, -.07), (.12, .24, .07), 1.0, paint("d2261f", ("8f1512", lambda p: 1.0 * (torus(rot(p, 0, 0.16, (0, 0.196, 0.002)), (0, 0.196, 0.002), 0.0345, 0.0052) < 0.002)))),
     ("pelvis", pelvis, (-.08, -.07, -.06), (.08, .05, .06), 1.2, paint("ffffff")),
     ("head", head, (-.1, .14, -.09), (.1, .39, .1), 0.8, skin_paint),
     ("hair", hair, (-.09, .24, -.1), (.09, .5, .12), 0.9, paint("6b3f1f")),
-    ("eyes", eyes, (-.05, .27, .02), (.05, .32, .07), 0.7, eye_paint),
-    ("lids", lids, (-.052, -.023, -.023), (.052, .023, .023), 0.55, paint("dc9f80")),
-    ("brows", brows, (-.055, .31, .04), (.055, .335, .085), 0.7, paint("4a2a14")),
+    ("eyes", eyes, (-.057, .27, .02), (.057, .325, .075), 0.6, eye_paint),
+    ("lids", lids, (-.057, -.026, -.026), (.057, .026, .026), 0.55, paint("dc9f80")),
+    ("brows", GLAD[0], (-.06, .215, .03), (.06, .355, .1), 0.5, GLAD[1]),
     ("upper_arm", upper_arm, (-.035, -.095, -.035), (.035, .035, .035), 0.9, paint("d2261f", (SK, lambda p: (p[:, 1] < -0.0545) * 1.0))),
     ("forearm", forearm, (-.03, -.115, -.03), (.03, .02, .03), 0.72, paint(SK, ("e09a80", lambda p: 0.7 * fall(p[:, 1] + 0.098, 0.006)))),
     ("thigh", thigh, (-.045, -.155, -.045), (.045, .05, .045), 1.2, paint("ffffff")),
@@ -528,6 +578,8 @@ PARTS = [
     ("rock_c", rock(9), (-1.1, -.95, -1), (1.1, .95, 1), 26.0, paint("ffffff")),
     ("arch", arch, (-1.5, -.03, -.65), (1.5, 3.4, .65), 11.0, paint("ffffff")),
     ("hatch", hatch, (-1.3, -.3, -1.3), (1.3, .3, 1.3), 10.0, paint("b8bcc2", ("c98a3a", lambda p: (np.minimum(torus(p, (0, 0.17, 0), 1.03, 0.08), torus(p, (0, -0.17, 0), 1.03, 0.08)) < 0) * 1.0))),
+    ("sad", SAD[0], (-.06, .215, .03), (.06, .355, .1), 0.5, SAD[1]),
+    ("gasp", GASP[0], (-.06, .215, .03), (.06, .365, .1), 0.5, GASP[1]),
 ]
 
 
