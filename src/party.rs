@@ -257,7 +257,7 @@ fn stand(b: &mut MeshBuf, city: usize, at: Vec3, nth: usize) {
             }
         }
         // London: barrels, or Guy Fawkes in straw.
-        1 if nth % 2 == 0 => {
+        1 if nth.is_multiple_of(2) => {
             for (x, y) in [(-0.55, 0.0), (0.55, 0.0), (0.0, 1.15)] {
                 lathe(b, at + v(x, y, 0.0), &[(0.38, 0.0), (0.52, 0.35), (0.52, 0.75), (0.38, 1.12), (0.0, 1.12)], WOOD);
                 for r in [0.28, 0.78] {
@@ -319,7 +319,7 @@ fn stand(b: &mut MeshBuf, city: usize, at: Vec3, nth: usize) {
         }
         4 => tree(b, at, 1.25, &[BLOSSOM, [1.0, 0.76, 0.84, 1.0], [0.94, 0.50, 0.65, 1.0]], None),
         // Seoul: persimmon trees and stone lanterns.
-        5 if nth % 2 == 0 => tree(b, at, 1.1, &[[0.62, 0.30, 0.05, 1.0], [0.72, 0.18, 0.05, 1.0], [0.80, 0.46, 0.08, 1.0]], Some(ORANGE)),
+        5 if nth.is_multiple_of(2) => tree(b, at, 1.1, &[[0.62, 0.30, 0.05, 1.0], [0.72, 0.18, 0.05, 1.0], [0.80, 0.46, 0.08, 1.0]], Some(ORANGE)),
         5 => {
             let stone = [0.56, 0.55, 0.58, 1.0];
             lathe(b, at, &[(0.55, 0.0), (0.50, 0.25), (0.20, 0.35), (0.18, 1.3), (0.50, 1.5), (0.50, 1.65)], stone);
@@ -357,7 +357,7 @@ fn stand(b: &mut MeshBuf, city: usize, at: Vec3, nth: usize) {
             beam(b, at + v(-0.75, 2.5, 0.0), at + v(-0.75, 4.4, 0.0), 0.02, BLACK);
         }
         // Hanoi: peach blossom, and kumquats in a pot.
-        8 if nth % 2 == 0 => tree(b, at, 1.1, &[PEACH, BLOSSOM, [0.90, 0.24, 0.42, 1.0]], None),
+        8 if nth.is_multiple_of(2) => tree(b, at, 1.1, &[PEACH, BLOSSOM, [0.90, 0.24, 0.42, 1.0]], None),
         _ => {
             lathe(b, at, &[(0.42, 0.0), (0.60, 0.55), (0.66, 0.62), (0.60, 0.70), (0.0, 0.70)], BLUE);
             for (y, r) in [(1.1, 0.72), (1.7, 0.60), (2.2, 0.40)] {

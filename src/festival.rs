@@ -201,6 +201,7 @@ fn rice(mut commands: Commands, game: Res<Game>, kit: Res<Kit>, mut meshes: ResM
 }
 
 /// Petals, confetti and fireworks.
+#[allow(clippy::too_many_arguments)]
 fn air(time: Res<Time>, game: Res<Game>, settings: Res<Settings>, rig: Res<CamRig>, mut ps: ResMut<Particles>, mut at: EventWriter<PlayAt>, mut owed: Local<f32>, mut fuse: Local<f32>) {
     if game.world != EVENTS || settings.particles == 0 || !game.running_any() {
         return;
