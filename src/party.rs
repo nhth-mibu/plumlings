@@ -17,7 +17,7 @@ const MOONLIGHT: [f32; 4] = [0.98, 0.88, 0.52, 1.0];
 const CLOUD: [f32; 4] = [0.93, 0.94, 0.98, 1.0];
 
 /// A small, light ellipsoid for things that come in dozens.
-fn bead(b: &mut MeshBuf, at: Vec3, r: Vec3, c: [f32; 4]) {
+pub(crate) fn bead(b: &mut MeshBuf, at: Vec3, r: Vec3, c: [f32; 4]) {
     const N: u32 = 5;
     let base = b.pos.len() as u32;
     for i in 0..=N {
@@ -422,8 +422,9 @@ pub fn decorations(sim: &Sim, city: usize) -> MeshBuf {
     }
     // Strings only where they hang clear, between neighbours at about the same height.
     if matches!(city, 0 | 4 | 5 | 7 | 8) {
-        for s in spots.windows(2) {
-            let (p, q) = (s[0], s[1]);
+        for (i, p) in spots.iter().enumerate() {
+            let Some(q) = spots[i + 1..].iter().find(|q| q.0 - p.0 >= 6 && (p.1 - q.1).abs() < 3) else { continue };
+            let (p, q) = (*p, *q);
             let clear = (p.0..=q.0).all(|x| (3..6).all(|k| matches!(sim.get(x, p.1.max(q.1) + k), Cell::Air) || p.1.max(q.1) + k >= sim.h));
             if (6..15).contains(&(q.0 - p.0)) && (p.1 - q.1).abs() < 3 && clear {
                 for s in [p, q] {

@@ -8,7 +8,7 @@ use crate::terrain::MeshBuf;
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
-use zemmings_core::{Event, Fate, Gizmo, Kind, Prop, HISS, SWING, TOPPLE};
+use zemmings_core::{Event, Fate, Gizmo, Kind, Prop, EVENTS, HISS, SWING, TOPPLE};
 
 pub struct LandmarkPlugin;
 
@@ -678,13 +678,15 @@ fn steam(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut at: Ev
     let n = owed.floor();
     *owed -= n;
     let fire = game.land() == 2;
+    // On Bastille Day they are fountains of sparks.
+    let sparks = game.world == EVENTS && game.city == 0;
     let mut r = ps.rng();
     was.resize(game.sim.gizmos.len(), false);
     for (g, was) in game.sim.gizmos.iter().zip(was.iter_mut()) {
         let Kind::Jet { h, off, clock, .. } = g.kind else { continue };
         let (on, soon) = (g.blowing(), clock + HISS >= off);
         if on && !*was {
-            at.write(PlayAt(if fire { Sfx::Sizzle } else { Sfx::Splash }, middle(g), if game.demo { 0.2 } else { 0.7 }));
+            at.write(PlayAt(if fire || sparks { Sfx::Sizzle } else { Sfx::Splash }, middle(g), if game.demo { 0.2 } else { 0.7 }));
         }
         *was = on;
         if !on && !soon {
@@ -694,6 +696,21 @@ fn steam(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut at: Ev
         for _ in 0..if on { n as i32 } else { (n * 0.3) as i32 + (r.f() < 0.3) as i32 } {
             let life = if on { r.r(0.45, 0.65) } else { r.r(0.3, 0.6) };
             let up = if on { h / 0.55 * r.r(0.75, 1.1) } else { r.r(0.8, 1.8) };
+            if sparks {
+                ps.add(Puff {
+                    pos: v(g.x as f32 + r.r(0.3, 0.7) * w, g.y as f32 + 0.15, r.r(-0.3, 0.5)),
+                    vel: v(r.r(-1.8, 1.8), up * 1.5, r.r(-0.6, 0.6)),
+                    life: life * 1.5,
+                    size: (0.28, 0.06),
+                    from: Vec4::new(1.0, 0.62, 0.04, 1.0),
+                    to: Vec4::new(0.95, 0.16, 0.02, 1.0),
+                    tile: Tile::Drop,
+                    gravity: 11.0,
+                    stretch: 0.04,
+                    ..default()
+                });
+                continue;
+            }
             let (from, to) = if fire {
                 (Vec4::new(1.0, 0.72, 0.18, 0.95), Vec4::new(0.85, 0.12, 0.02, 0.0))
             } else {

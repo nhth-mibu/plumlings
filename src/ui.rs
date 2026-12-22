@@ -490,6 +490,8 @@ fn rebuild_ui(
                         let landmark = !feast && i >= CLASSIC;
                         let bg = if feast && open {
                             FEAST
+                        } else if feast {
+                            Color::srgba(0.05, 0.02, 0.05, 0.74)
                         } else if landmark && open {
                             Color::srgba(0.16, 0.08, 0.30, 0.88)
                         } else if !open {
@@ -515,7 +517,7 @@ fn rebuild_ui(
                             BorderRadius::all(Val::Px(16.0)),
                         ))
                         .with_children(|c| {
-                            let ink = if open { LIGHT } else { SOFT.with_alpha(0.6) };
+                            let ink = if open { LIGHT } else { SOFT.with_alpha(if w == EVENTS { 0.9 } else { 0.6 }) };
                             c.spawn(b.text(
                                 if feast { format!("{}  ·  {}", CITIES[i].name, FESTIVALS[i].name) } else if landmark { format!("Landmark  {}", CITIES[city_of(w, i)].name) } else { format!("{}-{}  {}", w + 1, i + 1, CITIES[city_of(w, i)].name) },
                                 17.0,

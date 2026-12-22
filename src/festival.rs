@@ -4,17 +4,21 @@
 use crate::audio::{PlayAt, Sfx};
 use crate::fx::{Particles, Puff, Tile};
 use crate::game::{CamRig, Game, Kit, LevelEntity, Play};
+use crate::landmarks::v;
+use crate::look::CITIES;
+use crate::party::bead;
 use crate::settings::Settings;
+use crate::terrain::{liquid_key, MeshBuf};
 use bevy::prelude::*;
 use chrono::{Datelike, Days, NaiveDate};
 use std::f32::consts::TAU;
-use zemmings_core::EVENTS;
+use zemmings_core::{Cell, Prop, EVENTS};
 
 pub struct FestivalPlugin;
 
 impl Plugin for FestivalPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, (decorate, air).after(Play));
+        app.add_systems(Update, (decorate, rice, air).after(Play));
     }
 }
 
@@ -59,7 +63,7 @@ pub const FESTIVALS: [Festival; 9] = [
     Festival { name: "Bastille Day", day: Day::Fixed(7, 14), span: (7, 7), story: "On the fourteenth of July the whole of Paris is out on the quays, waiting for the sky to light up. Somebody has set off the ground fountains early." },
     Festival { name: "Bonfire Night", day: Day::Fixed(11, 5), span: (7, 7), story: "Remember, remember the fifth of November. In 1605 there was gunpowder in the cellars of Parliament. Tonight there are only zemmings." },
     Festival { name: "Ferragosto", day: Day::Fixed(8, 15), span: (7, 7), story: "In the middle of August Rome shuts its shops and goes to the sea. The holiday is as old as Emperor Augustus. The melon is this morning's." },
-    Festival { name: "Christmas in Copenhagen", day: Day::Fixed(12, 24), span: (23, 7), story: "Hearts of woven paper hang in every window, and the whole family dances round the tree. Someone has locked the door from the inside. Luckily there is another way in." },
+    Festival { name: "Christmas", day: Day::Fixed(12, 24), span: (23, 7), story: "Hearts of woven paper hang in every window, and the whole family dances round the tree. Someone has locked the door from the inside. Luckily there is another way in." },
     Festival { name: "Cherry blossom", day: Day::Fixed(3, 30), span: (10, 11), story: "For a week or so, all of Tokyo sits under the cherry trees and looks up. Then the wind comes, and the petals fly. So can you." },
     Festival { name: "Chuseok", day: Day::Moon(&CHUSEOK), span: (7, 7), story: "The harvest is in and the moon is full. In Seoul people go home to their families, share rice cakes and make a wish. They say a rabbit up there is pounding rice too." },
     Festival { name: "Tulip festival", day: Day::Fixed(4, 15), span: (14, 15), story: "Tulips grew in the gardens of Istanbul long before Holland heard of them. Every April millions of them open at once, terrace above terrace." },
@@ -114,13 +118,19 @@ pub fn when(f: &Festival, today: NaiveDate) -> String {
     }
 }
 
+/// With its city, such as "Tet in Hanoi".
+fn full_name(f: &Festival) -> String {
+    let city = FESTIVALS.iter().position(|g| g.name == f.name).map_or("", |i| CITIES[i].name);
+    format!("{} in {city}", f.name)
+}
+
 /// One line for the world menu: what is on, or what comes next.
 pub fn headline(today: NaiveDate) -> String {
     if let Some(f) = FESTIVALS.iter().filter(|f| f.is_on(today)).min_by_key(|f| f.next(today).map(|w| w.1)) {
-        return format!("{}. {}", f.name, when(f, today));
+        return format!("{}. {}", full_name(f), when(f, today));
     }
     let next = FESTIVALS.iter().filter_map(|f| Some((f.next(today)?.0, f))).min_by_key(|n| n.0);
-    next.map_or(String::new(), |(_, f)| format!("Next: {}. {}", f.name, when(f, today)))
+    next.map_or(String::new(), |(_, f)| format!("Next: {}. {}", full_name(f), when(f, today)))
 }
 
 /// Puts up the decorations with an event's level.
@@ -134,6 +144,61 @@ fn decorate(mut commands: Commands, game: Res<Game>, kit: Res<Kit>, mut meshes: 
 
 #[derive(Component)]
 struct Decorations;
+
+const RICE: [f32; 4] = [0.98, 0.80, 0.42, 1.0];
+const FRONT: f32 = 1.52;
+const BACK: f32 = -1.82;
+
+/// The harvest in Seoul's granary, and which cells it was last drawn for.
+#[derive(Component)]
+struct Rice(u64);
+
+/// Loose snow pours like rice, so in Seoul it is rice: pale grains drawn over it.
+fn rice(mut commands: Commands, game: Res<Game>, kit: Res<Kit>, mut meshes: ResMut<Assets<Mesh>>, mut heap: Query<(&mut Rice, &mut Mesh3d)>) {
+    if game.world != EVENTS || game.land() == 1 {
+        return;
+    }
+    let sim = &game.sim;
+    let grain = |x: i32, y: i32| sim.get(x, y) == Cell::Snow;
+    let key = liquid_key(sim, Cell::Snow);
+    if heap.single().is_ok_and(|h| h.0 .0 == key) || !sim.level.grid.contains(&Cell::Snow) {
+        return;
+    }
+    let mut m = MeshBuf::default();
+    for (x, y) in (0..sim.h).flat_map(|y| (0..sim.w).map(move |x| (x, y))).filter(|c| grain(c.0, c.1)) {
+        let (fx, fy) = (x as f32, y as f32);
+        // A skin just outside the ground the rice stands for, without seams between the cells.
+        let edge = |dx: i32, dy: i32| if grain(x + dx, y + dy) { 0.0 } else { 0.06 };
+        let (x0, x1, y1) = (fx - edge(-1, 0), fx + 1.0 + edge(1, 0), fy + 1.0 + edge(0, 1));
+        m.quad([v(x0, fy, FRONT), v(x1, fy, FRONT), v(x1, y1, FRONT), v(x0, y1, FRONT)], Vec3::Z, RICE);
+        if !grain(x, y + 1) {
+            m.quad([v(x0, y1, FRONT), v(x1, y1, FRONT), v(x1, y1, BACK), v(x0, y1, BACK)], Vec3::Y, RICE);
+        }
+        if !grain(x - 1, y) {
+            m.quad([v(x0, fy, BACK), v(x0, fy, FRONT), v(x0, y1, FRONT), v(x0, y1, BACK)], Vec3::NEG_X, RICE);
+        }
+        if !grain(x + 1, y) {
+            m.quad([v(x1, fy, FRONT), v(x1, fy, BACK), v(x1, y1, BACK), v(x1, y1, FRONT)], Vec3::X, RICE);
+        }
+        let mut r = crate::fx::Rng((x * 71 + y * 977 + 5) as u32);
+        for _ in 0..6 {
+            let tone = r.r(0.72, 1.0);
+            bead(&mut m, v(fx + r.f(), fy + r.f(), FRONT), v(0.12, 0.06, 0.05), [tone, tone * 0.84, tone * 0.48, 1.0]);
+        }
+        if !grain(x, y + 1) {
+            for _ in 0..5 {
+                bead(&mut m, v(fx + r.f(), fy + 1.04, r.r(-1.4, 1.4)), v(0.30, 0.13, 0.28), RICE);
+            }
+        }
+    }
+    let mesh = meshes.add(m.into_mesh());
+    if let Ok((mut was, mut old)) = heap.single_mut() {
+        was.0 = key;
+        old.0 = mesh;
+    } else {
+        commands.spawn((LevelEntity, Rice(key), Mesh3d(mesh), MeshMaterial3d(kit.shell.clone()), Transform::default()));
+    }
+}
 
 /// Petals, confetti and fireworks.
 fn air(time: Res<Time>, game: Res<Game>, settings: Res<Settings>, rig: Res<CamRig>, mut ps: ResMut<Particles>, mut at: EventWriter<PlayAt>, mut owed: Local<f32>, mut fuse: Local<f32>) {
@@ -160,7 +225,7 @@ fn air(time: Res<Time>, game: Res<Game>, settings: Res<Settings>, rig: Res<CamRi
         *owed -= 1.0;
         let [red, green, blue] = petals[(r.f() * petals.len() as f32) as usize % petals.len()];
         let c = Vec4::new(red, green, blue, 1.0);
-        let s = r.r(0.07, 0.13);
+        let s = r.r(0.15, 0.25);
         ps.add(Puff {
             pos: Vec3::new(rig.target.x + (r.f() - 0.6) * span * 1.9, rig.target.y + span * r.r(0.1, 0.6), r.r(-6.0, 4.0)),
             vel: Vec3::new(r.r(0.5, 1.8), -r.r(0.5, 1.3), r.r(-0.2, 0.2)),
@@ -173,6 +238,24 @@ fn air(time: Res<Time>, game: Res<Game>, settings: Res<Settings>, rig: Res<CamRi
             ..default()
         });
     }
+    // The bonfire burns taller than any vent.
+    for g in game.sim.gizmos.iter().filter(|g| g.prop == Prop::Bonfire) {
+        for _ in 0..(110.0 * k * dt + r.f()) as usize {
+            let side = r.r(-1.0, 1.0);
+            ps.add(Puff {
+                pos: v(g.x as f32 + g.w as f32 * (0.5 + side * 0.36), g.y as f32 + r.r(0.1, 1.2), r.r(-0.5, 1.2)),
+                vel: v(-side * 1.1, r.r(3.0, 6.5), 0.0),
+                life: r.r(0.4, 0.8),
+                // Solid tongues that shrink: soft ones drown in a bright sky.
+                size: (r.r(0.6, 1.1), 0.05),
+                from: Vec4::new(1.0, r.r(0.30, 0.70), 0.02, 1.0),
+                to: Vec4::new(0.90, 0.08, 0.01, 1.0),
+                tile: Tile::Drop,
+                stretch: 0.07,
+                ..default()
+            });
+        }
+    }
     // Paris, London and Hanoi let off fireworks, high up behind the level.
     if !matches!(game.city, 0 | 1 | 8) {
         return;
@@ -183,7 +266,7 @@ fn air(time: Res<Time>, game: Res<Game>, settings: Res<Settings>, rig: Res<CamRi
     }
     *fuse = r.r(0.8, 2.4);
     let c = Vec3::new(rig.target.x + (r.f() - 0.5) * span * 1.6, rig.target.y + span * r.r(0.25, 0.50), r.r(-14.0, -8.0));
-    let hue = [Vec3::new(9.0, 1.2, 0.6), Vec3::new(8.0, 5.0, 1.0), Vec3::new(1.0, 3.2, 9.0), Vec3::new(1.2, 7.0, 2.0), Vec3::new(8.0, 1.4, 6.0)][(r.f() * 5.0) as usize % 5];
+    let hue = [Vec3::new(0.95, 0.06, 0.03), Vec3::new(1.0, 0.58, 0.03), Vec3::new(0.04, 0.16, 0.90), Vec3::new(0.05, 0.55, 0.12), Vec3::new(0.85, 0.08, 0.50)][(r.f() * 5.0) as usize % 5];
     let (n, size) = ((80.0 * k) as usize, r.r(5.0, 8.5));
     for i in 0..n {
         let a = i as f32 / n as f32 * TAU;
@@ -193,18 +276,18 @@ fn air(time: Res<Time>, game: Res<Game>, settings: Res<Settings>, rig: Res<CamRi
             pos: c,
             vel: Vec3::new(a.cos() * out, a.sin() * out + 0.8, r.r(-1.0, 1.0)),
             life: r.r(1.0, 1.8),
-            size: (0.13, 0.03),
+            // Flat colour, not light: light alone would drown in a bright sky.
+            size: (0.95, 0.22),
             from: hue.extend(1.0),
-            to: (hue * 0.3).extend(0.0),
-            light: 1.0,
-            tile: Tile::Streak,
+            to: hue.extend(1.0),
+            tile: Tile::Drop,
             drag: 1.3,
             gravity: 1.6,
-            stretch: 0.10,
+            stretch: 0.06,
             ..default()
         });
     }
-    ps.add(Puff { pos: c, life: 0.25, size: (0.8, 4.0), from: hue.extend(0.5), to: hue.extend(0.0), light: 1.0, tile: Tile::Glow, ..default() });
+    ps.add(Puff { pos: c, life: 0.25, size: (0.8, 4.0), from: Vec4::new(1.0, 0.95, 0.8, 0.9), to: Vec4::new(1.0, 0.9, 0.7, 0.0), light: 0.5, tile: Tile::Glow, ..default() });
     at.write(PlayAt(Sfx::Sizzle, c, if game.demo { 0.05 } else { 0.16 }));
 }
 

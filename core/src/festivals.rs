@@ -162,16 +162,16 @@ fn shanghai() -> Draft {
 }
 
 fn hanoi() -> Draft {
-    draft(0, 8, "The New Year Pole", "Roll the drum, and the tall pole comes down across the lake. Nobody should stand in between.", 26, &[(30, 5), (2, 4), (1, 5), (9, 0), (32, 5)])
+    draft(0, 8, "The New Year Pole", "Roll the drum, and the tall pole comes down across the lake. Nobody should stand in between.", 28, &[(30, 5), (2, 4), (1, 5), (9, 0), (32, 5)])
         .fill(33, 0, 9, 2, Hazard)
         .fill(13, 4, 6, 1, Steel)
-        .fill(0, 12, 22, 2, Steel)
+        .fill(0, 14, 22, 2, Steel)
         .stop(5, -1)
         .ends((5, 5), (70, 5))
         .tough()
         .crowd(15, 13, 60)
         .skills(&[(Block, 1), (Burst, 1), (Climb, 1)])
-        .gizmo(Prop::Drum, 2, 14, 2, Kind::Ball { dir: 1, fate: Fate::Ready })
+        .gizmo(Prop::Drum, 2, 16, 2, Kind::Ball { dir: 1, fate: Fate::Ready })
         .gizmo(Prop::Pole, 32, 5, 1, Kind::Column { h: 9, dir: 1, fate: Fate::Ready, clock: 0 })
         .gatehouse(52, 5, 0, (63, 5))
         .go(Block, 16, 5, 1)
