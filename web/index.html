@@ -27,6 +27,13 @@
   #clip .row { display: flex; gap: 8px; margin-top: 10px; }
   #clip button { flex: 1; min-height: 48px; font: inherit; color: #08050f; background: #fff; border: 3px solid #08050f; border-radius: 12px; cursor: pointer; }
   #clip button.main { background: #faa842; }
+  /* Phones held sideways: a smaller picture leaves room for the buttons. */
+  @media (max-height: 520px) {
+    #clip .card { width: min(440px, 94vw); padding: 8px 14px; }
+    #clip video { width: auto; height: 42vh; margin: 0 auto; }
+    #clip p { margin: 6px 0 0; }
+    #clip .row { margin-top: 6px; }
+  }
 </style>
 </head>
 <body>
