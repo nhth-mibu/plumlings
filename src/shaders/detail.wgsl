@@ -144,6 +144,12 @@ fn inked(pbr: pbr_types::PbrInput, lit: vec3<f32>, at: vec2<f32>) -> vec4<f32> {
     return vec4(c, 0.42 + 0.36 * facing);
 }
 
+// Whoever a rewind brings back: moonlit paper, with only a hint of the costume's own light and dark.
+fn ghostly(c: vec3<f32>) -> vec3<f32> {
+    let grey = sqrt(clamp(dot(c, vec3(0.30, 0.55, 0.15)), 0.0, 1.0));
+    return mix(vec3(0.26, 0.42, 0.78), vec3(0.86, 0.97, 1.0), grey) + c * 0.06;
+}
+
 @vertex
 fn vertex(v: Vertex) -> VertexOutput {
     var out: VertexOutput;
@@ -250,6 +256,11 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     pbr.material.emissive = vec4(pbr.material.emissive.rgb + pbr.material.base_color.rgb * vec3(1.0, 0.32, 0.18) * rim * detail.glow.w, pbr.material.emissive.a);
     var out: FragmentOutput;
     out.color = inked(pbr, apply_pbr_lighting(pbr).rgb, in.position.xy);
+#ifdef VERTEX_OUTPUT_INSTANCE_INDEX
+    if mesh_functions::get_tag(in.instance_index) == 1u {
+        out.color = vec4(ghostly(out.color.rgb), out.color.a);
+    }
+#endif
     out.color.a -= relief_line;
     return out;
 }

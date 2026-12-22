@@ -337,7 +337,7 @@ fn haunt(
             State::Falling if leg.glider => GLIDE,
             State::Falling => FALL,
             State::Climbing | State::Rope => CLIMB + (step / 2) % 2,
-            State::Blocking => BLOCK,
+            State::Blocking | State::Boost | State::Catch => BLOCK,
             State::Tunnel | State::Drill | State::Stairs | State::Bridge => WORK,
             _ if leg.moving() => step % 4,
             _ => 1,

@@ -220,6 +220,10 @@ pub enum Prop {
     Door,
     Lever,
     Vent,
+    Plate,
+    Boat,
+    Carriage,
+    MineCart,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -268,6 +272,8 @@ pub enum Kind {
     Lever { target: usize, pulled: bool },
     /// Quiet for `off` ticks, then deadly for `on`.
     Jet { h: i32, on: u32, off: u32, clock: u32 },
+    /// Works gizmo `target` for as long as somebody stands on it: holds a door open, or keeps a ride running.
+    Plate { target: usize, down: bool },
 }
 
 /// How many can wait in one cell without standing in each other.
@@ -308,13 +314,18 @@ impl Gizmo {
             Kind::Ball { fate, .. } => *fate == Fate::Ready,
             Kind::Sluice { open, .. } => !open,
             Kind::Door { open, .. } => !open,
-            Kind::Column { .. } | Kind::Wind { .. } | Kind::Lever { .. } | Kind::Jet { .. } => false,
+            Kind::Column { .. } | Kind::Wind { .. } | Kind::Lever { .. } | Kind::Jet { .. } | Kind::Plate { .. } => false,
         }
     }
 
     /// Whether a vent is blowing right now.
     pub fn blowing(&self) -> bool {
         matches!(self.kind, Kind::Jet { off, clock, .. } if clock >= off)
+    }
+
+    /// Driven or sailed, so it needs a clear way.
+    pub fn vehicle(&self) -> bool {
+        matches!(self.prop, Prop::Boat | Prop::Carriage | Prop::MineCart)
     }
 
     /// Whether somebody at (x, y) stands on its deck.
@@ -436,6 +447,7 @@ impl Sim {
         }
         for i in 0..self.gizmos.len() {
             self.run_lever(i);
+            self.run_plate(i);
         }
         if self.tick.is_multiple_of(2) {
             self.run_snow();
@@ -445,10 +457,19 @@ impl Sim {
 
     fn run_ride(&mut self, i: usize, g: &mut Gizmo) {
         let leaving = self.unloading(g);
+        let powered = self.powered(i);
+        let halted = self.halted(g);
+        let empty = !self.walkers.iter().any(|w| w.active() && g.aboard(w.x, w.y));
+        let vehicle = g.vehicle();
         let Kind::Ride { stops, dwell, speed, at, clock, going, .. } = &mut g.kind else { return };
         let (tx, ty) = stops[*at];
         if !*going {
-            if dwell[*at] > 0 {
+            // A vehicle waits for its first passenger.
+            if vehicle && *at == 0 && empty {
+                *clock = 0;
+                return;
+            }
+            if powered && dwell[*at] > 0 {
                 *clock += 1;
                 if *clock >= dwell[*at] && !leaving {
                     *at = (*at + 1) % stops.len();
@@ -470,6 +491,13 @@ impl Sim {
             return;
         }
         let (nx, ny) = (g.x + (tx - g.x).signum(), g.y + (ty - g.y).signum());
+        if halted {
+            // Nobody aboard can clear the way, so it comes back for more.
+            if empty {
+                *at = (*at + 1) % stops.len();
+            }
+            return;
+        }
         let speed = *speed;
         // Never comes down on somebody's head.
         if ny < g.y && self.walkers.iter().any(|w| w.active() && w.y == ny && (nx..nx + g.w).contains(&w.x)) {
@@ -493,6 +521,19 @@ impl Sim {
         }
         g.step_to(nx, ny, speed);
         self.put(&g.cells(), Cell::Air, Cell::Machine);
+    }
+
+    /// Whether all plates that work this gizmo are pressed.
+    fn powered(&self, i: usize) -> bool {
+        !self.gizmos.iter().any(|g| matches!(g.kind, Kind::Plate { target, down: false } if target == i))
+    }
+
+    /// Whether something solid lies on a vehicle's way.
+    pub fn halted(&self, g: &Gizmo) -> bool {
+        let Kind::Ride { stops, at, going: true, .. } = &g.kind else { return false };
+        let dir = (stops[*at].0 - g.x).signum();
+        let x = if dir > 0 { g.x + g.w } else { g.x - 1 };
+        g.vehicle() && dir != 0 && x < self.w && (g.y..=g.y + 1).any(|y| self.solid(x, y))
     }
 
     /// Whether a walker stays where it is: aboard a moving deck, at its edge, or waiting for it.
@@ -531,18 +572,26 @@ impl Sim {
             if w.lined && o.wait > 0 && o.from == (w.x, w.y) {
                 return true;
             }
-            ahead += o.lined as usize;
+            // At a gate, whoever is still arriving takes up room as well.
+            let gate = self.gizmos.iter().any(|g| matches!(&g.kind, Kind::Ride { gates, .. } if gates.contains(&(o.x, o.y, o.dir))));
+            ahead += (o.lined || gate) as usize;
         }
         ahead >= PER_CELL
     }
 
     /// Finds a walker its place in the cell it just stepped into.
     pub(crate) fn line_up(&self, w: &mut Walker) {
-        w.lined = self.gizmos.iter().any(|g| matches!(g.kind, Kind::Ride { .. }) && g.aboard(w.x, w.y));
+        w.lined = self.gizmos.iter().any(|g| matches!(g.kind, Kind::Ride { .. }) && g.aboard(w.x, w.y)) || self.must_wait(w);
+        self.pick_side(w);
+    }
+
+    /// Finds a free side in this cell. Returns whether there was one.
+    pub(crate) fn pick_side(&self, w: &mut Walker) -> bool {
         let taken = |side: i32| {
-            self.walkers.iter().filter(|o| o.id != w.id && o.lined && o.state == State::Walking && (o.x, o.y, o.side) == (w.x, w.y, side)).count()
+            self.walkers.iter().filter(|o| o.id != w.id && o.lined && o.state == State::Walking && (o.x, o.y, o.dir, o.side) == (w.x, w.y, w.dir, side)).count()
         };
         w.side = if taken(1) <= taken(-1) { 1 } else { -1 };
+        taken(w.side) == 0
     }
 
     pub(crate) fn no_entry(&self, w: &Walker) -> bool {
@@ -595,6 +644,25 @@ impl Sim {
         }
         if let Kind::Lever { pulled, .. } = &mut self.gizmos[i].kind {
             *pulled = now;
+        }
+    }
+
+    fn run_plate(&mut self, i: usize) {
+        let (x, y) = (self.gizmos[i].x, self.gizmos[i].y);
+        let Kind::Plate { target, down } = self.gizmos[i].kind else { return };
+        let now = self.walkers.iter().any(|w| w.active() && (w.x, w.y) == (x, y));
+        if now {
+            if let Kind::Door { open, hold, clock, .. } = &mut self.gizmos[target].kind {
+                if *open {
+                    *clock = *hold;
+                } else {
+                    self.set_off(target);
+                }
+            }
+        }
+        if now != down {
+            self.events.push(if now { Event::Tapped(i) } else { Event::Arrived(i) });
+            self.gizmos[i].kind = Kind::Plate { target, down: now };
         }
     }
 
