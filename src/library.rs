@@ -41,6 +41,8 @@ impl Plugin for LibraryPlugin {
             "textures/relief.jpg",
             "models/zemming.glb",
             "models/zemming_lo.glb",
+            "models/cast.glb",
+            "models/cast_lo.glb",
             "models/foliage.glb",
             "sky/card0.jpg",
             "sky/card1.jpg",

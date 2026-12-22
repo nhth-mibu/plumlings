@@ -531,26 +531,30 @@ PARTS = [
 ]
 
 
-def glb(path, meshes):
+def glb(path, meshes, small=False):
     buf, views, accs, ms = b"", [], [], []
 
-    def add(a, typ, comp, target, mm=False):
+    def add(a, typ, comp, target, mm=False, norm=False):
         nonlocal buf
         views.append(dict(buffer=0, byteOffset=len(buf), byteLength=a.nbytes, target=target))
         x = dict(bufferView=len(views) - 1, componentType=comp, count=len(a) if typ != "SCALAR" else a.size, type=typ)
+        if norm:
+            x["normalized"] = True
         if mm:
             x["min"], x["max"] = a.min(0).tolist(), a.max(0).tolist()
         accs.append(x)
         buf += a.tobytes()
         buf += b"\0" * (-len(buf) % 4)
         return len(accs) - 1
-    for name, v, n, c, t in meshes:
+    for name, v, n, c, t, *pattern in meshes:
         v = v.astype(np.float32)
+        rgba = c if c.shape[1] == 4 else np.concatenate([c, np.ones((len(c), 1))], -1)
         at = dict(POSITION=add(v, "VEC3", 5126, 34962, True), NORMAL=add(n.astype(np.float32), "VEC3", 5126, 34962),
                   TEXCOORD_0=add(v[:, :2].copy(), "VEC2", 5126, 34962),
-                  TEXCOORD_1=add(np.stack([v[:, 2], 0 * v[:, 2]], -1), "VEC2", 5126, 34962),
-                  COLOR_0=add((c if c.shape[1] == 4 else np.concatenate([c, np.ones((len(c), 1))], -1)).astype(np.float32), "VEC4", 5126, 34962))
-        ms.append(dict(name=name, primitives=[dict(attributes=at, indices=add(t.astype(np.uint32).ravel(), "SCALAR", 5125, 34963))]))
+                  TEXCOORD_1=add(np.stack([v[:, 2], np.full(len(v), pattern[0] if pattern else 0, np.float32)], -1), "VEC2", 5126, 34962),
+                  COLOR_0=add(np.round(np.clip(rgba, 0, 1) * 65535).astype(np.uint16), "VEC4", 5123, 34962, norm=True) if small else add(rgba.astype(np.float32), "VEC4", 5126, 34962))
+        idx = add(t.astype(np.uint16).ravel(), "SCALAR", 5123, 34963) if small else add(t.astype(np.uint32).ravel(), "SCALAR", 5125, 34963)
+        ms.append(dict(name=name, primitives=[dict(attributes=at, indices=idx)]))
     js = json.dumps(dict(asset=dict(version="2.0", generator="zemmings figure.py"), scene=0,
                          scenes=[dict(nodes=list(range(len(ms))))], nodes=[dict(mesh=i, name=m["name"]) for i, m in enumerate(ms)],
                          meshes=ms, accessors=accs, bufferViews=views, buffers=[dict(byteLength=len(buf))])).encode()

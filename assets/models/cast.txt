@@ -1,0 +1,24 @@
+paris_a top=0 sleeve=1 cuff=2 pelvis=3 thigh=4 shin=5 boot=6 hair=7 hat=8
+paris_b top=9 sleeve=10 pelvis=11 thigh=12 shin=13 boot=14 skirt=15 hair=16 hat=17
+london_a top=18 sleeve=19 cuff=20 fore=21 skirt=22 pelvis=23 thigh=24 shin=25 boot=26 hair=27 hat=28
+london_b top=29 sleeve=30 cuff=31 skirt=32 pelvis=33 thigh=34 shin=35 boot=36 hair=37 hat=38
+rome_a top=39 sleeve=40 cuff=41 skirt=42 pelvis=43 thigh=44 shin=45 boot=46 hair=47 hat=48
+rome_b top=49 sleeve=50 cuff=51 pelvis=52 thigh=53 shin=54 boot=55 skirt=56 hair=57 hat=58
+copenhagen_a top=59 sleeve=60 cuff=61 pelvis=62 thigh=63 shin=64 boot=65 hair=66 hat=67
+copenhagen_b top=68 sleeve=69 cuff=70 pelvis=71 thigh=72 shin=73 boot=74 skirt=75 hair=76 hat=77
+tokyo_a top=78 sleeve=79 cuff=80 skirt=81 pelvis=82 thigh=83 shin=84 boot=85 hair=86 hat=87
+tokyo_b top=88 sleeve=89 cuff=90 skirt=91 pelvis=92 thigh=93 shin=94 boot=95 hair=96 hat=97
+seoul_a top=98 sleeve=99 cuff=100 skirt=101 pelvis=102 thigh=103 shin=104 boot=105 hair=106 hat=107
+seoul_b top=108 sleeve=109 cuff=110 skirt=111 pelvis=112 thigh=113 shin=114 boot=115 hair=116 hat=117
+istanbul_a top=118 sleeve=119 cuff=120 pelvis=121 thigh=122 shin=123 boot=124 hair=125 hat=126 face=127
+istanbul_b top=128 sleeve=129 cuff=130 skirt=131 pelvis=132 thigh=133 shin=134 boot=135 hair=136 hat=137
+shanghai_a top=138 sleeve=139 cuff=140 skirt=141 pelvis=142 thigh=143 shin=144 boot=145 hair=146 hat=147
+shanghai_b top=148 sleeve=149 skirt=150 pelvis=151 thigh=152 shin=153 boot=154 cuff=155 hair=156 hat=157
+hanoi_a top=158 sleeve=159 cuff=160 skirt=161 pelvis=162 thigh=163 shin=164 boot=165 hair=166 hat=167
+hanoi_b top=168 sleeve=169 cuff=170 skirt=171 pelvis=172 thigh=173 shin=174 boot=175 hair=176 hat=177
+xmas_santa top=178 sleeve=179 cuff=180 fore=181 skirt=182 pelvis=183 thigh=184 shin=185 boot=186 hair=187 hat=188 face=189 brows=190
+xmas_mrsclaus top=191 sleeve=192 cuff=193 skirt=194 pelvis=195 thigh=196 shin=197 boot=198 hair=199 hat=200 face=201 brows=202
+xmas_elf top=203 sleeve=204 cuff=205 skirt=206 pelvis=207 thigh=208 shin=209 boot=210 hair=211 hat=212
+xmas_reindeer head=213 lids=214 brows=215 face=216 top=217 sleeve=218 cuff=219 fore=220 pelvis=221 thigh=222 shin=223 boot=224 hair=225 hat=226
+xmas_snowman head=227 lids=228 face=229 top=230 sleeve=231 cuff=232 fore=233 pelvis=234 thigh=235 shin=236 boot=237 hair=238 hat=239
+xmas_gingerbread head=240 lids=241 brows=242 top=243 sleeve=244 cuff=245 fore=246 pelvis=247 thigh=248 shin=249 boot=250 hair=251 hat=252

@@ -1,6 +1,7 @@
 //! Player settings and progress, stored as JSON in the user's config folder.
 
 use bevy::prelude::*;
+use chrono::Datelike;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -12,7 +13,6 @@ pub const RESOLUTIONS: [(&str, u32); 5] = [
     ("3840 × 2160 (4K UHD)", 2160),
 ];
 pub const DISPLAY_MODES: [&str; 3] = ["Windowed", "Borderless fullscreen", "Exclusive fullscreen"];
-pub const STYLES: [&str; 2] = ["Photoreal", "Inked comic"];
 pub const PROCESSORS: [&str; 4] = [
     "Automatic",
     "GPU: high performance",
@@ -33,15 +33,16 @@ pub struct Settings {
     pub preset: usize,
     pub shadows: usize,
     pub msaa: usize,
-    pub bloom: bool,
     pub detail: usize,
     pub particles: usize,
     pub vsync: bool,
     pub show_fps: bool,
     pub volume: u32,
     pub music: u32,
-    /// Picture style: 0 photoreal, 1 inked comic.
-    pub style: usize,
+    /// Father Christmas and friends instead of the city outfits.
+    pub christmas: bool,
+    /// The season the choice above was made in; a new season brings back its default.
+    pub season: i32,
     /// Eases the 3D resolution to hold 120 frames per second.
     pub smooth: bool,
     pub unlock_all: bool,
@@ -57,14 +58,14 @@ impl Default for Settings {
             preset: 2,
             shadows: 0,
             msaa: 0,
-            bloom: false,
             detail: 0,
             particles: 0,
             vsync: true,
             show_fps: false,
             volume: 7,
             music: 6,
-            style: 0,
+            christmas: false,
+            season: 0,
             smooth: true,
             unlock_all: false,
             cpu_pending: false,
@@ -82,22 +83,35 @@ impl Default for Settings {
 impl Settings {
     pub fn apply_preset(&mut self, p: usize) {
         self.preset = p;
-        let (sh, aa, bl, de, pa) = match p {
-            0 => (0, 0, false, 0, 1),
-            1 => (1, 1, false, 1, 2),
-            2 => (2, 2, true, 2, 3),
-            3 => (3, 2, true, 3, 3),
+        let (sh, aa, de, pa) = match p {
+            0 => (0, 0, 0, 1),
+            1 => (1, 1, 1, 2),
+            2 => (2, 2, 2, 3),
+            3 => (3, 2, 3, 3),
             _ => return,
         };
         self.shadows = sh;
         self.msaa = aa;
-        self.bloom = bl;
         self.detail = de;
         self.particles = pa;
     }
 
     pub fn load() -> Settings {
-        read_json(&path("settings.json")).unwrap_or_default()
+        let mut s: Settings = read_json(&path("settings.json")).unwrap_or_default();
+        let today = chrono::Local::now();
+        s.enter_season(today.year(), today.month());
+        s
+    }
+
+    /// December starts with the Christmas figures on, every other month with them off.
+    /// What the player picks holds until the season changes.
+    fn enter_season(&mut self, year: i32, month: u32) {
+        let december = month == 12;
+        let season = year * 2 + december as i32;
+        if self.season != season {
+            self.season = season;
+            self.christmas = december;
+        }
     }
 
     pub fn save(&self) {
@@ -197,5 +211,29 @@ fn read_json<T: for<'a> Deserialize<'a>>(p: &PathBuf) -> Option<T> {
 fn write_json<T: Serialize>(p: &PathBuf, v: &T) {
     if let (Some(st), Ok(text)) = (storage(), serde_json::to_string(v)) {
         let _ = st.set_item(&key(p), &text);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn christmas_figures_follow_the_calendar() {
+        let mut s = Settings::default();
+        s.enter_season(2026, 11);
+        assert!(!s.christmas);
+        s.enter_season(2026, 12);
+        assert!(s.christmas);
+        // Switched off by the player: stays off for the rest of December, back on next year.
+        s.christmas = false;
+        s.enter_season(2026, 12);
+        assert!(!s.christmas);
+        s.enter_season(2027, 1);
+        assert!(!s.christmas);
+        s.enter_season(2027, 12);
+        assert!(s.christmas);
+        s.enter_season(2028, 1);
+        assert!(!s.christmas);
     }
 }

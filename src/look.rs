@@ -72,7 +72,7 @@ pub struct DetailParams {
     pub layers: Vec4,
     pub surf: Vec4,
     pub glow: Vec4,
-    /// Inked look: on, brightness where shade begins, ground.
+    /// Brightness where shade begins, 1 for ground.
     pub ink: Vec4,
 }
 
@@ -175,7 +175,7 @@ impl Look {
                     layers: Vec4::new(id(self.side), id(self.top), self.scale, self.bump),
                     surf: Vec4::new(self.rough.0, self.rough.1, self.sway, self.gain),
                     glow: self.glow,
-                    ink: Vec4::new(0.0, 1.0, self.top.is_some() as u8 as f32, 0.0),
+                    ink: Vec4::new(1.0, self.top.is_some() as u8 as f32, 0.0, 0.0),
                 },
                 library: surfaces.array.clone(),
             },

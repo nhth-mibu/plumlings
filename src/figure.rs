@@ -5,6 +5,8 @@
 
 use crate::fx::Fx;
 use crate::game::{Game, HoverRing, Kit, LevelEntity, VisMap, VisPos};
+use crate::look::{DetailMaterial, CITIES};
+use crate::settings::Settings;
 use crate::terrain::HALF;
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
@@ -93,6 +95,8 @@ pub enum PartKind {
     Body,
     Head,
     Hair,
+    Hat,
+    Skirt,
     Lids,
     Arm(usize),
     Fore(usize),
@@ -112,6 +116,75 @@ pub enum PartKind {
     Axe,
 }
 
+/// The pieces a costume can replace or add, as named in assets/models/cast.txt.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Slot {
+    Top,
+    Sleeve,
+    Cuff,
+    Fore,
+    Pelvis,
+    Skirt,
+    Thigh,
+    Shin,
+    Boot,
+    Head,
+    Hair,
+    Hat,
+    Face,
+    Brows,
+    Lids,
+}
+const SLOTS: [&str; 15] = [
+    "top", "sleeve", "cuff", "fore", "pelvis", "skirt", "thigh", "shin", "boot", "head", "hair", "hat", "face", "brows", "lids",
+];
+
+/// One costume: which mesh of cast.glb goes into each slot.
+#[derive(Clone, Copy, Default)]
+pub struct Wear(pub [Option<usize>; 15]);
+
+/// Every costume: two for each city, in the order of `CITIES`, then the Christmas cast.
+pub fn wardrobe() -> Vec<Wear> {
+    include_str!("../assets/models/cast.txt")
+        .lines()
+        .map(|line| {
+            let mut w = Wear::default();
+            for (slot, i) in line.split(' ').filter_map(|p| p.split_once('=')) {
+                if let Some(k) = SLOTS.iter().position(|s| *s == slot) {
+                    w.0[k] = i.parse().ok();
+                }
+            }
+            w
+        })
+        .collect()
+}
+
+/// Which costume a zemming wears.
+fn costume(kit: &Kit, christmas: bool, city: usize, id: u32) -> &Wear {
+    // Father Christmas, elf, reindeer, Mrs Christmas, snowman, gingerbread figure.
+    const PARTY: [usize; 6] = [0, 2, 3, 1, 4, 5];
+    let i = if christmas { CITIES.len() * 2 + PARTY[id as usize % 6] } else { city * 2 + id as usize % 2 };
+    &kit.wardrobe[i]
+}
+
+/// Re-dresses everyone on the spot when the Christmas switch is flipped.
+pub fn change_clothes(
+    mut commands: Commands,
+    game: Res<Game>,
+    kit: Res<Kit>,
+    settings: Res<Settings>,
+    roots: Query<(Entity, &WalkerVis)>,
+    mut last: Local<Option<bool>>,
+) {
+    if last.replace(settings.christmas).is_none_or(|l| l == settings.christmas) {
+        return;
+    }
+    for (e, w) in roots.iter() {
+        let wear = costume(&kit, settings.christmas, game.city, w.id);
+        commands.entity(e).despawn_related::<Children>().with_children(|root| dress(root, &kit, wear));
+    }
+}
+
 /// A walker whose rescue went wrong, playing its cartoon exit.
 #[derive(Component)]
 pub struct Doomed {
@@ -122,10 +195,7 @@ pub struct Doomed {
     hit: bool,
 }
 
-pub fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32) -> Entity {
-    use PartKind::*;
-    let m = |i: usize| Mesh3d(kit.parts[i].clone());
-    let hidden = Visibility::Hidden;
+fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32, wear: &Wear) -> Entity {
     commands
         .spawn((
             LevelEntity,
@@ -151,105 +221,131 @@ pub fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32) -> Entity {
             Transform::default(),
             Visibility::default(),
         ))
-        .with_children(|root| {
-            root.spawn((Part(Hips), Transform::from_xyz(0.0, HIP, 0.0), Visibility::default()))
-                .with_children(|h| {
-                    h.spawn((m(Kit::PELVIS), MeshMaterial3d(kit.denim.clone()), Transform::default()));
-                    for i in 0..2 {
-                        let s = i as f32 * 2.0 - 1.0;
-                        h.spawn((Part(Leg(i)), Transform::from_xyz(s * 0.036, 0.0, 0.0), Visibility::default()))
-                            .with_children(|l| {
-                                l.spawn((m(Kit::THIGH), MeshMaterial3d(kit.denim.clone()), Transform::default()));
-                                l.spawn((Part(Shin(i)), Transform::from_xyz(0.0, -THIGH, 0.0), Visibility::default()))
-                                    .with_children(|k| {
-                                        k.spawn((m(Kit::SHIN), MeshMaterial3d(kit.denim.clone()), Transform::default()));
-                                        k.spawn((Part(Foot(i)), Transform::from_xyz(0.0, -SHIN, 0.0), Visibility::default()))
-                                            .with_children(|f| {
-                                                f.spawn((
-                                                    m(Kit::BOOT),
-                                                    MeshMaterial3d(kit.leather.clone()),
-                                                    Transform::from_xyz(0.0, SHIN, 0.0),
-                                                ));
-                                            });
+        .with_children(|root| dress(root, kit, wear))
+        .id()
+}
+
+/// Puts the figure together: the plain zemming, with whatever its costume replaces or adds.
+pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
+    use PartKind::*;
+    let m = |i: usize| Mesh3d(kit.parts[i].clone());
+    let hidden = Visibility::Hidden;
+    let extra = |s: Slot| {
+        wear.0[s as usize].map(|i| (Mesh3d(kit.cast[i].clone()), MeshMaterial3d(kit.jersey.clone())))
+    };
+    let own = |s: Slot, i: usize, mat: &Handle<DetailMaterial>| match wear.0[s as usize] {
+        Some(c) => {
+            let cloth = !matches!(s, Slot::Hair | Slot::Brows | Slot::Boot);
+            let mat = if cloth { &kit.jersey } else { mat };
+            (Mesh3d(kit.cast[c].clone()), MeshMaterial3d(mat.clone()))
+        }
+        None => (m(i), MeshMaterial3d(mat.clone())),
+    };
+    root.spawn((Part(Hips), Transform::from_xyz(0.0, HIP, 0.0), Visibility::default()))
+        .with_children(|h| {
+            h.spawn((own(Slot::Pelvis, Kit::PELVIS, &kit.denim), Transform::default()));
+        if let Some(s) = extra(Slot::Skirt) {
+            h.spawn((Part(Skirt), s, Transform::default()));
+        }
+            for i in 0..2 {
+                let s = i as f32 * 2.0 - 1.0;
+                h.spawn((Part(Leg(i)), Transform::from_xyz(s * 0.036, 0.0, 0.0), Visibility::default()))
+                    .with_children(|l| {
+                        l.spawn((own(Slot::Thigh, Kit::THIGH, &kit.denim), Transform::default()));
+                        l.spawn((Part(Shin(i)), Transform::from_xyz(0.0, -THIGH, 0.0), Visibility::default()))
+                            .with_children(|k| {
+                                k.spawn((own(Slot::Shin, Kit::SHIN, &kit.denim), Transform::default()));
+                                k.spawn((Part(Foot(i)), Transform::from_xyz(0.0, -SHIN, 0.0), Visibility::default()))
+                                    .with_children(|f| {
+                                        f.spawn((
+                                            own(Slot::Boot, Kit::BOOT, &kit.leather),
+                                            Transform::from_xyz(0.0, SHIN, 0.0),
+                                        ));
                                     });
                             });
-                    }
-                    h.spawn((Part(Body), Transform::default(), Visibility::default())).with_children(|b| {
-                        b.spawn((m(Kit::TORSO), MeshMaterial3d(kit.jersey.clone()), Transform::default()));
-                        b.spawn((Part(Pack), m(Kit::PACK), MeshMaterial3d(kit.canvas.clone()), Transform::default(), hidden));
-                        b.spawn((Part(Rope), m(Kit::ROPE), MeshMaterial3d(kit.canvas.clone()), Transform::default(), hidden));
-                        b.spawn((
-                            Part(Dynamite),
-                            m(Kit::DYNAMITE),
-                            MeshMaterial3d(kit.gear.clone()),
-                            Transform::from_xyz(0.0, 0.12, -0.075).with_rotation(Quat::from_rotation_y(PI)).with_scale(Vec3::splat(1.35)),
-                            hidden,
-                        ));
-                        let neck = Vec3::new(0.0, 0.205, -0.004);
-                        b.spawn((Part(Head), Transform::from_translation(neck), Visibility::default())).with_children(|n| {
-                            let o = Transform::from_translation(-neck);
-                            n.spawn((m(Kit::HEAD), MeshMaterial3d(kit.skin.clone()), o));
-                            n.spawn((m(Kit::BROWS), MeshMaterial3d(kit.hair.clone()), o, NotShadowCaster));
-                            n.spawn((m(Kit::EYES), MeshMaterial3d(kit.eyes.clone()), o, NotShadowCaster));
-                            n.spawn((
-                                Part(Lids),
-                                m(Kit::LIDS),
-                                MeshMaterial3d(kit.skin.clone()),
-                                Transform::from_translation(Vec3::new(0.0, 0.296, 0.048) - neck),
-                                NotShadowCaster,
+                    });
+            }
+            h.spawn((Part(Body), Transform::default(), Visibility::default())).with_children(|b| {
+                b.spawn((own(Slot::Top, Kit::TORSO, &kit.jersey), Transform::default()));
+                b.spawn((Part(Pack), m(Kit::PACK), MeshMaterial3d(kit.canvas.clone()), Transform::default(), hidden));
+                b.spawn((Part(Rope), m(Kit::ROPE), MeshMaterial3d(kit.canvas.clone()), Transform::default(), hidden));
+                b.spawn((
+                    Part(Dynamite),
+                    m(Kit::DYNAMITE),
+                    MeshMaterial3d(kit.gear.clone()),
+                    Transform::from_xyz(0.0, 0.12, -0.075).with_rotation(Quat::from_rotation_y(PI)).with_scale(Vec3::splat(1.35)),
+                    hidden,
+                ));
+                let neck = Vec3::new(0.0, 0.205, -0.004);
+                b.spawn((Part(Head), Transform::from_translation(neck), Visibility::default())).with_children(|n| {
+                    let o = Transform::from_translation(-neck);
+                    n.spawn((own(Slot::Head, Kit::HEAD, &kit.skin), o));
+                if let Some(s) = extra(Slot::Face) {
+                    n.spawn((s, o));
+                }
+                if let Some(s) = extra(Slot::Hat) {
+                    n.spawn((Part(Hat), s, o));
+                }
+                    n.spawn((own(Slot::Brows, Kit::BROWS, &kit.hair), o, NotShadowCaster));
+                    n.spawn((m(Kit::EYES), MeshMaterial3d(kit.eyes.clone()), o, NotShadowCaster));
+                    n.spawn((
+                        Part(Lids),
+                        own(Slot::Lids, Kit::LIDS, &kit.skin),
+                        Transform::from_translation(Vec3::new(0.0, 0.296, 0.048) - neck),
+                        NotShadowCaster,
+                    ));
+                    n.spawn((Part(Helmet), m(Kit::HELMET), MeshMaterial3d(kit.shell.clone()), o, hidden));
+                    let crown = Vec3::new(0.0, 0.33, -0.012);
+                    n.spawn((Part(Hair), Transform::from_translation(crown - neck), Visibility::default()))
+                        .with_children(|h| {
+                            h.spawn((
+                                own(Slot::Hair, Kit::HAIR, &kit.hair),
+                                Transform::from_translation(-crown),
                             ));
-                            n.spawn((Part(Helmet), m(Kit::HELMET), MeshMaterial3d(kit.shell.clone()), o, hidden));
-                            let crown = Vec3::new(0.0, 0.33, -0.012);
-                            n.spawn((Part(Hair), Transform::from_translation(crown - neck), Visibility::default()))
-                                .with_children(|h| {
-                                    h.spawn((
-                                        m(Kit::HAIR),
-                                        MeshMaterial3d(kit.hair.clone()),
-                                        Transform::from_translation(-crown),
+                        });
+                });
+                for i in 0..2 {
+                    let s = i as f32 * 2.0 - 1.0;
+                    let turn = Transform::from_rotation(Quat::from_rotation_y(if i == 0 { 0.0 } else { PI }));
+                    b.spawn((Part(Arm(i)), Transform::from_translation(SHOULDER * Vec3::new(s, 1.0, 1.0)), Visibility::default()))
+                        .with_children(|a| {
+                            a.spawn((own(Slot::Sleeve, Kit::UPPER_ARM, &kit.sleeve), Transform::default()));
+                            a.spawn((Part(Fore(i)), Transform::from_xyz(0.0, -UPPER, 0.0), Visibility::default()))
+                                .with_children(|f| {
+                                    f.spawn((own(Slot::Fore, Kit::FOREARM, &kit.skin), turn));
+                            if let Some(s) = extra(Slot::Cuff) {
+                                f.spawn((s, turn));
+                            }
+                                    f.spawn((
+                                        Part(Axe),
+                                        m(Kit::AXE),
+                                        MeshMaterial3d(kit.gear.clone()),
+                                        Transform::from_xyz(0.0, -0.082, 0.004)
+                                            .with_rotation(Quat::from_rotation_x(PI - 0.35)),
+                                        hidden,
                                     ));
                                 });
                         });
-                        for i in 0..2 {
-                            let s = i as f32 * 2.0 - 1.0;
-                            let turn = Transform::from_rotation(Quat::from_rotation_y(if i == 0 { 0.0 } else { PI }));
-                            b.spawn((Part(Arm(i)), Transform::from_translation(SHOULDER * Vec3::new(s, 1.0, 1.0)), Visibility::default()))
-                                .with_children(|a| {
-                                    a.spawn((m(Kit::UPPER_ARM), MeshMaterial3d(kit.sleeve.clone()), Transform::default()));
-                                    a.spawn((Part(Fore(i)), Transform::from_xyz(0.0, -UPPER, 0.0), Visibility::default()))
-                                        .with_children(|f| {
-                                            f.spawn((m(Kit::FOREARM), MeshMaterial3d(kit.skin.clone()), turn));
-                                            f.spawn((
-                                                Part(Axe),
-                                                m(Kit::AXE),
-                                                MeshMaterial3d(kit.gear.clone()),
-                                                Transform::from_xyz(0.0, -0.082, 0.004)
-                                                    .with_rotation(Quat::from_rotation_x(PI - 0.35)),
-                                                hidden,
-                                            ));
-                                        });
-                                });
-                        }
-                    });
-                });
-            for (kind, mesh, mat) in [
-                (Pickaxe, Kit::PICKAXE, &kit.gear),
-                (Drill, Kit::DRILL, &kit.gear),
-                (Hammer, Kit::HAMMER, &kit.gear),
-                (Plank, Kit::PLANK, &kit.oak),
-            ] {
-                root.spawn((Part(kind), m(mesh), MeshMaterial3d(mat.clone()), Transform::default(), hidden));
-            }
-            root.spawn((Part(Canopy), m(Kit::CANOPY), MeshMaterial3d(kit.nylon.clone()), Transform::default(), hidden));
-            root.spawn((
-                Part(Lines),
-                Mesh3d(kit.lines.clone()),
-                MeshMaterial3d(kit.cord.clone()),
-                Transform::default(),
-                NotShadowCaster,
-                hidden,
-            ));
-        })
-        .id()
+                }
+            });
+        });
+    for (kind, mesh, mat) in [
+        (Pickaxe, Kit::PICKAXE, &kit.gear),
+        (Drill, Kit::DRILL, &kit.gear),
+        (Hammer, Kit::HAMMER, &kit.gear),
+        (Plank, Kit::PLANK, &kit.oak),
+    ] {
+        root.spawn((Part(kind), m(mesh), MeshMaterial3d(mat.clone()), Transform::default(), hidden));
+    }
+    root.spawn((Part(Canopy), m(Kit::CANOPY), MeshMaterial3d(kit.nylon.clone()), Transform::default(), hidden));
+    root.spawn((
+        Part(Lines),
+        Mesh3d(kit.lines.clone()),
+        MeshMaterial3d(kit.cord.clone()),
+        Transform::default(),
+        NotShadowCaster,
+        hidden,
+    ));
 }
 
 /// Two-bone reach from `s` to `t`; returns the upper rotation and the lower one relative to it.
@@ -283,7 +379,7 @@ fn stride(f: f32, half: f32, lift: f32) -> (f32, f32, f32) {
 pub fn sync_walkers(
     mut commands: Commands,
     game: Res<Game>,
-    kit: Res<Kit>,
+    (kit, settings): (Res<Kit>, Res<Settings>),
     mut vis: ResMut<VisMap>,
     mut vpos: ResMut<VisPos>,
     time: Res<Time>,
@@ -303,7 +399,7 @@ pub fn sync_walkers(
     for w in &sim.walkers {
         let present = vis.0.get(&w.id).copied();
         if w.active() && present.is_none() {
-            let e = spawn_walker(&mut commands, &kit, w.id);
+            let e = spawn_walker(&mut commands, &kit, w.id, costume(&kit, settings.christmas, game.city, w.id));
             vis.0.insert(w.id, e);
         } else if !w.active() {
             if let Some(e) = present {
@@ -657,6 +753,27 @@ pub fn sync_walkers(
                     // Under a hard hat the quiff is pressed flat.
                     let tall = if working { 0.34 } else { 1.0 - 0.25 * stoop + wv.hair_v.x.clamp(-6.0, 6.0) * 0.006 };
                     pt.scale = Vec3::new(1.0, tall, 1.0);
+                }
+                PartKind::Hat => {
+                    // Hats sway a little with the hair and make way for the hard hat.
+                    *pv = show(!working);
+                    let q = Quat::from_euler(EulerRot::XYZ, wv.hair.x * 0.3, 0.0, wv.hair.y * 0.3);
+                    let brow = Vec3::new(0.0, 0.33 - 0.205, -0.008);
+                    pt.rotation = q;
+                    pt.translation = brow - q * (brow + Vec3::new(0.0, 0.205, -0.004));
+                }
+                PartKind::Skirt => {
+                    // Cloth follows the knees: it leans with the legs and opens with the stride.
+                    let z = [ps.feet[0].z - hip.z, ps.feet[1].z - hip.z];
+                    let drop = (hip.y - ANKLE).max(0.08);
+                    let spread = (z[0] - z[1]).abs();
+                    pt.rotation = Quat::from_rotation_x(-(z[0] + z[1]) * 0.35 / drop + wv.hair.x * 0.12);
+                    let wide = (ps.feet[1].x - ps.feet[0].x).abs();
+                    pt.scale = Vec3::new(
+                        1.0 + (wide - 0.09).max(0.0) * 2.5,
+                        ((hip.y - 0.01) / 0.205).clamp(0.35, 1.08),
+                        1.0 + (spread - 0.05).max(0.0) * 2.2,
+                    );
                 }
                 PartKind::Lids => pt.rotation = Quat::from_rotation_x(-0.85 - wide + shut * (1.45 + wide)),
                 PartKind::Arm(i) => pt.rotation = arm[i].0,

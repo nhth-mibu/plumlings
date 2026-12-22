@@ -19,7 +19,7 @@ impl Plugin for UiPlugin {
                 Update,
                 (
                     scale_ui,
-                    style_view,
+                    ink_view,
                     button_actions,
                     rebuild_ui,
                     update_hud,
@@ -109,14 +109,13 @@ enum Action {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Key {
-    Style,
+    Christmas,
     Display,
     Resolution,
     Processor,
     Preset,
     Shadows,
     Msaa,
-    Bloom,
     Detail,
     Particles,
     Vsync,
@@ -148,7 +147,6 @@ pub fn skill_color(i: usize) -> Color {
 fn setup_ui(
     mut commands: Commands,
     mut fonts: ResMut<Assets<Font>>,
-    view: Res<crate::game::RenderView>,
     settings: Res<Settings>,
 ) {
     let font =
@@ -157,7 +155,6 @@ fn setup_ui(
     commands.insert_resource(UiFont(fonts.add(font)));
     commands.spawn((
         ViewImage,
-        ImageNode::new(view.image.clone()),
         Node {
             position_type: PositionType::Absolute,
             width: Val::Percent(100.0),
@@ -177,21 +174,17 @@ fn setup_ui(
     });
 }
 
-/// Shows the frame as it is, or through the pen-line shader.
-fn style_view(
+/// Draws the pen lines over the 3D frame.
+fn ink_view(
     mut commands: Commands,
-    settings: Res<Settings>,
     view: Res<crate::game::RenderView>,
     mut lines: ResMut<Assets<InkLines>>,
-    node: Query<(Entity, Has<ImageNode>), With<ViewImage>>,
+    node: Query<(Entity, Has<MaterialNode<InkLines>>), With<ViewImage>>,
 ) {
-    for (e, plain) in node.iter() {
-        if settings.style == 1 && plain {
-            let ink = lines.add(InkLines { frame: view.image.clone() });
-            commands.entity(e).remove::<ImageNode>().insert(MaterialNode(ink));
-        } else if settings.style == 0 && !plain {
-            commands.entity(e).remove::<MaterialNode<InkLines>>().insert(ImageNode::new(view.image.clone()));
-        } else if settings.style == 1 && view.is_changed() {
+    for (e, inked) in node.iter() {
+        if !inked {
+            commands.entity(e).insert(MaterialNode(lines.add(InkLines { frame: view.image.clone() })));
+        } else if view.is_changed() {
             // A resized frame is a new texture; touching the material binds it again.
             for (_, _m) in lines.iter_mut() {}
         }
@@ -600,7 +593,7 @@ fn rebuild_ui(
                 panel(p, 720.0, |q| {
                     q.spawn(b.text("Settings", 40.0, Color::WHITE));
                     let mut rows: Vec<(&str, String, Key)> = vec![
-                        ("Picture style", STYLES[settings.style.min(1)].into(), Key::Style),
+                        ("Christmas figures", onoff(settings.christmas), Key::Christmas),
                         (
                             "Display mode",
                             DISPLAY_MODES[settings.display].into(),
@@ -631,7 +624,6 @@ fn rebuild_ui(
                             },
                             Key::Msaa,
                         ),
-                        ("Bloom glow", onoff(settings.bloom), Key::Bloom),
                         (
                             "Scenery detail",
                             LEVELS4[settings.detail].into(),
@@ -1239,10 +1231,6 @@ fn change_setting(s: &mut Settings, key: Key, d: i32) {
             s.msaa = cycle(s.msaa, 3, d);
             custom(s)
         }
-        Key::Bloom => {
-            s.bloom = !s.bloom;
-            custom(s)
-        }
         Key::Detail => {
             s.detail = cycle(s.detail, 4, d);
             custom(s)
@@ -1254,7 +1242,7 @@ fn change_setting(s: &mut Settings, key: Key, d: i32) {
         Key::Vsync => s.vsync = !s.vsync,
         Key::Fps => s.show_fps = !s.show_fps,
         Key::Volume => s.volume = (s.volume as i32 + d).clamp(0, 10) as u32,
-        Key::Style => s.style = cycle(s.style, 2, d),
+        Key::Christmas => s.christmas = !s.christmas,
         Key::Smooth => s.smooth = !s.smooth,
         Key::Music => s.music = (s.music as i32 + d).clamp(0, 10) as u32,
         Key::Unlock => s.unlock_all = !s.unlock_all,

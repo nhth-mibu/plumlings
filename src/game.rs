@@ -1,7 +1,7 @@
 //! The 3D level scene: ground, scenery, camera, input and the fixed-tick simulation.
 
 use crate::audio::{PlaySfx, Sfx};
-use crate::figure::{animate_doomed, sync_walkers, SCALE};
+use crate::figure::{animate_doomed, change_clothes, sync_walkers, wardrobe, Wear, SCALE};
 use crate::fx::{self, Fx, Particles, Rng};
 use crate::library::asset;
 use crate::look::*;
@@ -9,7 +9,6 @@ use crate::settings::{Progress, Settings};
 use crate::terrain::{deck_mesh, liquid_mesh, Ground, MeshBuf, Rock};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::asset::RenderAssetUsages;
-use bevy::core_pipeline::bloom::Bloom;
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::gltf::GltfAssetLabel;
 use bevy::input::mouse::{MouseMotion, MouseWheel};
@@ -20,7 +19,7 @@ use bevy::pbr::{
 use bevy::prelude::*;
 use bevy::render::camera::RenderTarget;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, TextureUsages};
-use bevy::render::view::{ColorGrading, ColorGradingGlobal, ColorGradingSection, NoFrustumCulling};
+use bevy::render::view::{NoFrustumCulling};
 use bevy::window::PrimaryWindow;
 use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
@@ -42,6 +41,7 @@ impl Plugin for GamePlugin {
                         load_level,
                         tick_sim,
                         rebuild_terrain,
+                        change_clothes,
                         sync_walkers,
                         animate_doomed,
                         animate_props,
@@ -60,7 +60,7 @@ impl Plugin for GamePlugin {
                         keep_smooth,
                         update_render_size,
                         apply_graphics,
-                        apply_style,
+                        ink_shade,
                     )
                         .chain(),
                 )
@@ -201,6 +201,11 @@ pub struct Kit {
     pub parts: Vec<Handle<Mesh>>,
     fine: Vec<Handle<Mesh>>,
     light: Vec<Handle<Mesh>>,
+    /// Garments, hats and faces; `wardrobe` says who wears which.
+    pub cast: Vec<Handle<Mesh>>,
+    cast_fine: Vec<Handle<Mesh>>,
+    cast_light: Vec<Handle<Mesh>>,
+    pub wardrobe: Vec<Wear>,
     plants: Vec<Handle<Mesh>>,
     pub lines: Handle<Mesh>,
     deck: Handle<Mesh>,
@@ -352,8 +357,7 @@ pub fn setup_scene(
             far: 700.0,
             ..default()
         }),
-        Tonemapping::TonyMcMapface,
-        film(),
+        Tonemapping::None,
         Msaa::Sample4,
         DistanceFog::default(),
         SpatialListener::new(6.0),
@@ -397,6 +401,10 @@ pub fn setup_scene(
     let light = load("models/zemming_lo.glb", Kit::COUNT);
     // Phones never use the heavy copy, so they do not download it.
     let fine = if cfg!(target_arch = "wasm32") { light.clone() } else { load("models/zemming.glb", Kit::COUNT) };
+    let wardrobe = wardrobe();
+    let garments = wardrobe.iter().flat_map(|w| w.0).flatten().max().map_or(0, |i| i + 1);
+    let cast_light = load("models/cast_lo.glb", garments);
+    let cast_fine = if cfg!(target_arch = "wasm32") { cast_light.clone() } else { load("models/cast.glb", garments) };
 
     let plain = |c: &str, rough: f32, metal: f32| StandardMaterial {
         base_color: hex(c),
@@ -574,6 +582,10 @@ pub fn setup_scene(
     });
     let kit = Kit {
         parts: if settings.detail >= 2 { fine.clone() } else { light.clone() },
+        cast: if settings.detail >= 2 { cast_fine.clone() } else { cast_light.clone() },
+        cast_fine,
+        cast_light,
+        wardrobe,
         fine,
         light,
         plants: load("models/foliage.glb", PLANTS),
@@ -614,7 +626,7 @@ pub fn setup_scene(
         water,
         mattes: mattes.add(Backdrop {
             matte: Handle::default(),
-            look: Vec4::new(0.86, 1.0, 1.0, 0.0),
+            look: Vec4::new(0.86, 0.0, 0.0, 0.0),
         }),
     };
     commands.spawn((
@@ -824,7 +836,7 @@ fn load_level(
     game.city = ci;
     if let Some(m) = mattes.get_mut(&kit.mattes) {
         m.matte = server.load(asset(&format!("sky/{}.jpg", city.id)));
-        m.look = Vec4::new(0.862, 1.05, 0.9 + city.night * 1.6, m.look.w);
+        m.look.x = 0.862;
     }
     env.city = ci;
     env.source = Some(server.load(asset(&format!("sky/{}.hdr", city.id))));
@@ -1726,54 +1738,13 @@ fn update_render_size(
     }
 }
 
-/// Switches materials, city and film response between the photoreal and the inked look.
-fn apply_style(
-    mut commands: Commands,
-    settings: Res<Settings>,
-    game: Res<Game>,
-    kit: Res<Kit>,
-    mut details: ResMut<Assets<DetailMaterial>>,
-    mut mattes: ResMut<Assets<Backdrop>>,
-    cam: Query<Entity, With<MainCam>>,
-    mut last: Local<Option<(usize, usize)>>,
-) {
-    if *last == Some((settings.style, game.city)) {
+/// The brightness where light turns to hatched shade follows each city's sun.
+fn ink_shade(game: Res<Game>, mut details: ResMut<Assets<DetailMaterial>>, mut last: Local<Option<usize>>) {
+    if last.replace(game.city) == Some(game.city) {
         return;
     }
-    *last = Some((settings.style, game.city));
-    let ink = settings.style == 1;
-    // Shade begins at a third of what the city's sun gives.
-    let shade = CITIES[game.city].lux / 9500.0 * 1.5;
     for (_, m) in details.iter_mut() {
-        let p = &mut m.extension.params.ink;
-        *p = Vec4::new(ink as u8 as f32, shade, p.z, 0.0);
-    }
-    if let Some(m) = mattes.get_mut(&kit.mattes) {
-        m.look.w = ink as u8 as f32;
-    }
-    if let Ok(e) = cam.single() {
-        commands.entity(e).insert((
-            if ink { Tonemapping::None } else { Tonemapping::TonyMcMapface },
-            if ink { ColorGrading::default() } else { film() },
-        ));
-    }
-}
-
-/// Contrast and colour of the photoreal look.
-fn film() -> ColorGrading {
-    let tone = ColorGradingSection {
-        contrast: 1.13,
-        saturation: 1.0,
-        ..default()
-    };
-    ColorGrading {
-        global: ColorGradingGlobal {
-            post_saturation: 0.94,
-            ..default()
-        },
-        shadows: tone,
-        midtones: tone,
-        highlights: tone,
+        m.extension.params.ink.x = CITIES[game.city].lux / 9500.0 * 1.5;
     }
 }
 
@@ -1801,14 +1772,6 @@ fn apply_graphics(
         1 if !cfg!(target_arch = "wasm32") => Msaa::Sample2,
         _ => Msaa::Sample4,
     });
-    if settings.bloom && settings.style == 0 {
-        ec.insert(Bloom {
-            intensity: 0.22,
-            ..Bloom::NATURAL
-        });
-    } else {
-        ec.remove::<Bloom>();
-    }
     if let Ok((mut light, mut cascades)) = sun.single_mut() {
         light.shadows_enabled = settings.shadows > 0;
         *cascades = CascadeShadowConfigBuilder {
@@ -1823,7 +1786,9 @@ fn apply_graphics(
         }
         .build();
     }
-    kit.parts = if settings.detail >= 2 { kit.fine.clone() } else { kit.light.clone() };
+    let fine = settings.detail >= 2;
+    kit.parts = if fine { kit.fine.clone() } else { kit.light.clone() };
+    kit.cast = if fine { kit.cast_fine.clone() } else { kit.cast_light.clone() };
     map.size = [512, 1024, 2048, 4096][settings.shadows.min(3)];
     if let Ok(mut w) = windows.single_mut() {
         w.present_mode = if settings.vsync {
