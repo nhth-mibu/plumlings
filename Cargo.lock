@@ -5567,6 +5567,8 @@ dependencies = [
  "dirs",
  "getrandom 0.2.17",
  "half",
+ "image",
+ "js-sys",
  "serde",
  "serde_json",
  "web-sys",

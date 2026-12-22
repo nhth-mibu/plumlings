@@ -91,6 +91,7 @@ python tools/bake/cast.py       # city outfits and Christmas figures (needs fast
 python tools/bake/foliage.py    # trees, grass, lamps
 python tools/bake/cities.py     # nine skylines and their sky light (about 10 minutes each; --fast for previews)
 python tools/bake/cards.py      # world-select pictures, cut from the skylines
+python tools/bake/web.py        # smaller pictures for the browser version (after textures.py or cities.py)
 python tools/bake/sounds.py     # effects and ambience
 python tools/bake/music.py      # city music, three layers per city
 ```

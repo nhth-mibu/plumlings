@@ -296,7 +296,18 @@ fn mix(
         };
         let rate = if matches!(b, Bed::Air | Bed::Falls) { 0.6 } else { 12.0 };
         f.0 += (goal - f.0) * (1.0 - (-dt * rate).exp());
-        sink.set_volume(Volume::Linear(f.0 * sounds.volume));
+        // A loop nobody can hear does not need decoding.
+        let level = f.0 * sounds.volume;
+        if level < 0.002 && goal == 0.0 {
+            if !sink.is_paused() {
+                sink.pause();
+            }
+            continue;
+        }
+        if sink.is_paused() {
+            sink.play();
+        }
+        sink.set_volume(Volume::Linear(level));
     }
 }
 

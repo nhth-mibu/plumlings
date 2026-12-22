@@ -10,7 +10,8 @@ use crate::terrain::{deck_mesh, liquid_key, liquid_mesh, Ground, MeshBuf, Rock};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::asset::RenderAssetUsages;
 use bevy::core_pipeline::tonemapping::Tonemapping;
-use bevy::gltf::GltfAssetLabel;
+use bevy::image::ImageLoaderSettings;
+use bevy::gltf::{Gltf, GltfLoaderSettings, GltfMesh};
 use bevy::input::mouse::{MouseMotion, MouseWheel};
 use bevy::pbr::{
     CascadeShadowConfigBuilder, DirectionalLightShadowMap, DistanceFog, FogFalloff, NotShadowCaster,
@@ -37,7 +38,11 @@ impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.add_event::<LoadLevel>()
             .insert_resource(DirectionalLightShadowMap { size: 2048 })
+            .init_resource::<Packs>()
+            .init_resource::<Skies>()
             .add_systems(Startup, setup_scene)
+            .add_systems(Update, unpack_models)
+            .add_systems(Update, warm_up.after(unpack_models).run_if(|| cfg!(target_arch = "wasm32")))
             .add_systems(
                 Update,
                 (
@@ -210,6 +215,15 @@ pub struct TouchState {
     pub tap: Option<Vec2>,
 }
 
+/// Model files on their way, with the meshes they will fill, in file order.
+/// Asking the asset server for each mesh by name would read the whole file again for every one.
+#[derive(Resource, Default)]
+pub struct Packs(Vec<(Handle<Gltf>, Vec<Handle<Mesh>>)>);
+
+/// City pictures seen so far. Browsers keep them, so going back to a city costs nothing.
+#[derive(Resource, Default)]
+pub struct Skies(HashMap<usize, Handle<Image>>);
+
 /// Meshes and materials shared by everything in the scene.
 #[derive(Resource)]
 pub struct Kit {
@@ -333,6 +347,7 @@ pub fn setup_scene(
     mut mattes: ResMut<Assets<Backdrop>>,
     mut images: ResMut<Assets<Image>>,
     settings: Res<Settings>,
+    mut packs: ResMut<Packs>,
     mut ev: EventWriter<LoadLevel>,
 ) {
     let size = UVec2::new(1280, 720);
@@ -384,6 +399,8 @@ pub fn setup_scene(
             order: 1,
             ..default()
         },
+        // The interface has smooth edges of its own; this pass covers the whole window.
+        Msaa::Off,
     ));
 
     commands.spawn((
@@ -408,10 +425,15 @@ pub fn setup_scene(
         commands.spawn((RimLight, DirectionalLight::default(), Transform::default()));
     }
 
-    let load = |file: &str, n: usize| -> Vec<Handle<Mesh>> {
-        (0..n)
-            .map(|i| server.load(GltfAssetLabel::Primitive { mesh: i, primitive: 0 }.from_asset(asset(file))))
-            .collect()
+    let mut load = |file: &str, n: usize| -> Vec<Handle<Mesh>> {
+        let list: Vec<Handle<Mesh>> = (0..n).map(|_| meshes.reserve_handle()).collect();
+        let pack = server.load_with_settings(asset(file), |s: &mut GltfLoaderSettings| {
+            s.load_materials = RenderAssetUsages::empty();
+            s.load_cameras = false;
+            s.load_lights = false;
+        });
+        packs.0.push((pack, list.clone()));
+        list
     };
     let light = load("models/zemming_lo.glb", Kit::COUNT);
     // Phones never use the heavy copy, so they do not download it.
@@ -420,6 +442,7 @@ pub fn setup_scene(
     let garments = wardrobe.iter().flat_map(|w| w.0).flatten().max().map_or(0, |i| i + 1);
     let cast_light = load("models/cast_lo.glb", garments);
     let cast_fine = if cfg!(target_arch = "wasm32") { cast_light.clone() } else { load("models/cast.glb", garments) };
+    let plants = load("models/foliage.glb", PLANTS);
 
     let plain = |c: &str, rough: f32, metal: f32| StandardMaterial {
         base_color: hex(c),
@@ -603,7 +626,7 @@ pub fn setup_scene(
         wardrobe,
         fine,
         light,
-        plants: load("models/foliage.glb", PLANTS),
+        plants,
         lines: meshes.add(chute_lines()),
         deck: meshes.add(deck_mesh()),
         quad: meshes.add(Rectangle::new(1.0, 1.0)),
@@ -715,6 +738,88 @@ pub fn setup_scene(
     });
 }
 
+/// Hands out the meshes of a model file once it has arrived, a few per frame.
+fn unpack_models(mut packs: ResMut<Packs>, files: Res<Assets<Gltf>>, models: Res<Assets<GltfMesh>>, mut meshes: ResMut<Assets<Mesh>>) {
+    let mut left = if cfg!(target_arch = "wasm32") { 12 } else { usize::MAX };
+    packs.bypass_change_detection().0.retain_mut(|(file, list)| {
+        let Some(gltf) = files.get(&*file) else { return true };
+        while left > 0 {
+            let Some(to) = list.pop() else { return false };
+            left -= 1;
+            let from = gltf.meshes.get(list.len()).and_then(|m| models.get(m)).and_then(|m| m.primitives.first());
+            if let Some(mesh) = from.and_then(|p| meshes.remove(&p.mesh)) {
+                meshes.insert(&to, mesh);
+            }
+        }
+        !list.is_empty()
+    });
+}
+
+/// Something drawn once behind the loading screen, too small to see.
+#[derive(Component)]
+struct WarmUp;
+
+/// Browsers build a shader the first time it is drawn, and nothing answers meanwhile. This draws one
+/// of everything while the loading screen is still up, then lets the page lift it.
+fn warm_up(
+    mut commands: Commands,
+    packs: Res<Packs>,
+    kit: Res<Kit>,
+    rig: Res<CamRig>,
+    mut group: Query<(Entity, &mut Transform), With<WarmUp>>,
+    mut frames: Local<u32>,
+) {
+    const LAST: u32 = 8;
+    if !packs.0.is_empty() || *frames > LAST {
+        return;
+    }
+    *frames += 1;
+    for (e, mut tf) in group.iter_mut() {
+        tf.translation = rig.target;
+        if *frames == LAST {
+            commands.entity(e).despawn();
+        }
+    }
+    if *frames == LAST {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(w) = web_sys::window() {
+            let _ = js_sys::Reflect::set(&w, &"zemmingsReady".into(), &true.into());
+        }
+    }
+    if *frames != 1 {
+        return;
+    }
+    let mut detailed = vec![
+        &kit.jersey, &kit.sleeve, &kit.denim, &kit.skin, &kit.hair, &kit.shell, &kit.leather, &kit.canvas, &kit.gear,
+        &kit.nylon, &kit.oak, &kit.steel, &kit.stone, &kit.plant,
+    ];
+    detailed.extend(kit.earth.iter().chain(&kit.rock));
+    let shapes = [&kit.parts[Kit::TORSO], &kit.plants[Plant::Oak as usize], &kit.lines];
+    let plain = [
+        (&kit.parts[Kit::EYES], &kit.eyes),
+        (&kit.lines, &kit.cord),
+        (&kit.plants[Plant::Ice as usize], &kit.ice),
+        (&kit.plants[Plant::Ember as usize], &kit.ember),
+        (&kit.plants[Plant::LampGlass as usize], &kit.lamp_glass),
+        (&kit.quad, &kit.glow),
+    ];
+    commands
+        .spawn((WarmUp, Transform::from_translation(rig.target).with_scale(Vec3::splat(1e-3)), Visibility::default()))
+        .with_children(|p| {
+            for mat in detailed {
+                for mesh in shapes {
+                    p.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), NoFrustumCulling));
+                }
+            }
+            for (mesh, mat) in plain {
+                p.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), NoFrustumCulling));
+            }
+            for mat in &kit.water {
+                p.spawn((Mesh3d(kit.lines.clone()), MeshMaterial3d(mat.clone()), NoFrustumCulling));
+            }
+        });
+}
+
 /// A round falloff for glows.
 fn soft_disc() -> Image {
     const N: usize = 128;
@@ -764,7 +869,7 @@ fn load_level(
     mut ev: EventReader<LoadLevel>,
     mut game: ResMut<Game>,
     old: Query<Entity, With<LevelEntity>>,
-    server: Res<AssetServer>,
+    (server, mut skies): (Res<AssetServer>, ResMut<Skies>),
     (mut meshes, mut mattes): (ResMut<Assets<Mesh>>, ResMut<Assets<Backdrop>>),
     mut vis: ResMut<VisMap>,
     mut rig: ResMut<CamRig>,
@@ -859,11 +964,18 @@ fn load_level(
     let city = &CITIES[ci];
     game.city = ci;
     if let Some(m) = mattes.get_mut(&kit.mattes) {
-        m.matte = server.load(asset(&format!("sky/{}.jpg", city.id)));
+        if !cfg!(target_arch = "wasm32") {
+            skies.0.clear();
+        }
+        m.matte = skies.0.entry(ci).or_insert_with(|| {
+            server.load_with_settings(asset(&format!("sky/{}.jpg", city.id)), |s: &mut ImageLoaderSettings| {
+                s.asset_usage = RenderAssetUsages::RENDER_WORLD;
+            })
+        }).clone();
         m.look.x = 0.862;
     }
     env.city = ci;
-    env.source = Some(server.load(asset(&format!("sky/{}.hdr", city.id))));
+    env.dirty = true;
     if let Ok((mut fog, mut view)) = cam.single_mut() {
         // Seen for a moment while the picture of the city is still loading.
         view.clear_color = ClearColorConfig::Custom(hex(city.haze));
@@ -1713,11 +1825,15 @@ pub struct Smooth {
     quick: f32,
     /// Highest scale known to be too slow, so it is not retried straight away.
     ceiling: f32,
+    /// Frame time when the picture was last full size.
+    full: f32,
+    /// Fewer pixels did not help, so something else sets the pace.
+    futile: bool,
 }
 
 impl Default for Smooth {
     fn default() -> Self {
-        Smooth { scale: 1.0, pinned: false, slow: 0.0, quick: 0.0, ceiling: 2.0 }
+        Smooth { scale: 1.0, pinned: false, slow: 0.0, quick: 0.0, ceiling: 2.0, full: 0.0, futile: false }
     }
 }
 
@@ -1752,6 +1868,18 @@ fn keep_smooth(
     } else {
         s.slow = 0.0;
         s.quick += dt;
+    }
+    if s.futile {
+        return;
+    }
+    if s.slow > 0.8 && s.scale >= 1.0 {
+        s.full = *avg;
+    }
+    if s.slow > 0.8 && s.scale < 0.7 && *avg > s.full * 0.92 {
+        // The browser or a power-saving mode caps the rate: keep the sharp picture.
+        s.scale = 1.0;
+        s.futile = true;
+        return;
     }
     if s.slow > 0.8 && s.scale > 0.5 {
         s.ceiling = s.scale;

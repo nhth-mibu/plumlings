@@ -48,23 +48,14 @@ impl Plugin for LibraryPlugin {
             "sky/card1.jpg",
             "sky/card2.jpg",
             "sky/paris.jpg",
-            "sky/paris.hdr",
             "sky/london.jpg",
-            "sky/london.hdr",
             "sky/rome.jpg",
-            "sky/rome.hdr",
             "sky/copenhagen.jpg",
-            "sky/copenhagen.hdr",
             "sky/tokyo.jpg",
-            "sky/tokyo.hdr",
             "sky/seoul.jpg",
-            "sky/seoul.hdr",
             "sky/istanbul.jpg",
-            "sky/istanbul.hdr",
             "sky/shanghai.jpg",
-            "sky/shanghai.hdr",
             "sky/hanoi.jpg",
-            "sky/hanoi.hdr",
         );
         #[cfg(not(target_arch = "wasm32"))]
         crate::audio::ship_audio(reg);
