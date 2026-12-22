@@ -16,6 +16,7 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
 - **Inked comic look**: pen lines, hatched violet shade and engraved skies over sculpted figures, water, lava and smoke
 - **Dressed for the city**: two traditional outfits for each of the nine cities, from Breton sailor and King's Guard to kimono, hanbok and ao dai
 - **Christmas figures**: Father and Mrs Christmas, elf, reindeer, snowman and gingerbread figure take over in December; switch them on or off in Settings at any time
+- **Figures with feelings**: they skip, hop, wave and cheer like glad children, and trudge along with a tear when they are stuck, until you help them
 - **Physical feel**: ground crumbles where it is dug, rubble bounces and settles, planks give underfoot, parachutes swing,
   and hands and feet stay planted through inverse kinematics
 - **Sound with a place**: effects come from where they happen, each world has its own air, and every city plays its own

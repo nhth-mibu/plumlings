@@ -280,7 +280,9 @@ impl Kit {
     pub const ROCK: usize = 22;
     const ARCH: usize = 25;
     const HATCH: usize = 26;
-    const COUNT: usize = 27;
+    pub const SAD: usize = 27;
+    pub const GASP: usize = 28;
+    const COUNT: usize = 29;
 }
 
 /// Order of the meshes in foliage.glb.
