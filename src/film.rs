@@ -212,7 +212,7 @@ fn direct(
     }
     // One 720th of the picture's side, in interface units.
     let u = shot.z as f32 / w.scale_factor() / scale.0 / 720.0;
-    let pen = Pen { font: &font.0, u };
+    let pen = Pen { font: &font.0, u, thumb: 1.0 / scale.0 };
     // The same limit as in tick_sim, so words and pictures stay together on slow machines.
     let dt = time.delta_secs().min(0.1);
     let opening = s.total == 0.0;
@@ -447,6 +447,8 @@ fn shout(b: Beat, world: usize) -> (&'static str, Color) {
 struct Pen<'a> {
     font: &'a Handle<Font>,
     u: f32,
+    /// Undoes the shrinking of the interface on phones, for what a thumb has to hit.
+    thumb: f32,
 }
 
 impl Pen<'_> {
@@ -464,6 +466,7 @@ impl Pen<'_> {
 /// The dark surroundings, the picture's paper edge, the turning page and the cancel button.
 fn curtain(commands: &mut Commands, pen: &Pen) -> Entity {
     let mut panel = Entity::PLACEHOLDER;
+    let k = pen.thumb;
     let full = Node { position_type: PositionType::Absolute, width: Val::Percent(100.0), height: Val::Percent(100.0), ..default() };
     commands.spawn((FilmRoot, full.clone(), GlobalZIndex(20))).with_children(|root| {
         for _ in 0..2 {
@@ -489,12 +492,12 @@ fn curtain(commands: &mut Commands, pen: &Pen) -> Entity {
         root.spawn((
             Cancel,
             Button,
-            Node { position_type: PositionType::Absolute, right: Val::Px(10.0), bottom: Val::Px(10.0), padding: UiRect::axes(Val::Px(18.0), Val::Px(11.0)), ..default() },
+            Node { position_type: PositionType::Absolute, right: Val::Px(12.0 * k), bottom: Val::Px(12.0 * k), padding: UiRect::axes(Val::Px(18.0 * k), Val::Px(11.0 * k)), ..default() },
             BackgroundColor(Color::srgb(0.20, 0.18, 0.26)),
-            BorderRadius::all(Val::Px(14.0)),
+            BorderRadius::all(Val::Px(14.0 * k)),
         ))
         .with_children(|b| {
-            b.spawn((Text::new("Cancel"), TextFont { font: pen.font.clone(), font_size: 20.0, ..default() }, TextColor(PAGE)));
+            b.spawn((Text::new("Cancel"), TextFont { font: pen.font.clone(), font_size: 18.0 * k, ..default() }, TextColor(PAGE)));
         });
     });
     panel
