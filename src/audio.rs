@@ -2,7 +2,7 @@
 //!
 //! Every file is produced by tools/bake/sounds.py and tools/bake/music.py. Nothing is sampled.
 
-use crate::game::{Game, LevelEntity};
+use crate::game::Game;
 use crate::library::asset;
 use crate::look::CITIES;
 use crate::settings::Settings;
@@ -34,13 +34,17 @@ pub enum Sfx {
     Denied,
     Whee,
     Yelp,
+    Pen,
+    Page,
+    Machine,
+    Bloom,
 }
 
 /// Effect, file stem, number of takes, shortest gap between plays, volume, pitch spread.
 type Spec = (Sfx, &'static str, usize, f32, f32, f32);
 
 #[rustfmt::skip]
-const SPECS: [Spec; 21] = [
+const SPECS: [Spec; 25] = [
     (Sfx::Spawn,   "spawn",   2, 0.08, 0.55, 0.08),
     (Sfx::Assign,  "assign",  1, 0.05, 0.50, 0.0),
     (Sfx::Step,    "step",    4, 0.045, 0.75, 0.12),
@@ -62,6 +66,10 @@ const SPECS: [Spec; 21] = [
     (Sfx::Denied,  "denied",  1, 0.05, 0.5, 0.0),
     (Sfx::Whee,    "whee",    2, 0.15, 0.6, 0.06),
     (Sfx::Yelp,    "yelp",    3, 0.10, 0.65, 0.08),
+    (Sfx::Pen,     "pen",     3, 0.05, 0.8, 0.06),
+    (Sfx::Page,    "page",    3, 0.07, 0.6, 0.08),
+    (Sfx::Machine, "machine", 2, 0.10, 0.9, 0.06),
+    (Sfx::Bloom,   "bloom",   1, 0.5, 0.7, 0.0),
 ];
 
 /// Interface sounds and anything else without a place.
@@ -83,6 +91,8 @@ pub struct Sounds {
     /// Dips the music under explosions.
     duck: f32,
     city: Option<usize>,
+    /// The layers of the next piece, until all of them have arrived.
+    next: Vec<Handle<AudioSource>>,
 }
 
 /// Loops that fade with what is happening on screen.
@@ -97,6 +107,8 @@ enum Bed {
 
 #[derive(Component)]
 struct Music {
+    /// 0 the accompaniment, 1 the tune, 2 the second voices.
+    layer: usize,
     level: f32,
     leaving: bool,
 }
@@ -139,6 +151,7 @@ fn setup(mut commands: Commands, server: Res<AssetServer>) {
         music: 0.6,
         duck: 0.0,
         city: None,
+        next: Vec::new(),
     });
     for (bed, file) in [(Bed::Drill, "drill"), (Bed::Fuse, "fuse"), (Bed::Flutter, "flutter")] {
         commands.spawn((
@@ -200,9 +213,17 @@ fn change_city(
     mut sounds: ResMut<Sounds>,
     game: Res<Game>,
     server: Res<AssetServer>,
+    files: Res<Assets<AudioSource>>,
     mut old: Query<&mut Music>,
     beds: Query<(Entity, &Bed)>,
 ) {
+    let looped = PlaybackSettings { volume: Volume::SILENT, ..PlaybackSettings::LOOP };
+    // All layers start in the same frame, so they stay together.
+    if !sounds.next.is_empty() && sounds.next.iter().all(|h| files.contains(h)) {
+        for (layer, h) in std::mem::take(&mut sounds.next).into_iter().enumerate() {
+            commands.spawn((Music { layer, level: 0.0, leaving: false }, AudioPlayer::new(h), looped));
+        }
+    }
     if sounds.city == Some(game.city) {
         return;
     }
@@ -210,12 +231,7 @@ fn change_city(
     for mut m in old.iter_mut() {
         m.leaving = true;
     }
-    let looped = PlaybackSettings { volume: Volume::SILENT, ..PlaybackSettings::LOOP };
-    commands.spawn((
-        Music { level: 0.0, leaving: false },
-        AudioPlayer::new(server.load(asset(&format!("audio/music_{}.ogg", CITIES[game.city].id)))),
-        looped,
-    ));
+    sounds.next = (0..3).map(|l| server.load(asset(&format!("audio/music_{}{l}.ogg", CITIES[game.city].id)))).collect();
     for (e, b) in beds.iter() {
         if matches!(b, Bed::Air | Bed::Falls) {
             commands.entity(e).despawn();
@@ -242,14 +258,14 @@ fn mix(
     time: Res<Time>,
     mut music: Query<(Entity, &mut Music, &mut AudioSink)>,
     mut beds: Query<(&Bed, &mut Fade, &mut AudioSink), Without<Music>>,
-    _level: Query<(), With<LevelEntity>>,
+    story: Res<crate::story::Story>,
 ) {
     let dt = time.delta_secs().min(0.1);
     sounds.music = settings.music as f32 / 10.0;
     sounds.duck = (sounds.duck - dt * 0.8).max(0.0);
     let calm = if game.paused { 0.5 } else { 1.0 };
     for (e, mut m, mut sink) in music.iter_mut() {
-        let goal = if m.leaving { 0.0 } else { 1.0 };
+        let goal = if m.leaving { 0.0 } else { story.voice(m.layer) };
         m.level += (goal - m.level).clamp(-dt * 0.6, dt * 0.45);
         if m.leaving && m.level <= 0.001 {
             commands.entity(e).despawn();

@@ -2,13 +2,18 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod audio;
+mod crew;
 mod dev;
 mod figure;
 mod fx;
 mod game;
+mod landmarks;
 mod library;
 mod look;
+mod pen;
+mod rewind;
 mod settings;
+mod story;
 mod terrain;
 mod ui;
 
@@ -140,6 +145,7 @@ fn main() {
         ui::UiPlugin,
         dev::DevPlugin,
     ))
+    .add_plugins((pen::PenPlugin, landmarks::LandmarkPlugin, rewind::RewindPlugin, crew::CrewPlugin, story::StoryPlugin))
     .add_systems(Update, confirm_cpu_start);
     if !notice.is_empty() {
         app.add_systems(PostStartup, move |mut ui: ResMut<ui::UiState>| {

@@ -3,6 +3,7 @@
 //! Hands and feet are placed by two-bone inverse kinematics, so feet stay planted, tools stay in
 //! both hands, and every pose blends into the next at whatever frame rate the display runs.
 
+use crate::crew::{Mood, Moods};
 use crate::fx::Fx;
 use crate::game::{Game, HoverRing, Kit, LevelEntity, VisMap, VisPos};
 use crate::look::{DetailMaterial, CITIES};
@@ -46,6 +47,8 @@ pub struct WalkerVis {
     blink: f32,
     fuse: f32,
     born: f32,
+    /// Where it stands in a waiting crowd, beside the middle of its cell.
+    spread: Vec2,
 }
 
 #[derive(Clone, Copy)]
@@ -217,6 +220,7 @@ fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32, wear: &Wear) -> Ent
                 blink: 1.0 + (id * 37 % 50) as f32 * 0.07,
                 fuse: 0.0,
                 born: 0.0,
+                spread: Vec2::ZERO,
             },
             Transform::default(),
             Visibility::default(),
@@ -379,7 +383,7 @@ fn stride(f: f32, half: f32, lift: f32) -> (f32, f32, f32) {
 pub fn sync_walkers(
     mut commands: Commands,
     game: Res<Game>,
-    (kit, settings): (Res<Kit>, Res<Settings>),
+    (kit, settings, moods): (Res<Kit>, Res<Settings>, Res<Moods>),
     mut vis: ResMut<VisMap>,
     mut vpos: ResMut<VisPos>,
     time: Res<Time>,
@@ -439,6 +443,7 @@ pub fn sync_walkers(
             State::Walking if moving && b.y != a.y => pos.y = a.y + (b.y - a.y) * (p * 1.5).min(1.0),
             State::Stairs => pos.y = a.y + (b.y - a.y) * (p * 1.4).min(1.0),
             State::Climbing | State::Drill => pos = a.lerp(b, ease),
+            _ if w.riding => {}
             _ => {}
         }
         // Real acceleration for the first cells of a drop.
@@ -470,7 +475,7 @@ pub fn sync_walkers(
 
         let mut pose = Pose::REST;
         let mut stiff: f32 = 16.0;
-        let horizontal = moving && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
+        let horizontal = moving && !w.riding && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
         let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel);
         let working = matches!(w.state, State::Stairs | State::Bridge | State::Tunnel | State::Drill);
         let crossed = |at: f32, was: f32, now: f32| speed > 0.0 && if now >= was { was < at && now >= at } else { now >= at || was < at };
@@ -529,6 +534,22 @@ pub fn sync_walkers(
                     let s = if (w.y & 1) == 0 { 1.0 } else { -1.0 };
                     fx.write(Fx::AxeBite(pos + Vec3::new(dir * 0.27, 1.45, 0.19 * s), Vec3::new(-dir, 0.2, 0.3)));
                 }
+                stiff = 24.0;
+            }
+            State::Rope => {
+                // Hand over hand, with the rope between the feet.
+                target_yaw = PI * 0.82 * dir;
+                pos.z += 0.16;
+                let cyc = (w.y as f32 + if w.count == 1 { 1.0 - p } else { p }) * 0.5;
+                for i in 0..2 {
+                    let s = i as f32 * 2.0 - 1.0;
+                    let u = (cyc + i as f32 * 0.5).rem_euclid(1.0);
+                    let grip = if u < 0.3 { u / 0.3 } else { 1.0 - (u - 0.3) / 0.7 };
+                    pose.hands[i] = Vec3::new(s * 0.016, 0.395 + grip * 0.13, 0.085);
+                    pose.feet[i] = Vec3::new(s * 0.022, 0.012 + (1.0 - grip) * 0.055, 0.060);
+                    pose.toe[i] = 0.4;
+                }
+                pose.head.x = -0.35;
                 stiff = 24.0;
             }
             State::Blocking => {
@@ -649,7 +670,36 @@ pub fn sync_walkers(
                 fx.write(Fx::Fuse(pos + q * SCALE));
             }
         }
-        if stoop > 0.01 && w.state != State::Climbing {
+        // Those who stand and wait make room for each other.
+        let idle = w.state == State::Walking && !striding;
+        let spot = if idle { Vec2::new((id * 0.618).fract() - 0.5, (id * 0.382).fract() - 0.5) * Vec2::new(0.9, 1.1) } else { Vec2::ZERO };
+        wv.spread += (spot - wv.spread) * (1.0 - (-live * 7.0).exp());
+        pos += Vec3::new(wv.spread.x, 0.0, wv.spread.y);
+        if w.state == State::Walking {
+            match moods.of(wv.id) {
+                Some(Mood::Glad) => {
+                    let j = (t * 9.0 + id).sin();
+                    pose.hands = [Vec3::new(-0.125, 0.53 + 0.02 * j, 0.03), Vec3::new(0.125, 0.53 - 0.02 * j, 0.03)];
+                    pose.head.x -= 0.18;
+                    if idle {
+                        pos.y += (t * 7.0 + id).sin().abs() * 0.22 * speed.min(1.0);
+                    }
+                }
+                Some(Mood::Scared) => {
+                    let j = (t * 31.0 + id).sin() * 0.006;
+                    pose.hands = [Vec3::new(-0.062 + j, 0.445, 0.060), Vec3::new(0.062 + j, 0.445, 0.060)];
+                    pose.lean.x -= 0.10;
+                    pose.head = Vec3::new(0.10, j * 30.0, 0.0);
+                }
+                Some(Mood::Sad) => {
+                    pose.lean.x += 0.20;
+                    pose.head = Vec3::new(0.55, (t * 1.6 + id).sin() * 0.12, 0.0);
+                    pose.hands = [Vec3::new(-0.088, 0.245, 0.045), Vec3::new(0.088, 0.245, 0.045)];
+                }
+                None => {}
+            }
+        }
+        if stoop > 0.01 && !matches!(w.state, State::Climbing | State::Rope) {
             let low = pose.hip.y - 0.095 * stoop;
             let extra = 1.02 * stoop;
             pose.hip.y = low;

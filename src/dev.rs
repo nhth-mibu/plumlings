@@ -3,6 +3,7 @@
 //! ZEMMINGS_STEP=0.05  runs on a fixed clock and draws the 3D view only around each screenshot,
 //!                      which keeps software-rendered checks quick and repeatable.
 //! ZEMMINGS_CLOSE=9  keeps the camera that close to whoever is using a skill.
+//! ZEMMINGS_AT=20,8,30  holds the camera on that cell, from that distance.
 //! ZEMMINGS_CHRISTMAS=0  city outfits, 1: Christmas figures (with ZEMMINGS_AUTOPLAY).
 //! ZEMMINGS_PARADE=0  lines up eight costumes from that number on, facing the camera.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
@@ -45,6 +46,15 @@ impl Plugin for DevPlugin {
                     return;
                 };
                 rig.goal_target = Vec3::new(w.x as f32 + 0.5, w.y as f32 + 1.2, 0.0);
+                rig.target = rig.goal_target;
+                rig.goal_dist = d;
+                rig.dist = d;
+            });
+        }
+        let at: Vec<f32> = std::env::var("ZEMMINGS_AT").map(|v| v.split(',').filter_map(|n| n.parse().ok()).collect()).unwrap_or_default();
+        if let [x, y, d] = at[..] {
+            app.add_systems(Update, move |mut rig: ResMut<CamRig>| {
+                rig.goal_target = Vec3::new(x, y, 0.0);
                 rig.target = rig.goal_target;
                 rig.goal_dist = d;
                 rig.dist = d;

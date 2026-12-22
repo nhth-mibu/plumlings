@@ -3,6 +3,7 @@
 //! so each level ships with a verified solution (used by tests and the title demo).
 
 use crate::sim::{Cell, Sim, Skill, State};
+use crate::works::{Cue, CuePlayer, Gizmo};
 
 #[derive(Clone, Debug)]
 pub struct Level {
@@ -21,7 +22,16 @@ pub struct Level {
     pub time_s: u32,
     pub skills: [u32; 8],
     pub solution: Vec<Step>,
+    /// Cells of ink the player may draw.
+    pub ink: u32,
+    pub gizmos: Vec<Gizmo>,
+    /// Strokes and taps that belong to the solution.
+    pub cues: Vec<Cue>,
 }
+
+/// Levels per world: ten classic ones, then one landmark level for each of its three cities.
+pub const CLASSIC: usize = 10;
+pub const PER_WORLD: usize = 13;
 
 impl Level {
     pub fn cell(&self, x: i32, y: i32) -> Cell {
@@ -51,7 +61,7 @@ pub struct Step {
 }
 
 impl Step {
-    fn at(skill: Skill, x: i32, y: i32) -> Step {
+    pub(crate) fn at(skill: Skill, x: i32, y: i32) -> Step {
         Step {
             skill,
             at: Some((x, y)),
@@ -352,6 +362,10 @@ fn build(sp: Spec, world: usize, index: usize) -> Level {
         time_s: sp.time,
         skills,
         solution,
+        // A little ink for shortcuts; the first level needs none.
+        ink: if world == 0 && index == 0 { 0 } else { 4 },
+        gizmos: Vec::new(),
+        cues: Vec::new(),
     }
 }
 
@@ -704,6 +718,7 @@ pub fn all_levels() -> Vec<Vec<Level>> {
                     }
                     lv
                 })
+                .chain(crate::landmarks::levels(wi))
                 .collect()
         })
         .collect()
@@ -714,6 +729,7 @@ pub fn all_levels() -> Vec<Vec<Level>> {
 pub struct SolutionPlayer {
     done: Vec<Option<(u32, u32)>>,
     given: Vec<u32>,
+    cues: CuePlayer,
 }
 
 impl SolutionPlayer {
@@ -721,10 +737,12 @@ impl SolutionPlayer {
         SolutionPlayer {
             done: vec![None; level.solution.len()],
             given: vec![0; level.solution.len()],
+            cues: CuePlayer::default(),
         }
     }
 
     pub fn update(&mut self, sim: &mut Sim) {
+        self.cues.update(sim);
         let steps = sim.level.solution.clone();
         for (i, st) in steps.iter().enumerate() {
             if self.done[i].is_some() {
@@ -806,11 +824,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn thirty_levels() {
+    fn thirteen_levels_each() {
         let all = all_levels();
         assert_eq!(all.len(), 3);
         for w in &all {
-            assert_eq!(w.len(), 10);
+            assert_eq!(w.len(), PER_WORLD);
         }
     }
 

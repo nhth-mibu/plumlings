@@ -494,6 +494,49 @@ def lava(_):
     return loop(x, 1.0)
 
 
+@sound("pen", 3)
+def pen(i):
+    """A nib dragged over rough paper, ending in a wet dab."""
+    sec = 0.42
+    r = rng(400 + i)
+    n = int(sec * SR)
+    grain = np.interp(np.arange(n), np.linspace(0, n, 60), r.uniform(0.25, 1.0, 60))
+    out = np.zeros(int(0.7 * SR))
+    put(out, band(noise(sec, 401 + i), 1900 + 250 * i, 7800) * grain * decay(sec, 0.3, 0.02), 0, 0.8)
+    put(out, band(noise(0.12, 405 + i), 300, 1500) * decay(0.12, 0.025, 0.004), 0.36, 0.6)
+    return room(out, 0.006)
+
+
+@sound("page", 3)
+def page(i):
+    """A page turned back."""
+    out = np.zeros(int(0.4 * SR))
+    put(out, band(noise(0.2, 410 + i), 900, 6500) * decay(0.2, 0.05, 0.05), 0, 0.7)
+    put(out, band(noise(0.1, 415 + i), 400, 2600) * decay(0.1, 0.018, 0.002), 0.09, 0.9)
+    return room(out, 0.006)
+
+
+@sound("machine", 2)
+def machine(i):
+    """A heavy mechanism lets go and starts to move."""
+    out = np.zeros(int(1.6 * SR))
+    put(out, thump(64 + 6 * i, 0.5, 0.12), 0, 1.0)
+    put(out, modes(0.9, [(310, 1, 0.16), (742, 0.6, 0.10), (1190, 0.4, 0.07), (1930, 0.25, 0.04)], 420 + i), 0.01, 0.35)
+    for k in range(6):
+        put(out, band(noise(0.06, 425 + k + 9 * i), 500, 3200) * decay(0.06, 0.012), 0.16 + 0.11 * k, 0.45 - 0.05 * k)
+        put(out, thump(105, 0.1, 0.02), 0.16 + 0.11 * k, 0.35)
+    return room(out, 0.02)
+
+
+@sound("bloom")
+def bloom(_):
+    """Colour comes back: a rising run of small bells."""
+    out = np.zeros(int(2.6 * SR))
+    for k, f in enumerate((523.3, 659.3, 784.0, 1046.5, 1318.5)):
+        put(out, modes(1.8, [(f, 1, 0.7), (f * 2.76, 0.35, 0.3), (f * 5.4, 0.12, 0.12)], 440 + k), 0.09 * k, 0.4)
+    return room(out, 0.04)
+
+
 LOOPS = {"drill", "fuse", "flutter", "air_meadow", "air_frost", "air_ember", "falls", "lava"}
 
 if __name__ == "__main__":

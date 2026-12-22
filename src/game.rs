@@ -6,7 +6,7 @@ use crate::fx::{self, Fx, Particles, Rng};
 use crate::library::asset;
 use crate::look::*;
 use crate::settings::{Progress, Settings};
-use crate::terrain::{deck_mesh, liquid_mesh, Ground, MeshBuf, Rock};
+use crate::terrain::{deck_mesh, liquid_key, liquid_mesh, Ground, MeshBuf, Rock};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::asset::RenderAssetUsages;
 use bevy::core_pipeline::tonemapping::Tonemapping;
@@ -29,6 +29,10 @@ use zemmings_core::Event;
 
 pub struct GamePlugin;
 
+/// Everything that moves the level forward, before anything is drawn from it.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Play;
+
 impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.add_event::<LoadLevel>()
@@ -50,7 +54,8 @@ impl Plugin for GamePlugin {
                         fx::fade_flashes,
                         fx::ambient,
                     )
-                        .chain(),
+                        .chain()
+                        .in_set(Play),
                     (
                         camera_input,
                         camera_apply,
@@ -101,6 +106,16 @@ pub struct Game {
     pub decor_dirty: bool,
     pub autoplay: bool,
     pub ticking: bool,
+    /// The pen is out: dragging draws instead of picking a zemming.
+    pub pen: bool,
+    /// Time crawls while a stroke is being drawn.
+    pub slow: bool,
+    /// Time runs backwards.
+    pub winding: bool,
+    /// Ink, water or machinery changed since they were last drawn.
+    pub works_dirty: bool,
+    /// What happened in the last frame, for everyone who reacts to it.
+    pub news: Vec<Event>,
 }
 
 impl Game {
@@ -111,7 +126,7 @@ impl Game {
         if self.demo {
             return true;
         }
-        !self.paused && ui.overlay == Overlay::None && ui.screen == Screen::Play
+        !self.paused && !self.winding && ui.overlay == Overlay::None && ui.screen == Screen::Play
     }
     pub fn running_any(&self) -> bool {
         self.ticking
@@ -164,7 +179,7 @@ struct RimLight;
 #[derive(Component)]
 struct Matte;
 #[derive(Component)]
-struct HazardSurface;
+struct HazardSurface(u64);
 #[derive(Component)]
 struct Spin(f32);
 #[derive(Component)]
@@ -234,8 +249,8 @@ pub struct Kit {
     ember: Handle<StandardMaterial>,
     lamp_glass: Handle<StandardMaterial>,
     glow: Handle<StandardMaterial>,
-    water: [Handle<LiquidMaterial>; 3],
-    mattes: Handle<Backdrop>,
+    pub water: [Handle<LiquidMaterial>; 3],
+    pub mattes: Handle<Backdrop>,
 }
 
 /// Order of the meshes in zemming.glb (see PARTS in tools/bake/figure.py).
@@ -683,10 +698,15 @@ pub fn setup_scene(
         liquid_dirty: false,
         recorded: false,
         demo_wait: 0.0,
-        demo_next: 14,
+        demo_next: 10,
         decor_dirty: false,
         autoplay: false,
         ticking: false,
+        pen: false,
+        slow: false,
+        winding: false,
+        works_dirty: true,
+        news: Vec::new(),
     });
     ev.write(LoadLevel {
         world: 0,
@@ -783,6 +803,10 @@ fn load_level(
         game.acc = 0.0;
         game.recorded = false;
         game.hovered = None;
+        game.pen = false;
+        game.slow = false;
+        game.works_dirty = true;
+        game.news.clear();
         game.demo_wait = 0.0;
         if lv.skills[game.selected.index()] == 0 {
             if let Some(s) = Skill::ALL.iter().find(|s| lv.skills[s.index()] > 0) {
@@ -882,8 +906,8 @@ fn load_level(
     }
     commands.spawn((
         LevelEntity,
-        HazardSurface,
-        Mesh3d(meshes.add(liquid_mesh(&game.sim))),
+        HazardSurface(liquid_key(&game.sim, Cell::Hazard)),
+        Mesh3d(meshes.add(liquid_mesh(&game.sim, Cell::Hazard))),
         MeshMaterial3d(kit.water[world].clone()),
         Transform::default(),
         NoFrustumCulling,
@@ -1026,6 +1050,12 @@ fn spawn_scenery(commands: &mut Commands, sim: &Sim, lv: &Level, kit: &Kit, city
             put(cover, Vec3::new(x, y - 0.02, 0.0), flip, Vec3::new(1.0, rng.r(0.8, 1.25), 1.0));
             // Bigger things stand at the back edge, never next to the gate or the hatch.
             let busy = (xi - lv.exit.0).abs() < 3 || (xi - lv.entrance.0).abs() < 2;
+            // Nor where a landmark moves, or anything hangs overhead or walls it in.
+            let busy = busy
+                || sim.gizmos.iter().any(|g| g.prop != Prop::Wind && (g.x - 3..=g.x + g.w + 2).contains(&xi))
+                || (lv.index >= CLASSIC
+                    && ((2..15).any(|k| sim.get(xi, yi + k).solid())
+                        || [-1, 1].iter().all(|d| (1..5).any(|k| sim.get(xi + d * k, yi + 1).solid()))));
             if busy || xi - last_big < 2 {
                 continue;
             }
@@ -1110,9 +1140,9 @@ fn rebuild_terrain(
     mut game: ResMut<Game>,
     time: Res<Time>,
     mut chunks: Query<(&GroundChunk, &mut Mesh3d), Without<HazardSurface>>,
-    hazard: Query<&Mesh3d, With<HazardSurface>>,
+    mut hazard: Query<(&Mesh3d, &mut HazardSurface)>,
     mut meshes: ResMut<Assets<Mesh>>,
-    decor: Query<(Entity, &Decor)>,
+    mut decor: Query<(&Decor, &mut Visibility)>,
     decks: Query<(Entity, &Deck)>,
     kit: Res<Kit>,
     mut commands: Commands,
@@ -1140,15 +1170,20 @@ fn rebuild_terrain(
         return;
     }
     g.liquid_dirty = false;
-    if let Ok(m) = hazard.single() {
-        if let Some(mesh) = meshes.get_mut(&m.0) {
-            *mesh = liquid_mesh(&g.sim);
+    // Pools that did not change keep their mesh.
+    let key = liquid_key(&g.sim, Cell::Hazard);
+    if let Ok((m, mut was)) = hazard.single_mut() {
+        if was.0 != key {
+            was.0 = key;
+            if let Some(mesh) = meshes.get_mut(&m.0) {
+                *mesh = liquid_mesh(&g.sim, Cell::Hazard);
+            }
         }
     }
-    for (e, d) in decor.iter() {
-        if !g.sim.get(d.0, d.1).solid() || g.sim.get(d.0, d.1 + 1).solid() {
-            commands.entity(e).despawn();
-        }
+    // Plants stand while their ground does (rewinding brings both back).
+    for (d, mut v) in decor.iter_mut() {
+        let stands = g.sim.get(d.0, d.1).solid() && !g.sim.get(d.0, d.1 + 1).solid();
+        v.set_if_neq(if stands { Visibility::Inherited } else { Visibility::Hidden });
     }
     for (e, d) in decks.iter() {
         if g.sim.get(d.cell.0, d.cell.1) != Cell::Brick {
@@ -1170,15 +1205,16 @@ fn tick_sim(
     mut load: EventWriter<LoadLevel>,
 ) {
     game.ticking = false;
+    game.news.clear();
     let dt = time.delta_secs().min(0.1);
     if game.demo && game.sim.finished && ui.screen != Screen::Play {
         game.demo_wait += dt;
         if game.demo_wait > 2.5 {
             let n = game.demo_next;
-            game.demo_next = (n + 7) % 30;
+            game.demo_next = (n + 7) % (3 * PER_WORLD);
             load.write(LoadLevel {
-                world: n / 10,
-                index: n % 10,
+                world: n / PER_WORLD,
+                index: n % PER_WORLD,
                 demo: true,
             });
         }
@@ -1188,7 +1224,7 @@ fn tick_sim(
         return;
     }
     game.ticking = true;
-    let speed = if game.fast { 3.0 } else { 1.0 };
+    let speed = if game.slow { 0.15 } else if game.fast { 3.0 } else { 1.0 };
     game.acc += dt * speed * TPS;
     let mut steps = 0;
     while game.acc >= 1.0 && steps < 12 {
@@ -1203,6 +1239,7 @@ fn tick_sim(
         let quiet = g.demo;
         for e in events {
             handle_event(g, &e, &mut kick, &mut sfx, quiet);
+            g.news.push(e);
         }
     }
     if game.acc > 1.0 {
@@ -1222,11 +1259,12 @@ fn handle_event(g: &mut Game, e: &Event, kick: &mut EventWriter<Fx>, sfx: &mut E
     match e {
         Event::CellChanged(x, y) => {
             // Blasts clear at once; dug cells crumble while the tool works (see Dug).
-            if g.ground.was_ground(*x, *y) {
+            if g.ground.concerns(&g.sim, *x, *y) {
                 let sim = &g.sim;
                 g.ground.change(sim, *x, *y, 0.09);
             }
             g.liquid_dirty = true;
+            g.works_dirty = true;
         }
         Event::Placed(x, y) => {
             g.built.push((*x, *y));
@@ -1238,6 +1276,20 @@ fn handle_event(g: &mut Game, e: &Event, kick: &mut EventWriter<Fx>, sfx: &mut E
             kick.write(Fx::Crumble(cell_center(*x, *y)));
         }
         Event::Spawned(_) | Event::Landed(_) => {}
+        Event::Drawn(_) | Event::Tapped(_) | Event::Arrived(_) => g.works_dirty = true,
+        Event::Smashed(x, y) => {
+            kick.write(Fx::Crumble(cell_center(*x, *y)));
+        }
+        Event::Quenched(x, y) => {
+            kick.write(Fx::Steam(cell_center(*x, *y)));
+        }
+        Event::Toppled(x, y, end) => {
+            g.works_dirty = true;
+            for k in 0..=(end - x).abs() / 3 {
+                kick.write(Fx::Land(cell_center(*x + k * 3 * (end - x).signum(), *y), 1.0));
+            }
+            kick.write(Fx::Quake(cell_center(*end, *y)));
+        }
         Event::Assigned { .. } => {
             if !quiet {
                 sfx.write(PlaySfx(Sfx::Assign));
@@ -1384,7 +1436,7 @@ fn camera_input(
         if p.distance(touch.start) > 14.0 {
             touch.moved = true;
         }
-        if touch.moved && !touch.on_ui {
+        if touch.moved && !touch.on_ui && !game.pen {
             d.x -= delta.x * rig.dist * 0.0016;
             d.y += delta.y * rig.dist * 0.0016;
         }
@@ -1517,11 +1569,12 @@ fn pick_and_assign(
     mut touch: ResMut<TouchState>,
     ui_hits: Query<&Interaction>,
     vpos: Res<VisPos>,
+    mut taps: EventWriter<crate::landmarks::Tap>,
     mut sfx: EventWriter<PlaySfx>,
 ) {
     game.hovered = None;
     let tap = touch.tap.take();
-    if game.demo || ui.screen != Screen::Play || ui.overlay != Overlay::None {
+    if game.demo || game.pen || ui.screen != Screen::Play || ui.overlay != Overlay::None {
         return;
     }
     let Ok(window) = windows.single() else { return };
@@ -1567,7 +1620,13 @@ fn pick_and_assign(
             best = Some((i, d, ok));
         }
     }
-    let Some((i, _, _)) = best else { return };
+    let pressed = mouse.just_pressed(MouseButton::Left) || tap.is_some();
+    let Some((i, _, _)) = best else {
+        if pressed {
+            taps.write(crate::landmarks::Tap(cursor / scale));
+        }
+        return;
+    };
     game.hovered = Some(i);
     if (mouse.just_pressed(MouseButton::Left) || tap.is_some()) && !game.sim.assign(i, sel) {
         sfx.write(PlaySfx(Sfx::Denied));
@@ -1582,6 +1641,9 @@ fn keyboard_play(
     mut sfx: EventWriter<PlaySfx>,
 ) {
     if ui.screen != Screen::Play || game.demo {
+        return;
+    }
+    if ui.overlay == Overlay::Story {
         return;
     }
     if keys.just_pressed(KeyCode::Escape) {
@@ -1611,6 +1673,7 @@ fn keyboard_play(
     for (i, k) in digits.iter().enumerate() {
         if keys.just_pressed(*k) {
             game.selected = Skill::ALL[i];
+            game.pen = false;
             sfx.write(PlaySfx(Sfx::Click));
         }
     }

@@ -312,7 +312,8 @@ pub const CITIES: [City; 9] = [
 
 /// Three cities per world; the view changes every three or four levels.
 pub fn city_of(world: usize, level: usize) -> usize {
-    world * 3 + (level * 3 / 10).min(2)
+    // Levels past the tenth are the landmark levels, one for each city.
+    world * 3 + if level < 10 { level * 3 / 10 } else { (level - 10).min(2) }
 }
 
 /// Direction from a compass angle (0 = away from the camera, positive = right) and height.

@@ -11,6 +11,9 @@ Tune sources (all old enough to be in the public domain; the arrangements are th
   shanghai    Mo Li Hua (Jasmine Flower), Jiangnan folk song, 18th century
   hanoi       Trong com, northern Vietnamese folk song
 
+Each piece is saved as three layers of the same length, which the game brings in one by one as a
+city gets its colour back: 0 the accompaniment, 1 the tune, 2 the second voices.
+
 Usage: python tools/bake/music.py [city ...]     (needs numpy, scipy and ffmpeg)
 """
 import sys
@@ -51,8 +54,10 @@ class Piece:
     def __init__(self, bpm, length, room=2.2, wet=0.012, bright=5000, seed=1):
         self.beat = 60 / bpm
         self.n = int(length * self.beat * SR)
-        self.dry = np.zeros((self.n, 2))
-        self.send = np.zeros((self.n, 2))
+        self.dry = np.zeros((3, self.n, 2))
+        self.send = np.zeros((3, self.n, 2))
+        self.layer = 0
+        self.sung = set()
         self.ir = hall(room, bright, 11, 0.018)
         self.wet = wet
         self.r = rng(seed)
@@ -63,14 +68,17 @@ class Piece:
         while len(x):
             m = min(len(x), self.n - i)
             for c, g in ((0, np.cos(pan * np.pi / 2)), (1, np.sin(pan * np.pi / 2))):
-                self.dry[i : i + m, c] += x[:m] * gain * g * 1.3
-                self.send[i : i + m, c] += x[:m] * gain * send * (0.7 + 0.3 * g)
+                self.dry[self.layer, i : i + m, c] += x[:m] * gain * g * 1.3
+                self.send[self.layer, i : i + m, c] += x[:m] * gain * send * (0.7 + 0.3 * g)
             x, i = x[m:], 0
 
     def line(self, inst, notes, start, pan=0.5, gain=1.0, send=1.0, hold=1.0, human=0.010, grace=0.0, dyn=0.12, octave=0, **kw):
         """Plays a tune with small timing and loudness differences, phrased towards the long notes."""
         b = start
         prev = None
+        # The first voice of a verse carries the tune; those that join it are second voices.
+        self.layer = 2 if start in self.sung else 1
+        self.sung.add(start)
         for m, d in notes:
             if m is not None:
                 m += 12 * octave
@@ -82,6 +90,7 @@ class Piece:
                 self.at(inst(hz(m), max(d * hold * self.beat, 0.08), vel=vel, **kw), b, pan, gain, send, late)
             prev = m
             b += d
+        self.layer = 0
         return b
 
     def chord(self, inst, notes, b, dur, pan=0.5, gain=1.0, roll=0.0, send=1.0, **kw):
@@ -90,18 +99,22 @@ class Piece:
             self.at(inst(hz(m), dur * self.beat, vel=0.7 + 0.08 * self.r.standard_normal(), **kw), b, pan + 0.05 * (i % 3 - 1), gain, send, i * roll + self.r.random() * 0.006)
 
     def finish(self, name):
-        tail = np.zeros_like(self.send)
-        for c in (0, 1):
-            w = fftconvolve(self.send[:, c], self.ir[:, c])
-            for k in range(0, len(w), self.n):
-                part = w[k : k + self.n]
-                tail[: len(part), c] += part
-        x = self.dry + tail * self.wet * 3
-        # Two copies, so the filter has settled by the time the part that is kept begins.
-        x = band(np.concatenate([x, x]), lo=38)[self.n :]
-        rms = np.sqrt((x**2).mean())
-        x = soft(x * 0.12 / rms, 0.9)
-        save(f"music_{name}", x, peak=min(np.abs(x).max(), 0.92), quality=3.5, trim=False)
+        layers = []
+        for dry, send in zip(self.dry, self.send):
+            tail = np.zeros_like(send)
+            for c in (0, 1):
+                w = fftconvolve(send[:, c], self.ir[:, c])
+                for k in range(0, len(w), self.n):
+                    part = w[k : k + self.n]
+                    tail[: len(part), c] += part
+            x = dry + tail * self.wet * 3
+            # Two copies, so the filter has settled by the time the part that is kept begins.
+            layers.append(band(np.concatenate([x, x]), lo=38)[self.n :])
+        # One gain for all, so the layers add up to the balanced mix.
+        gain = 0.12 / np.sqrt((sum(layers) ** 2).mean())
+        for i, x in enumerate(layers):
+            x = soft(x * gain, 0.9)
+            save(f"music_{name}{i}", x, peak=min(np.abs(x).max(), 0.92), quality=2.5, trim=False)
         print(name, f"{self.n / SR:.0f}s", flush=True)
 
 
