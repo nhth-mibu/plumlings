@@ -54,7 +54,7 @@ Grab the latest build for Windows, macOS (universal) or Linux from the **Release
 | Work a landmark | Click it when it has a gold arrow |
 | Rewind | Hold `Z`, `Backspace` or the *Rewind* button |
 | Pan camera | Right/middle drag, `WASD` or arrow keys |
-| Zoom / turn | Mouse wheel / `Q` and `E` (`C` recentres) |
+| Zoom / turn | Mouse wheel / `Q` and `E` (`C` recentres). The starting zoom is in Settings |
 | Pause / fast-forward | `Space` or `P` / `F` |
 | Release rate | `+` / `-` |
 | Restart / menu | `R` / `Esc` |

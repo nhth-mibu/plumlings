@@ -120,6 +120,7 @@ enum Action {
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Key {
     Christmas,
+    Zoom,
     Display,
     Resolution,
     Processor,
@@ -657,6 +658,7 @@ fn rebuild_ui(
                     q.spawn(b.text("Settings", 40.0, Color::WHITE));
                     let mut rows: Vec<(&str, String, Key)> = vec![
                         ("Christmas figures", onoff(settings.christmas), Key::Christmas),
+                        ("Zoom", ZOOMS[settings.zoom.min(ZOOMS.len() - 1)].0.into(), Key::Zoom),
                         (
                             "Display mode",
                             DISPLAY_MODES[settings.display].into(),
@@ -1319,7 +1321,7 @@ fn button_actions(
                 } else {
                     Overlay::None
                 };
-                if ui.screen == Screen::Play && game.sim.finished {
+                if ui.screen == Screen::Play && game.sim.finished && game.recorded {
                     ui.overlay = Overlay::Results;
                 }
             }
@@ -1393,6 +1395,8 @@ fn change_setting(s: &mut Settings, key: Key, d: i32) {
         Key::Fps => s.show_fps = !s.show_fps,
         Key::Volume => s.volume = (s.volume as i32 + d).clamp(0, 10) as u32,
         Key::Christmas => s.christmas = !s.christmas,
+        // Steps from far to close, without wrapping round.
+        Key::Zoom => s.zoom = (s.zoom as i32 + d).clamp(0, ZOOMS.len() as i32 - 1) as usize,
         Key::Smooth => s.smooth = !s.smooth,
         Key::Music => s.music = (s.music as i32 + d).clamp(0, 10) as u32,
         Key::Unlock => s.unlock_all = !s.unlock_all,

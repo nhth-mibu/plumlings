@@ -347,7 +347,8 @@ impl Sim {
         let busy = self
             .walkers
             .iter()
-            .filter(|w| w.active() && w.state != State::Blocking)
+            // A blocker stands still for good, unless its fuse is burning.
+            .filter(|w| w.active() && (w.state != State::Blocking || w.burst.is_some()))
             .count();
         if busy == 0 && (self.spawned >= self.level.count || self.nuking) && self.tick > START_DELAY
         {

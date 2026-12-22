@@ -873,4 +873,30 @@ mod tests {
         }
         assert!(trivial.is_empty(), "solvable without skills: {:?}", trivial);
     }
+
+    /// "Burst all" with only blockers left: the level goes on until their fuses have burned down.
+    #[test]
+    fn level_waits_for_the_last_fuse() {
+        let mut lv = all_levels()[0][0].clone();
+        lv.count = 2;
+        lv.skills[Skill::Block.index()] = 2;
+        let mut sim = Sim::new(&lv);
+        for _ in 0..2000 {
+            for i in 0..sim.walkers.len() {
+                sim.assign(i, Skill::Block);
+            }
+            if sim.walkers.len() == 1 && sim.walkers[0].state == State::Blocking {
+                break;
+            }
+            sim.step();
+        }
+        assert!(!sim.finished && sim.walkers[0].state == State::Blocking);
+        sim.nuke();
+        sim.events.clear();
+        while !sim.finished {
+            sim.step();
+        }
+        assert_eq!(sim.out(), 0);
+        assert!(sim.events.iter().any(|e| matches!(e, crate::sim::Event::Exploded(..))));
+    }
 }

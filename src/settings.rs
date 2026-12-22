@@ -23,6 +23,14 @@ pub const PROCESSORS: [&str; 4] = [
 pub const PRESETS: [&str; 5] = ["Low", "Medium", "High", "Ultra", "Custom"];
 pub const SHADOWS: [&str; 4] = ["Off", "Low (1024)", "High (2048)", "Ultra (4096)"];
 pub const MSAA: [&str; 3] = ["Off", "2× MSAA", "4× MSAA"];
+/// How far the camera stands back during play, as a multiple of the closest framing that suits a level.
+pub const ZOOMS: [(&str, f32); 5] = [
+    ("Very far", 1.95),
+    ("Far", 1.56),
+    ("Medium", 1.25),
+    ("Close", 1.0),
+    ("Very close", 0.8),
+];
 pub const LEVELS4: [&str; 4] = ["Off", "Low", "Medium", "High"];
 
 #[derive(Resource, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -36,6 +44,8 @@ pub struct Settings {
     pub msaa: usize,
     pub detail: usize,
     pub particles: usize,
+    /// Index into ZOOMS.
+    pub zoom: usize,
     pub vsync: bool,
     pub show_fps: bool,
     pub volume: u32,
@@ -61,6 +71,7 @@ impl Default for Settings {
             msaa: 0,
             detail: 0,
             particles: 0,
+            zoom: 2,
             vsync: true,
             show_fps: false,
             volume: 7,
@@ -95,6 +106,11 @@ impl Settings {
         self.msaa = aa;
         self.detail = de;
         self.particles = pa;
+    }
+
+    /// Camera distance factor for the chosen zoom.
+    pub fn zoom_factor(&self) -> f32 {
+        ZOOMS[self.zoom.min(ZOOMS.len() - 1)].1
     }
 
     pub fn load() -> Settings {
@@ -219,6 +235,16 @@ pub(crate) fn write_json<T: Serialize>(p: &PathBuf, v: &T) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zoom_is_remembered_and_old_files_get_the_default() {
+        let old: Settings = serde_json::from_str(r#"{"volume": 3}"#).unwrap();
+        assert_eq!((old.volume, ZOOMS[old.zoom].0), (3, "Medium"));
+        let s = Settings { zoom: 4, ..Settings::default() };
+        let back: Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        assert_eq!(back.zoom, 4);
+        assert_eq!(Settings { zoom: 99, ..s }.zoom_factor(), ZOOMS[4].1);
+    }
 
     #[test]
     fn christmas_figures_follow_the_calendar() {

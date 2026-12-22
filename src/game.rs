@@ -1,7 +1,7 @@
 //! The 3D level scene: ground, scenery, camera, input and the fixed-tick simulation.
 
 use crate::audio::{PlaySfx, Sfx};
-use crate::figure::{animate_doomed, change_clothes, sync_walkers, wardrobe, Wear, SCALE};
+use crate::figure::{animate_doomed, change_clothes, sync_walkers, wardrobe, Doomed, Wear, SCALE};
 use crate::fx::{self, Fx, Particles, Rng};
 use crate::library::asset;
 use crate::look::*;
@@ -105,7 +105,10 @@ pub struct Game {
     pub ground: Ground,
     pub built: Vec<(i32, i32)>,
     pub city: usize,
+    /// The result is on screen.
     pub recorded: bool,
+    /// Seconds since the level ended, while the last scenes play out.
+    pub outro: f32,
     pub demo_wait: f32,
     pub demo_next: usize,
     pub decor_dirty: bool,
@@ -158,9 +161,21 @@ pub struct CamRig {
     pub small: f32,
     /// Shake energy, 0..1. Fades on its own.
     pub trauma: f32,
+    /// Seconds into the opening view of the whole level; None once the camera has moved in.
+    pub intro: Option<f32>,
+    /// Zoom setting already worked into `goal_dist`.
+    pub zoom: f32,
 }
 
+/// How long a level shows itself whole, and how long moving in takes.
+const INTRO_HOLD: f32 = 1.8;
+const INTRO_EASE: f32 = 1.5;
+
 impl CamRig {
+    /// The whole level is on show and nothing moves yet.
+    fn showing(&self) -> bool {
+        self.intro.is_some_and(|t| t < INTRO_HOLD)
+    }
     pub fn shake(&mut self, amount: f32) {
         self.trauma = (self.trauma + amount).min(1.0).max(self.trauma);
     }
@@ -335,6 +350,8 @@ pub fn hex(s: &str) -> Color {
 // ---------- setup ----------
 
 const FOV: f32 = 34.0 * PI / 180.0;
+/// Where the haze starts and where it hides everything.
+const FOG: (f32, f32) = (40.0, 420.0);
 const MATTE_ASPECT: f32 = 3840.0 / 1620.0;
 
 #[allow(clippy::too_many_arguments)]
@@ -701,6 +718,8 @@ pub fn setup_scene(
         bounds: Vec2::new(40.0, 20.0),
         small: 1.0,
         trauma: 0.0,
+        intro: None,
+        zoom: 1.0,
     });
     let levels = all_levels();
     let sim = Sim::new(&levels[0][0]);
@@ -722,6 +741,7 @@ pub fn setup_scene(
         hovered: None,
         liquid_dirty: false,
         recorded: false,
+        outro: 0.0,
         demo_wait: 0.0,
         demo_next: 10,
         decor_dirty: false,
@@ -909,6 +929,7 @@ fn load_level(
         game.fast = false;
         game.acc = 0.0;
         game.recorded = false;
+        game.outro = 0.0;
         game.hovered = None;
         game.pen = false;
         game.slow = false;
@@ -951,7 +972,8 @@ fn load_level(
         } else {
             h * 0.42 + (lv.entrance.1 as f32 - 2.0 - h * 0.42) * zoom
         };
-        rig.goal_dist = (fit_h * if game.demo { 0.66 } else { 0.58 }).clamp(18.0, 30.0);
+        rig.zoom = if game.demo { 1.0 } else { settings.zoom_factor() };
+        rig.goal_dist = (fit_h * if game.demo { 0.66 } else { 0.58 }).clamp(18.0, 30.0) * rig.zoom;
         // Aim a little low, so the ground stays clear of the skill bar.
         rig.goal_target = Vec3::new(start_x, start_y - if game.demo { 0.0 } else { rig.goal_dist * 0.045 }, 0.0);
         rig.goal_yaw = if game.demo { -0.25 } else { 0.0 };
@@ -959,6 +981,7 @@ fn load_level(
         rig.dist = rig.goal_dist * 1.35;
         rig.yaw = rig.goal_yaw + 0.3;
         rig.trauma = 0.0;
+        rig.intro = (!game.demo).then_some(0.0);
     }
 
     // The city: matte, sky light, sun and haze.
@@ -983,8 +1006,8 @@ fn load_level(
         view.clear_color = ClearColorConfig::Custom(hex(city.haze));
         fog.color = hex(city.haze);
         fog.falloff = FogFalloff::Linear {
-            start: 40.0,
-            end: 420.0,
+            start: FOG.0,
+            end: FOG.1,
         };
     }
     for (mut light, mut tf, main) in suns.iter_mut() {
@@ -1317,6 +1340,8 @@ fn tick_sim(
     mut progress: ResMut<Progress>,
     mut kick: EventWriter<Fx>,
     mut load: EventWriter<LoadLevel>,
+    rig: Res<CamRig>,
+    doomed: Query<(), With<Doomed>>,
 ) {
     game.ticking = false;
     game.news.clear();
@@ -1334,10 +1359,20 @@ fn tick_sim(
         }
         return;
     }
-    if !game.running(&ui) || game.sim.finished {
+    if !game.running(&ui) {
         return;
     }
+    if !game.demo && game.sim.finished {
+        if !game.recorded {
+            finish(&mut game, &mut ui, &mut progress, &mut sfx, time.delta_secs().min(0.05), doomed.is_empty());
+        }
+        return;
+    }
+    game.outro = 0.0;
     game.ticking = true;
+    if !game.demo && rig.showing() {
+        return;
+    }
     let speed = if game.slow { 0.15 } else if game.fast { 3.0 } else { 1.0 };
     game.acc += dt * speed * TPS;
     let mut steps = 0;
@@ -1359,14 +1394,27 @@ fn tick_sim(
     if game.acc > 1.0 {
         game.acc = 0.0;
     }
-    if !game.demo && game.sim.finished && !game.recorded {
-        game.recorded = true;
-        let (w, i, saved, ok) = (game.world, game.index, game.sim.saved, game.sim.success());
-        progress.record(w, i, saved, ok);
-        sfx.write(PlaySfx(if ok { Sfx::Win } else { Sfx::Lose }));
-        ui.overlay = Overlay::Results;
-        ui.dirty = true;
+}
+
+/// The level is over: lets blasts, tumbles and rubble play out, then shows the result.
+fn finish(game: &mut Game, ui: &mut UiState, progress: &mut Progress, sfx: &mut EventWriter<PlaySfx>, dt: f32, quiet: bool) {
+    let ok = game.sim.success();
+    if game.outro == 0.0 {
+        // Saved at once, in case the player leaves before the result is up.
+        progress.record(game.world, game.index, game.sim.saved, ok);
     }
+    game.outro += dt;
+    // Whoever was lost in the last tick only appears a frame later. The limit is a safety net:
+    // the longest send-off takes 2.4 seconds.
+    let least = if game.sim.time_up { 0.15 } else { 0.8 };
+    if game.outro < least || (!quiet && game.outro < 5.0) {
+        game.ticking = true;
+        return;
+    }
+    game.recorded = true;
+    sfx.write(PlaySfx(if ok { Sfx::Win } else { Sfx::Lose }));
+    ui.overlay = Overlay::Results;
+    ui.dirty = true;
 }
 
 fn handle_event(g: &mut Game, e: &Event, kick: &mut EventWriter<Fx>, sfx: &mut EventWriter<PlaySfx>, quiet: bool) {
@@ -1510,6 +1558,13 @@ fn camera_input(
         }
         return;
     }
+    // Any input cuts the opening view short (but not the click that started the level).
+    if rig.showing() && rig.intro > Some(0.1) {
+        let clicked = mouse.get_just_pressed().next().is_some() || touches.iter_just_pressed().next().is_some();
+        if clicked || keys.get_just_pressed().next().is_some() || !wheel.is_empty() {
+            rig.intro = Some(INTRO_HOLD);
+        }
+    }
     let pan = rig.dist * 0.9 * dt;
     let mut d = Vec2::ZERO;
     if keys.any_pressed([KeyCode::KeyA, KeyCode::ArrowLeft]) {
@@ -1600,11 +1655,12 @@ fn camera_input(
 fn camera_apply(
     mut rig: ResMut<CamRig>,
     time: Res<Time>,
-    mut cam: Query<&mut Transform, With<MainCam>>,
+    mut cam: Query<(&mut Transform, &mut DistanceFog), With<MainCam>>,
     mut matte: Query<&mut Transform, (With<Matte>, Without<MainCam>)>,
     windows: Query<&Window, With<PrimaryWindow>>,
     mut aspect_k: Local<f32>,
     game: Res<Game>,
+    (ui, settings): (Res<UiState>, Res<Settings>),
 ) {
     // Narrow or square screens (portrait phones, unfolded foldables) pull the camera back so
     // about as much of the level stays in view; this re-fits instantly on fold or rotate.
@@ -1624,6 +1680,12 @@ fn camera_apply(
         *aspect_k = target_k;
     }
     *aspect_k += (target_k - *aspect_k) * (1.0 - (-time.delta_secs() * 8.0).exp());
+    // A new zoom setting shows at once, also in the middle of a level.
+    let zoom = settings.zoom_factor();
+    if !game.demo && rig.zoom != zoom {
+        rig.goal_dist = (rig.goal_dist * zoom / rig.zoom).clamp(6.0, 110.0);
+        rig.zoom = zoom;
+    }
     let k = 1.0 - (-time.delta_secs() * 6.0).exp();
     let gt = rig.goal_target;
     let gd = rig.goal_dist;
@@ -1631,7 +1693,29 @@ fn camera_apply(
     rig.target = rig.target.lerp(gt, k);
     rig.dist += (gd - rig.dist) * k;
     rig.yaw += (gy - rig.yaw) * k;
-    if let Ok(mut tf) = cam.single_mut() {
+    if let Some(t) = rig.intro {
+        // The whole level first, entrance to exit, then in to the zemmings.
+        let half = (FOV * 0.5).tan();
+        let b = rig.bounds;
+        // Room at the sides, and above and below for the bars.
+        let fit = ((b.x * 0.5 + 1.5) / (half * aspect)).max(b.y * 0.5 / (half * 0.72));
+        let wide = (fit / *aspect_k).max(gd);
+        let u = ((t - INTRO_HOLD) / INTRO_EASE).clamp(0.0, 1.0);
+        let u = u * u * (3.0 - 2.0 * u);
+        rig.dist = wide * (gd / wide).powf(u);
+        // Sliding in step with the distance keeps the path straight on screen.
+        let slide = if wide - gd > 0.01 { (wide - rig.dist) / (wide - gd) } else { u };
+        rig.target = Vec3::new(b.x * 0.5, b.y * 0.5, 0.0).lerp(gt, slide);
+        rig.yaw = gy * u;
+        if ui.screen == Screen::Play && ui.overlay == Overlay::None {
+            let t = t + time.delta_secs().min(0.05);
+            rig.intro = (t < INTRO_HOLD + INTRO_EASE).then_some(t);
+        }
+    }
+    if let Ok((mut tf, mut fog)) = cam.single_mut() {
+        // On a tall phone the opening view stands far back; the haze steps back with it.
+        let back = (rig.dist * *aspect_k - 110.0).max(0.0);
+        fog.falloff = FogFalloff::Linear { start: FOG.0 + back, end: FOG.1 + back };
         let rot = Quat::from_euler(EulerRot::YXZ, rig.yaw, rig.pitch, 0.0);
         tf.translation = rig.target + rot * Vec3::new(0.0, 0.0, rig.dist * *aspect_k);
         tf.look_at(rig.target, Vec3::Y);
