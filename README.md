@@ -16,6 +16,7 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
   Later levels chain several of them and ask for good timing
 - **Picture hints**: the hardest levels have a Hint button that draws the way home and shows what to do where
 - **Rewind**: hold a button and the comic flips back, friends included
+- **Stars and ghost races**: three stars per level (everyone home, few tools, fast), and your fastest run walks along as a blue ghost to beat
 - **A crew with names**: they have natures and friends, they cheer, panic and mourn, and those you save travel on to the next city
 - **A story**: the ink has run out of the world's cities. Every rescue soaks colour back into the skyline and adds a part to its tune
 - **Chain reactions**: snow slides, water floods tunnels and turns lava to rock, columns fall where you push them
