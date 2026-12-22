@@ -12,6 +12,9 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
 - **Living ink**: draw a line and it turns real, as a bridge, a ramp, a wall or a rope. Every level gives you a few drops
 - **Nine landmark levels**, one per city, each with its own machinery: ride the Eiffel Tower's lift, stop Big Ben's hands,
   topple an emperor's column, catch the bullet train, glide on the Bosphorus wind
+- **Puzzles that build up**: levers and doors, doors that fall shut again, vents that blow on the beat, a boulder on the loose.
+  Later levels chain several of them and ask for good timing
+- **Picture hints**: the hardest levels have a Hint button that draws the way home and shows what to do where
 - **Rewind**: hold a button and the comic flips back, friends included
 - **A crew with names**: they have natures and friends, they cheer, panic and mourn, and those you save travel on to the next city
 - **A story**: the ink has run out of the world's cities. Every rescue soaks colour back into the skyline and adds a part to its tune

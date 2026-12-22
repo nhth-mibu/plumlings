@@ -535,8 +535,10 @@ pub fn liquid_mesh(sim: &Sim, kind: Cell) -> Mesh {
                 ];
                 b.idx.extend([a[2], a[3], a[1], a[2], a[1], a[0], a[4], a[5], a[3], a[4], a[3], a[2]]);
             }
-            // Pools spill off the edge of the world; running water ends where it lands.
-            let bottom = if haz(x, y - 1) || (kind == Cell::Flood && sim.solid(x, y - 1)) {
+            // Pools spill off the edge of the world, unless there is a room below them that the fall
+            // would hide; running water ends where it lands.
+            let room = || (0..y).any(|k| !haz(x, k) && !sim.solid(x, k));
+            let bottom = if haz(x, y - 1) || (kind == Cell::Flood && sim.solid(x, y - 1)) || (kind == Cell::Hazard && room()) {
                 y as f32
             } else if kind == Cell::Flood {
                 y as f32 - 0.7

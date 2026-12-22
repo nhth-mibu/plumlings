@@ -8,6 +8,7 @@
 //! ZEMMINGS_PARADE=0  lines up eight costumes from that number on, facing the camera.
 //! ZEMMINGS_FACE=1  gives the line-up its sad face, 2: startled.
 //! ZEMMINGS_NUKE=8  presses "Burst all" at that time (seconds).
+//! ZEMMINGS_COACH=3  puts up the picture hint at that time. With a solution playing, the level goes on 2 seconds later.
 //! ZEMMINGS_SETTINGS=3  opens the settings at that time.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
@@ -69,6 +70,12 @@ impl Plugin for DevPlugin {
         let at = |name: &str| std::env::var(name).ok().and_then(|v| v.parse::<f32>().ok());
         if let Some(t) = at("ZEMMINGS_NUKE") {
             app.add_systems(Update, (move |mut game: ResMut<Game>| game.sim.nuke()).run_if(once_after_delay(Duration::from_secs_f32(t))));
+        }
+        if let Some(t) = at("ZEMMINGS_COACH") {
+            app.add_systems(Update, (move |mut game: ResMut<Game>| game.coached = true).run_if(once_after_delay(Duration::from_secs_f32(t))));
+            if std::env::var("ZEMMINGS_NOSOLVE").is_err() {
+                app.add_systems(Update, (|mut game: ResMut<Game>| game.paused = false).run_if(once_after_delay(Duration::from_secs_f32(t + 2.0))));
+            }
         }
         if let Some(t) = at("ZEMMINGS_SETTINGS") {
             let open = |mut ui: ResMut<UiState>| {
