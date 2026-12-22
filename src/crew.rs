@@ -4,8 +4,9 @@
 use crate::figure::SCALE;
 use crate::game::{Game, MainCam, Play, RenderView, VisPos};
 use crate::look::CITIES;
-use crate::settings::{path, read_json, write_json};
+use crate::settings::{path, read_json, write_json, Progress};
 use crate::ui::{Overlay, Screen, UiFont, UiState};
+use crate::wardrobe;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use serde::{Deserialize, Serialize};
@@ -35,7 +36,7 @@ pub enum Nature {
 impl Nature {
     const ALL: [Nature; 6] = [Nature::Brave, Nature::Shy, Nature::Grumpy, Nature::Dreamy, Nature::Cheeky, Nature::Tidy];
 
-    fn word(self) -> &'static str {
+    pub fn word(self) -> &'static str {
         ["brave", "shy", "grumpy", "dreamy", "cheeky", "tidy"][self as usize]
     }
     /// Given a job.
@@ -64,9 +65,30 @@ pub struct Member {
     pub cities: Vec<usize>,
     /// Its best friend's place in the crew.
     pub friend: usize,
+    /// What the player picked for it, as keys of the wardrobe. None follows the city, or Christmas.
+    #[serde(default)]
+    pub outfit: Option<String>,
+    #[serde(default)]
+    pub hat: Option<String>,
+    #[serde(default)]
+    pub dance: Option<String>,
+}
+
+impl Member {
+    /// Got home at least once. Until then it only tags along.
+    pub fn joined(&self) -> bool {
+        !self.cities.is_empty()
+    }
+    pub fn dressed(&self) -> bool {
+        self.outfit.is_some() || self.hat.is_some()
+    }
+    fn favourite(&self) -> bool {
+        self.dressed() || self.dance.is_some()
+    }
 }
 
 /// Everyone who travels with the player. The first walker out of the hatch is the first member.
+/// Friends sit side by side: 0 and 1, 2 and 3, and so on.
 #[derive(Resource, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct Crew {
@@ -74,6 +96,9 @@ pub struct Crew {
     seed: u32,
     /// Those who turned to ink on the way.
     pub lost: Vec<String>,
+    /// Items the player was told about, and those not looked at yet.
+    known: Vec<String>,
+    pub new: Vec<String>,
     /// What to say about the last level.
     #[serde(skip)]
     pub report: Vec<String>,
@@ -94,10 +119,27 @@ const NAMES: [[&str; 10]; 9] = [
     ["Linh", "Minh", "Thu", "Khoa", "Mai", "Quang", "Ngoc", "Duc", "Hoa", "Binh"],
 ];
 
+/// Every name there is, without doubles.
+fn everyone() -> impl Iterator<Item = &'static str> {
+    let list = || NAMES.iter().flatten().copied();
+    list().enumerate().filter(move |(i, n)| list().position(|m| m == *n) == Some(*i)).map(|(_, n)| n)
+}
+
+/// How large a crew can grow.
+pub fn full_crew() -> usize {
+    everyone().count()
+}
+
 impl Crew {
     fn load() -> Crew {
         let mut c: Crew = read_json(&path("crew.json")).unwrap_or_default();
         c.seed = c.seed.max(77);
+        // Friends are always neighbours, whatever an old or damaged file says.
+        for (i, m) in c.members.iter_mut().enumerate() {
+            m.friend = i ^ 1;
+            m.cities.retain(|c| *c < CITIES.len());
+            m.from = m.from.min(CITIES.len() - 1);
+        }
         c
     }
 
@@ -116,16 +158,64 @@ impl Crew {
             .find(|(_, n)| free(n))
             .unwrap_or((city, "Pip"));
         let nature = Nature::ALL[self.roll(6)];
-        Member { name: name.into(), nature, from, cities: vec![], friend }
+        Member { name: name.into(), nature, from, cities: vec![], friend, outfit: None, hat: None, dance: None }
     }
 
-    /// Fills the crew up to `n`, in pairs of friends.
-    fn fill(&mut self, n: usize, city: usize) {
-        while self.members.len() < n {
+    /// Lines everybody up for a level with `n` places. Those the player dressed go first. A level
+    /// that is `new` always has two strangers from the city along, who join if they get home.
+    fn line_up(&mut self, n: usize, city: usize, new: bool) {
+        if self.members.len() % 2 == 1 {
+            let m = self.recruit(city, self.members.len() - 1);
+            self.members.push(m);
+        }
+        let mut pairs: Vec<[Member; 2]> = Vec::new();
+        let mut all = std::mem::take(&mut self.members).into_iter();
+        while let (Some(a), Some(b)) = (all.next(), all.next()) {
+            // Strangers who never got home are not waited for.
+            if a.joined() || b.joined() {
+                pairs.push([a, b]);
+            }
+        }
+        pairs.sort_by_key(|p| !p.iter().any(|m| m.favourite()));
+        let places = n.div_ceil(2);
+        // With an odd number the last friend stays behind, so the strangers go one place earlier.
+        let at = if new { (n / 2).saturating_sub(1) } else { places };
+        let rest = pairs.split_off(pairs.len().min(at));
+        self.members = pairs.into_iter().chain(rest).flatten().collect();
+        let known = self.members.len();
+        while self.members.len() < n.next_multiple_of(2) || (new && self.members.len() < known + 2 && self.names_left() > 0) {
             let i = self.members.len();
             let m = self.recruit(city, i ^ 1);
             self.members.push(m);
         }
+        if new && known > at * 2 && self.members.len() > known {
+            self.members[at * 2..].rotate_right(2);
+        }
+        for (i, m) in self.members.iter_mut().enumerate() {
+            m.friend = i ^ 1;
+        }
+    }
+
+    fn names_left(&self) -> usize {
+        everyone().filter(|n| !self.members.iter().any(|m| m.name == *n)).count()
+    }
+
+    pub fn joined(&self) -> impl Iterator<Item = (usize, &Member)> {
+        self.members.iter().enumerate().filter(|(_, m)| m.joined())
+    }
+
+    /// Notes what has been won since the last look, and returns the names.
+    fn unpack(&mut self, p: &Progress) -> Vec<&'static str> {
+        let fresh: Vec<_> = wardrobe::all().filter(|i| i.won(p) && !self.known.iter().any(|k| k == i.key)).collect();
+        for i in &fresh {
+            self.known.push(i.key.into());
+            self.new.push(i.key.into());
+        }
+        fresh.iter().map(|i| i.name).collect()
+    }
+
+    pub fn save(&self) {
+        write_json(&path("crew.json"), self);
     }
 
     pub fn get(&self, id: u32) -> Option<&Member> {
@@ -162,17 +252,20 @@ impl Moods {
 }
 
 /// Everybody has a name before the first one drops.
-fn muster(mut crew: ResMut<Crew>, game: Res<Game>, mut moods: ResMut<Moods>, mut last: Local<(usize, usize, u32)>) {
+fn muster(mut crew: ResMut<Crew>, game: Res<Game>, progress: Res<Progress>, mut moods: ResMut<Moods>, mut last: Local<(usize, usize, bool, u32)>) {
     let n = game.sim.level.count as usize;
-    if crew.members.len() < n {
-        crew.fill(n, game.city);
+    let here = (game.world, game.index, game.demo);
+    let arrived = (last.0, last.1, last.2) != here;
+    if !game.demo && (arrived || crew.members.len() < n) {
+        let done = progress.done.get(game.world).and_then(|w| w.get(game.index)).copied().unwrap_or(false);
+        crew.line_up(n, game.city, !done);
     }
     // A new or restarted level (or time wound back a long way) starts with calm heads.
-    if (last.0, last.1) != (game.world, game.index) || game.sim.tick < last.2 {
+    if arrived || game.sim.tick < last.3 {
         moods.list.clear();
         moods.hush.clear();
     }
-    *last = (game.world, game.index, game.sim.tick);
+    *last = (here.0, here.1, here.2, game.sim.tick);
 }
 
 #[derive(Component)]
@@ -392,10 +485,12 @@ fn float_bubbles(
     }
 }
 
-/// Counts heads after a level: survivors remember the city, the lost are replaced.
-fn take_stock(mut crew: ResMut<Crew>, game: Res<Game>, mut ui: ResMut<UiState>) {
+/// Counts heads after a level: whoever got home belongs to the crew now, and the lost are gone.
+fn take_stock(mut crew: ResMut<Crew>, game: Res<Game>, progress: Res<Progress>, mut ui: ResMut<UiState>) {
     if !game.recorded || game.demo {
-        crew.counted = false;
+        if crew.counted {
+            crew.counted = false;
+        }
         return;
     }
     if crew.counted {
@@ -426,33 +521,41 @@ fn take_stock(mut crew: ResMut<Crew>, game: Res<Game>, mut ui: ResMut<UiState>) 
         return;
     }
     let mut new = Vec::new();
-    for w in &game.sim.walkers {
-        let i = w.id as usize;
-        if w.state == State::Saved {
-            if let Some(m) = crew.members.get_mut(i).filter(|m| !m.cities.contains(&city)) {
-                m.cities.push(city);
+    for w in game.sim.walkers.iter().filter(|w| w.state == State::Saved) {
+        if let Some(m) = crew.members.get_mut(w.id as usize).filter(|m| !m.cities.contains(&city)) {
+            if !m.joined() {
+                new.push(m.name.clone());
             }
+            m.cities.push(city);
         }
     }
+    // Their friends stay with the crew, and somebody new keeps them company next time.
     for i in &gone {
-        let Some(friend) = crew.members.get(*i).map(|m| m.friend) else { continue };
-        let m = crew.recruit(city, friend);
-        new.push(m.name.clone());
-        crew.members[*i] = m;
+        let m = crew.recruit(city, i ^ 1);
+        if let Some(old) = crew.members.get_mut(*i) {
+            *old = m;
+        }
     }
     if names.is_empty() {
         crew.report.push("Everybody made it. Not one friend left behind.".into());
     } else {
         crew.report.push(format!("{} turned to ink for the others.", list(&names)));
-        crew.report.push(format!("{} joined you in {}.", list(&new), CITIES[city].name));
+    }
+    if !new.is_empty() {
+        let size = crew.joined().count();
+        crew.report.push(format!("{} joined your crew of {size}.", list(&new)));
+    }
+    let won: Vec<String> = crew.unpack(&progress).iter().map(|n| n.to_string()).collect();
+    if !won.is_empty() {
+        crew.report.push(format!("New in the wardrobe: {}.", list(&won)));
     }
     let old = crew.members.iter().max_by_key(|m| m.cities.len()).filter(|m| m.cities.len() > 1);
-    if let Some(m) = old {
+    if let Some(m) = old.filter(|_| new.is_empty() && won.is_empty()) {
         let line = format!("{} has now seen {} cities with you.", m.name, m.cities.len());
         crew.report.push(line);
     }
     crew.lost.extend(names);
-    write_json(&path("crew.json"), &*crew);
+    crew.save();
 }
 
 #[derive(Component)]
@@ -516,4 +619,69 @@ fn name_tag(
     n.left = Val::Px(p.x - line.chars().count() as f32 * 3.9);
     n.top = Val::Px(p.y + 4.0);
     v.set_if_neq(Visibility::Visible);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rescue(c: &mut Crew, n: usize, city: usize) {
+        c.members.iter_mut().take(n).filter(|m| !m.cities.contains(&city)).for_each(|m| m.cities.push(city));
+    }
+
+    fn friends_are_mutual(c: &Crew) {
+        assert!(c.members.iter().enumerate().all(|(i, m)| c.members[m.friend].friend == i && m.friend != i));
+    }
+
+    #[test]
+    fn the_crew_grows_by_those_who_get_home() {
+        let mut c = Crew { seed: 77, ..default() };
+        c.line_up(12, 0, true);
+        assert_eq!((c.members.len(), c.joined().count()), (12, 0));
+        rescue(&mut c, 12, 0);
+        for city in 0..9 {
+            c.line_up(11, city, true);
+            friends_are_mutual(&c);
+            let strangers: Vec<usize> = (0..11).filter(|i| !c.members[*i].joined()).collect();
+            assert_eq!(strangers, [8, 9], "two strangers walk along");
+            let before = c.joined().count();
+            rescue(&mut c, 11, city);
+            assert_eq!(c.joined().count(), before + 2);
+        }
+        let mut names: Vec<_> = c.members.iter().map(|m| m.name.clone()).collect();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), c.members.len());
+    }
+
+    #[test]
+    fn a_full_crew_takes_nobody_else() {
+        let mut c = Crew { seed: 5, ..default() };
+        for i in 0..80 {
+            c.line_up(12, i % 9, true);
+            rescue(&mut c, 12, i % 9);
+        }
+        assert!(c.members.len() <= full_crew() + 1);
+        assert!(c.members.iter().filter(|m| m.name == "Pip").count() <= 1);
+    }
+
+    #[test]
+    fn favourites_go_first_and_strangers_are_not_kept() {
+        let mut c = Crew { seed: 77, ..default() };
+        c.line_up(20, 0, true);
+        rescue(&mut c, 18, 0);
+        c.members[17].hat = Some("tokyo_cat".into());
+        let name = c.members[17].name.clone();
+        c.line_up(10, 1, false);
+        assert_eq!(c.members[1].name, name);
+        assert_eq!(c.members.len(), 18);
+        friends_are_mutual(&c);
+    }
+
+    #[test]
+    fn old_crews_still_load() {
+        let raw = r#"{"members":[{"name":"Hugo","nature":"Shy","from":0,"cities":[0],"friend":1}],"seed":9,"lost":[]}"#;
+        let c: Crew = serde_json::from_str(raw).unwrap();
+        assert!(c.members[0].joined() && !c.members[0].dressed());
+    }
 }

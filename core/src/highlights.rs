@@ -53,7 +53,8 @@ fn weight(b: Beat) -> f32 {
         Beat::Lost(Death::Burst) => 7.0,
         Beat::Lost(_) => 6.0,
         Beat::Drawn | Beat::Quenched => 4.0,
-        Beat::Machine | Beat::Job(Skill::Tunnel | Skill::Drill | Skill::Glide) => 3.0,
+        Beat::Machine | Beat::Job(Skill::Tunnel | Skill::Drill | Skill::Glide | Skill::Boost) => 3.0,
+        Beat::Job(Skill::Catch) => 5.0,
         Beat::Job(_) => 2.5,
         Beat::Home => 1.0,
         Beat::Walk => 0.1,
@@ -76,10 +77,14 @@ pub fn highlights(run: &Run, level: &Level, most: usize) -> Option<Vec<Shot>> {
             let (beat, at, who) = match *e {
                 Event::Died { id, x, y, kind } => (Beat::Lost(kind), (x, y.max(0)), Some(id)),
                 Event::Saved(id) => (Beat::Home, level.exit, Some(id)),
-                // The blast is the moment, not the fuse; the climb and the jump come later.
-                Event::Assigned { skill: Skill::Burst | Skill::Glide, .. } => continue,
+                // The blast is the moment, not the fuse; the jump and the catch come later.
+                Event::Assigned { skill: Skill::Burst | Skill::Glide | Skill::Catch, .. } => continue,
                 Event::Assigned { id, skill } => match spot(id) {
                     Some(at) => (Beat::Job(skill), at, Some(id)),
+                    None => continue,
+                },
+                Event::Caught(id) => match spot(id) {
+                    Some(at) => (Beat::Job(Skill::Catch), at, Some(id)),
                     None => continue,
                 },
                 Event::Drawn(i) => match play.sim.strokes.get(i).and_then(|s| s.cells.get(s.cells.len() / 2)) {

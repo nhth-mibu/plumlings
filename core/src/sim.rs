@@ -10,6 +10,12 @@ pub const TPS: f32 = 20.0;
 pub const MAX_SAFE_FALL: i32 = 6;
 pub const BUILD_STEPS: u32 = 6;
 pub const BURST_TICKS: u32 = 60;
+/// The highest wall a leg-up gets somebody onto.
+pub const BOOST_HEIGHT: i32 = 4;
+/// How far somebody walks on to find a wall to give a leg-up at.
+const BOOST_SEARCH: u32 = 8;
+/// How long the player has to give a helper other work once nobody else is left.
+const PATIENCE: u32 = 200;
 
 pub(crate) const WALK: u32 = 8;
 pub(crate) const FALL: u32 = 3;
@@ -42,6 +48,8 @@ pub enum Cell {
     Crust,
     /// Part of a landmark's machinery (see `works`).
     Machine,
+    /// Too hard to dig: only a blast breaks it.
+    Rock,
 }
 
 impl Cell {
@@ -50,6 +58,9 @@ impl Cell {
     }
     pub fn diggable(self) -> bool {
         matches!(self, Cell::Earth | Cell::Brick | Cell::Ink | Cell::Snow)
+    }
+    pub fn breakable(self) -> bool {
+        self.diggable() || self == Cell::Rock
     }
 }
 
@@ -63,10 +74,15 @@ pub enum Skill {
     Bridge,
     Tunnel,
     Drill,
+    Boost,
+    Catch,
 }
 
+/// How many skills there are.
+pub const SKILLS: usize = 10;
+
 impl Skill {
-    pub const ALL: [Skill; 8] = [
+    pub const ALL: [Skill; SKILLS] = [
         Skill::Climb,
         Skill::Glide,
         Skill::Burst,
@@ -75,9 +91,15 @@ impl Skill {
         Skill::Bridge,
         Skill::Tunnel,
         Skill::Drill,
+        Skill::Boost,
+        Skill::Catch,
     ];
     pub fn index(self) -> usize {
         self as usize
+    }
+    /// Work done standing on the ground, as opposed to a gift for life or a lit fuse.
+    pub fn on_ground(self) -> bool {
+        !matches!(self, Skill::Climb | Skill::Glide | Skill::Burst)
     }
     pub fn name(self) -> &'static str {
         match self {
@@ -89,18 +111,22 @@ impl Skill {
             Skill::Bridge => "Bridge",
             Skill::Tunnel => "Tunnel",
             Skill::Drill => "Drill",
+            Skill::Boost => "Boost",
+            Skill::Catch => "Catch",
         }
     }
     pub fn describe(self) -> &'static str {
         match self {
             Skill::Climb => "Scales any wall. Lasts forever.",
             Skill::Glide => "Opens a parachute, so any fall is safe. Lasts forever.",
-            Skill::Burst => "Pops after 3 seconds and blasts the earth around it.",
+            Skill::Burst => "Pops after 3 seconds and blasts the earth and rock around it.",
             Skill::Block => "Stands still and turns everyone around.",
             Skill::Stairs => "Builds 6 steps up and forward.",
             Skill::Bridge => "Lays 6 flat blocks ahead, even over lava and water.",
             Skill::Tunnel => "Digs straight ahead through earth.",
             Skill::Drill => "Drills straight down through earth.",
+            Skill::Boost => "Helps everyone up a wall, 4 blocks high, until given other work.",
+            Skill::Catch => "Holds a blanket, so anyone lands safely, until given other work.",
         }
     }
 }
@@ -116,6 +142,10 @@ pub enum State {
     Tunnel,
     Drill,
     Rope,
+    /// Gives others a leg-up at a wall, or is on the way to one.
+    Boost,
+    /// Holds a blanket out for those who fall.
+    Catch,
     Exiting,
     Saved,
     Dead,
@@ -156,6 +186,10 @@ pub struct Walker {
 }
 
 impl Walker {
+    /// Standing there for the others, until it is given other work.
+    pub fn helping(&self) -> bool {
+        matches!(self.state, State::Boost | State::Catch)
+    }
     pub fn active(&self) -> bool {
         !matches!(self.state, State::Saved | State::Dead)
     }
@@ -185,6 +219,8 @@ pub enum Event {
         skill: Skill,
     },
     Landed(u32),
+    /// Fell from high up into somebody's blanket.
+    Caught(u32),
     /// A stroke was drawn; its place in `Sim::strokes`.
     Drawn(usize),
     /// A landmark was tapped.
@@ -206,7 +242,7 @@ pub struct Sim {
     pub h: i32,
     pub grid: Vec<Cell>,
     pub walkers: Vec<Walker>,
-    pub skills: [u32; 8],
+    pub skills: [u32; SKILLS],
     pub tick: u32,
     pub spawned: u32,
     pub saved: u32,
@@ -223,6 +259,8 @@ pub struct Sim {
     pub time_up: bool,
     /// Every move the player made, see `replay`.
     pub log: Arc<Vec<Move>>,
+    /// How long nobody but helpers has been left.
+    idle: u32,
 }
 
 impl Sim {
@@ -243,6 +281,7 @@ impl Sim {
             events: Vec::new(),
             finished: false,
             time_up: false,
+            idle: 0,
             ink: level.ink,
             strokes: Vec::new(),
             gizmos: level.gizmos.clone(),
@@ -374,9 +413,12 @@ impl Sim {
             .walkers
             .iter()
             // A blocker stands still for good, unless its fuse is burning.
-            .filter(|w| w.active() && (w.state != State::Blocking || w.burst.is_some()))
+            .filter(|w| w.active() && (!(w.state == State::Blocking || w.helping()) || w.burst.is_some()))
             .count();
-        if busy == 0 && (self.spawned >= self.level.count || self.nuking) && self.tick > START_DELAY
+        // A helper can still come along if there is other work to give.
+        let hope = self.walkers.iter().enumerate().any(|(i, w)| w.helping() && Skill::ALL.iter().any(|s| self.frees(i, *s)));
+        self.idle = if busy == 0 { self.idle + 1 } else { 0 };
+        if busy == 0 && (!hope || self.nuking || self.idle > PATIENCE) && (self.spawned >= self.level.count || self.nuking) && self.tick > START_DELAY
         {
             self.finished = true;
         }
@@ -446,6 +488,14 @@ impl Sim {
             State::Tunnel => self.act_tunnel(&mut w),
             State::Drill => self.act_drill(&mut w),
             State::Rope => self.act_rope(&mut w),
+            State::Boost => self.act_boost(&mut w),
+            State::Catch => {
+                if !self.firm(w.x, w.y - 1) {
+                    self.start_fall(&mut w);
+                } else {
+                    wait(&mut w, 10);
+                }
+            }
             _ => {}
         }
         self.walkers[i] = w;
@@ -489,7 +539,12 @@ impl Sim {
 
     fn act_fall(&mut self, w: &mut Walker) {
         if self.firm(w.x, w.y - 1) {
-            if w.fall > MAX_SAFE_FALL && !w.glider {
+            let far = w.fall > MAX_SAFE_FALL && !w.glider;
+            let caught = far && self.walkers.iter().any(|o| o.id != w.id && o.state == State::Catch && (o.x - w.x).abs() <= 1 && o.y == w.y);
+            if caught {
+                self.events.push(Event::Caught(w.id));
+            }
+            if far && !caught {
                 self.die(w, Death::Splat);
             } else {
                 w.state = State::Walking;
@@ -520,7 +575,18 @@ impl Sim {
             return self.start_fall(w);
         }
         if self.must_wait(w) || self.held_up(w) {
-            w.lined = true;
+            if !w.lined {
+                // Whoever was here first may have joined the queue only after this one came.
+                if !self.pick_side(w) && !self.solid(w.x - w.dir, w.y) && self.firm(w.x - w.dir, w.y - 1) {
+                    // No room left: takes a turn and comes back.
+                    w.dir = -w.dir;
+                    (w.x, w.from) = (w.x + w.dir, (w.x, w.y));
+                    wait(w, WALK);
+                    self.check_cell(w);
+                    return;
+                }
+                w.lined = true;
+            }
             wait(w, 4);
             return;
         }
@@ -535,7 +601,7 @@ impl Sim {
         } else if !self.firm(nx, w.y + 1) && !self.firm(w.x, w.y + 1) {
             w.x = nx;
             w.y += 1;
-        } else if w.climber {
+        } else if w.climber || self.legged_up(w) {
             w.state = State::Climbing;
             wait(w, CLIMB);
             return;
@@ -543,6 +609,35 @@ impl Sim {
             w.dir = -w.dir;
         }
         self.line_up(w);
+        wait(w, WALK);
+        self.check_cell(w);
+    }
+
+    /// Whether somebody here can lift this walker onto the wall it faces.
+    fn legged_up(&self, w: &Walker) -> bool {
+        let nx = w.x + w.dir;
+        let helped = self.walkers.iter().any(|o| o.id != w.id && o.state == State::Boost && (o.x, o.y) == (w.x, w.y));
+        helped
+            && (0..self.w).contains(&nx)
+            && (1..=BOOST_HEIGHT).find(|k| !self.firm(nx, w.y + k)).is_some_and(|k| (1..=k).all(|j| !self.firm(w.x, w.y + j)))
+    }
+
+    /// Walks up to the next wall, and stays there.
+    fn act_boost(&mut self, w: &mut Walker) {
+        if !self.firm(w.x, w.y - 1) {
+            return self.start_fall(w);
+        }
+        let nx = w.x + w.dir;
+        let up = self.firm(nx, w.y) as i32;
+        let wall = up == 1 && (self.firm(nx, w.y + 1) || self.firm(w.x, w.y + 1));
+        let edge = !wall && !self.firm(nx, w.y + up - 1);
+        if wall || edge || w.count >= BOOST_SEARCH || self.must_wait(w) {
+            w.count = BOOST_SEARCH;
+            wait(w, 10);
+            return;
+        }
+        w.count += 1;
+        (w.x, w.y) = (nx, w.y + up);
         wait(w, WALK);
         self.check_cell(w);
     }
@@ -623,6 +718,11 @@ impl Sim {
             w.count = 0;
             wait(w, TUNNEL);
             self.check_cell(w);
+        } else if c == Cell::Rock {
+            // Knocks on it until somebody blows it away.
+            w.dug = false;
+            w.count = 0;
+            wait(w, TUNNEL);
         } else if c.solid() || w.dug || w.count >= 3 {
             w.state = State::Walking;
             self.act_walk(w);
@@ -642,6 +742,15 @@ impl Sim {
             w.y -= 1;
             wait(w, DRILL);
             self.check_cell(w);
+        } else if b == Cell::Rock {
+            // Knocks on it until somebody blows it away, and then goes on down.
+            w.dug = true;
+            wait(w, DRILL);
+        } else if w.dug && !b.solid() && self.solid(w.x, w.y - 2) {
+            w.dug = false;
+            w.y -= 1;
+            wait(w, FALL);
+            self.check_cell(w);
         } else if b == Cell::Steel && w.y > 0 {
             w.state = State::Walking;
             wait(w, WALK);
@@ -656,7 +765,7 @@ impl Sim {
             for dx in -3..=3 {
                 let fx = dx as f32;
                 let fy = dy as f32 - 0.5;
-                if fx * fx + fy * fy <= 4.5 && self.get(cx + dx, cy + dy).diggable() {
+                if fx * fx + fy * fy <= 4.5 && self.get(cx + dx, cy + dy).breakable() {
                     self.set(cx + dx, cy + dy, Cell::Air);
                 }
             }
@@ -664,6 +773,11 @@ impl Sim {
         self.events.push(Event::Exploded(cx, cy));
         self.shake_columns(cx, cy);
         self.die(w, Death::Burst);
+    }
+
+    /// Whether this skill gives a helper other work, so that it moves on.
+    fn frees(&self, i: usize, skill: Skill) -> bool {
+        self.can_assign(i, skill) && (skill.on_ground() || skill == Skill::Climb)
     }
 
     pub fn can_assign(&self, i: usize, skill: Skill) -> bool {
@@ -678,18 +792,16 @@ impl Sim {
         }
         use State::*;
         let grounded = self.firm(w.x, w.y - 1);
+        let able = grounded && (w.helping() || matches!(w.state, Walking | Stairs | Bridge | Tunnel | Drill));
         match skill {
             Skill::Climb => !w.climber,
             Skill::Glide => !w.glider,
             Skill::Burst => w.burst.is_none(),
-            Skill::Block => {
-                grounded && matches!(w.state, Walking | Stairs | Bridge | Tunnel | Drill)
-            }
-            Skill::Stairs | Skill::Bridge => {
-                grounded && matches!(w.state, Walking | Stairs | Bridge | Tunnel | Drill)
-            }
-            Skill::Tunnel => grounded && matches!(w.state, Walking | Stairs | Bridge | Drill),
-            Skill::Drill => grounded && matches!(w.state, Walking | Stairs | Bridge | Tunnel),
+            Skill::Block | Skill::Stairs | Skill::Bridge => able,
+            Skill::Tunnel => able && w.state != Tunnel,
+            Skill::Drill => able && w.state != Drill,
+            Skill::Boost => able && w.state != Boost,
+            Skill::Catch => able && w.state != Catch,
         }
     }
 
@@ -699,18 +811,26 @@ impl Sim {
         }
         self.note(Input::Give(i, skill));
         self.skills[skill.index()] -= 1;
+        let w = &self.walkers[i];
+        // Whoever lent a shoulder faces the wall: other work starts on the other side, unless it goes through.
+        let ahead = self.get(w.x + w.dir, w.y);
+        let turn = w.state == State::Boost && ahead.solid() && !matches!(skill, Skill::Climb | Skill::Glide | Skill::Burst | Skill::Drill) && !(skill == Skill::Tunnel && ahead.diggable());
         let w = &mut self.walkers[i];
+        if turn {
+            w.dir = -w.dir;
+        }
         // Start ground work promptly: finish the current step faster instead of waiting it out.
-        let ground = matches!(
-            skill,
-            Skill::Block | Skill::Stairs | Skill::Bridge | Skill::Tunnel | Skill::Drill
-        );
-        if ground && w.state == State::Walking && w.wait > 2 {
+        if skill.on_ground() && w.state == State::Walking && w.wait > 2 {
             w.period = (3 * w.period / (w.wait + 1)).max(3);
             w.wait = 2;
         }
         match skill {
-            Skill::Climb => w.climber = true,
+            Skill::Climb => {
+                w.climber = true;
+                if w.helping() {
+                    w.state = State::Walking;
+                }
+            }
             Skill::Glide => w.glider = true,
             Skill::Burst => w.burst = Some(BURST_TICKS),
             Skill::Block => w.state = State::Blocking,
@@ -727,7 +847,15 @@ impl Sim {
                 w.count = 0;
                 w.dug = false;
             }
-            Skill::Drill => w.state = State::Drill,
+            Skill::Drill => {
+                w.state = State::Drill;
+                w.dug = false;
+            }
+            Skill::Boost => {
+                w.state = State::Boost;
+                w.count = 0;
+            }
+            Skill::Catch => w.state = State::Catch,
         }
         let id = w.id;
         self.events.push(Event::Assigned { id, skill });

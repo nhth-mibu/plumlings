@@ -132,7 +132,7 @@ fn open(
     }
     let cast = film.cast.clone();
     // Changed for the show only, and never saved.
-    let crew = if cast.len() >= game.sim.walkers.len() { std::mem::replace(&mut crew.members, cast) } else { crew.members.clone() };
+    let crew = if cast.len() >= game.sim.level.count as usize { std::mem::replace(&mut crew.members, cast) } else { crew.members.clone() };
     let before = Before {
         sim: game.sim.clone(),
         crew,
@@ -412,6 +412,8 @@ fn caption(s: &Shot, crew: &[Member], world: usize, finale: bool) -> String {
             Skill::Bridge => format!("{name} built a bridge."),
             Skill::Tunnel => format!("{name} went straight through."),
             Skill::Drill => format!("{name} got to the bottom of it."),
+            Skill::Boost => format!("{name} lent a shoulder."),
+            Skill::Catch => format!("{name} fell into good hands."),
         },
         Beat::Drawn => "Then came a line of living ink...".into(),
         Beat::Machine => "Something began to move...".into(),
@@ -436,6 +438,8 @@ fn shout(b: Beat, world: usize) -> (&'static str, Color) {
         Beat::Job(Skill::Stairs | Skill::Bridge) => ("TOCK TOCK!", "ffc45a"),
         Beat::Job(Skill::Tunnel) => ("CLANG!", "e0b080"),
         Beat::Job(Skill::Drill) => ("BRRRR!", "6ad8e0"),
+        Beat::Job(Skill::Boost) => ("ALLEY-OOP!", "ffb0d0"),
+        Beat::Job(Skill::Catch) => ("BOING!", "ffa0c0"),
         Beat::Drawn => ("SCRITCH!", "c8a8ff"),
         Beat::Machine => ("CLUNK!", "e0e4f0"),
         Beat::Toppled => ("CRASH!", "ff5a4a"),

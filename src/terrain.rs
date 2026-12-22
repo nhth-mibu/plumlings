@@ -109,6 +109,8 @@ impl MeshBuf {
 pub enum Rock {
     Earth,
     Steel,
+    /// Only a blast breaks it.
+    Granite,
 }
 
 /// The visible state of the ground, which trails the simulation while things crumble.
@@ -122,6 +124,10 @@ pub struct Ground {
     cut: Vec<f32>,
     cut_goal: Vec<f32>,
     steel: Vec<bool>,
+    /// Rock that only a blast breaks, drawn on its own.
+    hard: Vec<bool>,
+    /// Rock inside a hill: once blasted, the hill shows behind it.
+    inside: Vec<bool>,
     /// Loose snow, drawn white all through.
     snow: Vec<bool>,
     orig: Vec<bool>,
@@ -153,7 +159,7 @@ pub fn noise(p: Vec3) -> f32 {
 
 /// Cells that are drawn as part of the ground.
 fn packed(c: Cell) -> bool {
-    matches!(c, Cell::Earth | Cell::Steel | Cell::Snow | Cell::Crust)
+    matches!(c, Cell::Earth | Cell::Steel | Cell::Snow | Cell::Crust | Cell::Rock)
 }
 
 impl Ground {
@@ -168,7 +174,19 @@ impl Ground {
             let r2 = noise(Vec3::new(x as f32 * 0.9, 9.0, 0.5)) * 0.5 + 0.5;
             roots.push(edge * (0.25 + 0.75 * r) * 1.0 + r2 * 1.2 * (edge > 0.0) as u8 as f32);
         }
+        let inside = |i: usize| {
+            let (x, y) = (i as i32 % sim.w, i as i32 / sim.w);
+            let ends = |d: i32| {
+                let mut x = x;
+                while sim.get(x, y) == Cell::Rock && x > 0 && x < sim.w - 1 {
+                    x += d;
+                }
+                sim.get(x, y) == Cell::Earth
+            };
+            at(i) == Cell::Rock && ends(-1) && ends(1)
+        };
         Ground {
+            inside: (0..n).map(inside).collect(),
             w: sim.w,
             h: sim.h,
             fill: (0..n).map(|i| packed(at(i)) as u8 as f32).collect(),
@@ -176,8 +194,9 @@ impl Ground {
             cut: vec![0.0; n],
             cut_goal: vec![0.0; n],
             snow: (0..n).map(|i| at(i) == Cell::Snow).collect(),
+            hard: (0..n).map(|i| at(i) == Cell::Rock).collect(),
             steel: (0..n).map(|i| at(i) == Cell::Steel).collect(),
-            orig: (0..n).map(|i| matches!(at(i), Cell::Earth | Cell::Steel)).collect(),
+            orig: (0..n).map(|i| matches!(at(i), Cell::Earth | Cell::Steel | Cell::Rock)).collect(),
             roots,
             moving: Vec::new(),
         }
@@ -279,6 +298,8 @@ impl Ground {
                 } else {
                     match self.idx(x, y) {
                         Some(i) if self.steel[i] => ((k == Rock::Steel) as u8 as f32 * self.fill[i], 0.0),
+                        Some(i) if self.hard[i] && k == Rock::Granite => (self.fill[i], 0.0),
+                        Some(i) if self.hard[i] => ((k == Rock::Earth && behind && self.inside[i]) as u8 as f32, 0.0),
                         Some(i) if k == Rock::Earth => {
                             if behind {
                                 (self.orig[i] as u8 as f32, 0.0)
@@ -300,12 +321,15 @@ impl Ground {
 
     fn density(&self, k: Rock, p: Vec3) -> f32 {
         let r = if k == Rock::Steel { 0.13 } else { 0.25 };
+        if k == Rock::Granite && p.z < BACK + 0.5 {
+            return -r;
+        }
         let c = self.cover(k, p.x, p.y, r, false);
         let front = ((c - 0.5) * 2.0 * r).min((HALF - p.z).min(r));
         if k == Rock::Steel {
             return front;
         }
-        let back = if p.z < WALL + 0.5 {
+        let back = if k == Rock::Earth && p.z < WALL + 0.5 {
             let b = self.cover(k, p.x, p.y, r, true);
             ((b - 0.5) * 2.0 * r).min((WALL - p.z).min(r))
         } else {
@@ -338,7 +362,11 @@ impl Ground {
             for x in -1..=CHUNK {
                 let (gx, gy) = (cx * CHUNK + x, cy * CHUNK + y);
                 any |= match self.idx(gx, gy) {
-                    Some(i) => (self.orig[i] || self.fill[i] > 0.0) && self.steel[i] == (k == Rock::Steel),
+                    Some(i) => (self.orig[i] || self.fill[i] > 0.0) && match k {
+                        Rock::Steel => self.steel[i],
+                        Rock::Granite => self.hard[i],
+                        Rock::Earth => !self.steel[i],
+                    },
                     None => k == Rock::Earth && gy < 0 && gx >= 0 && gx < self.w,
                 };
             }
@@ -469,6 +497,12 @@ impl Ground {
             let lit = (n.y * 0.55 + 0.45 + broad * 0.6).clamp(0.0, 1.0) * ao.max(0.5);
             let c = Vec3::new(0.50, 0.62, 0.86).lerp(Vec3::splat(1.1), lit);
             return buf.vert(p, n, [c.x, c.y, c.z, 1.0], 0.85);
+        }
+        if k == Rock::Granite {
+            // Pale and cracked in every world, so nobody takes it for something to dig.
+            let crack = (1.0 - noise(Vec3::new(p.x * 0.8 + p.y * 0.3, p.y * 0.9, 2.0 + p.z * 0.5)).abs() * 11.0).clamp(0.0, 1.0);
+            let c = Vec3::new(0.80, 0.77, 0.70).lerp(Vec3::new(0.16, 0.13, 0.17), crack) * (1.0 + noise(p * 4.0) * 0.14) * ao.max(0.5);
+            return buf.vert(p, n, [c.x, c.y, c.z, 1.0], 0.0);
         }
         let depth = if p.y < 0.0 { 9.0 - p.y * 0.2 } else { depth as f32 };
         let mut c = tint.lerp(deep, (depth / 8.0 + broad).clamp(0.0, 1.0)) * (1.0 + broad);

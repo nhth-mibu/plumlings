@@ -6,14 +6,18 @@
 //! ZEMMINGS_AT=20,8,30  holds the camera on that cell, from that distance.
 //! ZEMMINGS_CHRISTMAS=0  city outfits, 1: Christmas figures (with ZEMMINGS_AUTOPLAY).
 //! ZEMMINGS_PARADE=0  lines up eight costumes from that number on, facing the camera.
+//! ZEMMINGS_DANCE=1  lets the line-up do the dances of its cities.
 //! ZEMMINGS_FACE=1  gives the line-up its sad face, 2: startled.
 //! ZEMMINGS_NUKE=8  presses "Burst all" at that time (seconds).
+//! ZEMMINGS_REWIND=8,5  turns back time from that moment on, for so many seconds of play.
 //! ZEMMINGS_COACH=3  puts up the picture hint at that time. With a solution playing, the level goes on 2 seconds later.
 //! ZEMMINGS_SETTINGS=3  opens the settings at that time.
 //! ZEMMINGS_FILM=1  shares the result as a comic at once, then quits. Needs ZEMMINGS_STEP.
+//! ZEMMINGS_CREW=3  opens "My crew" at that time, 3c: the collection.
+//! ZEMMINGS_HELP=3  opens "How to play" at that time.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
-use crate::figure::{dress, SCALE};
+use crate::figure::{dress, Dancer, SCALE};
 use crate::film::{Film, MakeFilm};
 use crate::game::{CamRig, Game, Kit, LoadLevel, MainCam, Smooth};
 use crate::ui::{Overlay, Screen, UiState};
@@ -73,6 +77,10 @@ impl Plugin for DevPlugin {
         if let Some(t) = at("ZEMMINGS_NUKE") {
             app.add_systems(Update, (move |mut game: ResMut<Game>| game.sim.nuke()).run_if(once_after_delay(Duration::from_secs_f32(t))));
         }
+        let wind: Vec<f32> = std::env::var("ZEMMINGS_REWIND").map(|v| v.split(',').filter_map(|n| n.parse().ok()).collect()).unwrap_or_default();
+        if let [t, back] = wind[..] {
+            app.add_systems(Update, (move |mut tape: ResMut<crate::rewind::Tape>| tape.auto = back).run_if(once_after_delay(Duration::from_secs_f32(t))));
+        }
         if let Some(t) = at("ZEMMINGS_COACH") {
             app.add_systems(Update, (move |mut game: ResMut<Game>| game.coached = true).run_if(once_after_delay(Duration::from_secs_f32(t))));
             if std::env::var("ZEMMINGS_NOSOLVE").is_err() {
@@ -86,6 +94,25 @@ impl Plugin for DevPlugin {
             };
             app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
         }
+        if let Ok(v) = std::env::var("ZEMMINGS_CREW") {
+            let collection = v.ends_with('c');
+            let open = move |mut ui: ResMut<UiState>, mut page: ResMut<crate::crew_page::CrewPage>, crew: Res<crate::crew::Crew>| {
+                crate::crew_page::open(&mut page, &crew, Screen::Title);
+                page.collection = collection;
+                ui.screen = Screen::Crew;
+                ui.dirty = true;
+            };
+            if let Ok(t) = v.trim_end_matches('c').parse() {
+                app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+            }
+        }
+        if let Some(t) = at("ZEMMINGS_HELP") {
+            let open = |mut ui: ResMut<UiState>| {
+                ui.overlay = Overlay::Help;
+                ui.dirty = true;
+            };
+            app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+        }
         if let Some(look) = std::env::var("ZEMMINGS_FACE").ok().and_then(|v| v.parse::<usize>().ok()) {
             app.add_systems(Update, move |mut faces: Query<(&crate::figure::Face, &mut Mesh3d)>| {
                 for (f, mut m) in faces.iter_mut() {
@@ -94,6 +121,7 @@ impl Plugin for DevPlugin {
             });
         }
         if let Some(first) = std::env::var("ZEMMINGS_PARADE").ok().and_then(|v| v.parse::<usize>().ok()) {
+            let dancing = std::env::var("ZEMMINGS_DANCE").is_ok();
             app.add_systems(
                 Update,
                 move |mut commands: Commands, kit: Res<Kit>, time: Res<Time>, mut rig: ResMut<CamRig>, mut done: Local<bool>| {
@@ -107,9 +135,16 @@ impl Plugin for DevPlugin {
                         return;
                     }
                     *done = true;
-                    for (i, wear) in kit.wardrobe.iter().skip(first).take(8).enumerate() {
+                    for (i, (_, wear)) in kit.wardrobe.iter().skip(first).take(8).enumerate() {
                         let at = middle + Vec3::new((i % 4) as f32 * 1.5 - 2.25, 0.35 - (i / 4) as f32 * 1.95, 0.0);
                         let turn = Quat::from_rotation_y([0.35, -0.35][i % 2]);
+                        if dancing {
+                            commands.spawn((Transform::from_translation(at), Visibility::default())).with_children(|spot| {
+                                spot.spawn((Dancer::new(Some((first + i) / 2 % 9), [0.35, -0.35][i % 2]), Transform::from_scale(Vec3::splat(SCALE)), Visibility::default()))
+                                    .with_children(|root| dress(root, &kit, wear));
+                            });
+                            continue;
+                        }
                         commands
                             .spawn((Transform::from_translation(at).with_rotation(turn).with_scale(Vec3::splat(SCALE)), Visibility::default()))
                             .with_children(|root| dress(root, &kit, wear));

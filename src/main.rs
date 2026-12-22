@@ -4,6 +4,8 @@
 mod audio;
 mod coach;
 mod crew;
+mod crew_page;
+mod dance;
 mod dev;
 mod effort;
 mod figure;
@@ -22,6 +24,7 @@ mod settings;
 mod story;
 mod terrain;
 mod ui;
+mod wardrobe;
 
 use bevy::asset::AssetMetaCheck;
 use bevy::diagnostic::FrameTimeDiagnosticsPlugin;
@@ -152,7 +155,7 @@ fn main() {
         ui::UiPlugin,
         dev::DevPlugin,
     ))
-    .add_plugins((pen::PenPlugin, landmarks::LandmarkPlugin, coach::CoachPlugin, rewind::RewindPlugin, crew::CrewPlugin, story::StoryPlugin, film::FilmPlugin))
+    .add_plugins((pen::PenPlugin, landmarks::LandmarkPlugin, coach::CoachPlugin, rewind::RewindPlugin, crew::CrewPlugin, crew_page::CrewPagePlugin, story::StoryPlugin, film::FilmPlugin))
     .add_systems(Update, confirm_cpu_start);
     if !notice.is_empty() {
         app.add_systems(PostStartup, move |mut ui: ResMut<ui::UiState>| {

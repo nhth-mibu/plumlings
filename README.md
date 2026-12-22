@@ -34,7 +34,9 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
   when the planks run out, a whistle from whoever blocks, and a tired sigh when somebody is stuck
 - **Hold 120 FPS**: eases the 3D resolution whenever the graphics processor falls behind
 - **Cartoon slapstick** when a rescue goes wrong: pancake splats, flailing sinks and sky launches
-- **8 skills**: Climb, Glide, Burst, Block, Stairs, Bridge, Tunnel, Drill
+- **10 skills**: Climb, Glide, Burst, Block, Stairs, Bridge, Tunnel, Drill, Boost, Catch
+- **Teamwork**: rock that only a blast breaks, plates somebody has to stand on, a leg-up at a wall, a blanket for those
+  who jump, and ferries, coal carts and a stagecoach that need a clear road
 - **Render resolution up to 4K** (720p, 1080p, 1440p, 2160p or native), independent of window size
 - **Graphics processor choice**: automatic, high-performance GPU, power-saving GPU, or CPU software rendering
 - **Quality presets** (Low, Medium, High, Ultra) plus custom shadows, anti-aliasing, scenery detail and particles
@@ -59,9 +61,9 @@ Grab the latest build for Windows, macOS (universal) or Linux from the **Release
 
 | Action | Input |
 | --- | --- |
-| Pick a skill | `1`–`8` or click the skill bar |
+| Pick a skill | `1`–`9`, `0` or click the skill bar |
 | Give a skill | Left-click a zemming |
-| Draw with ink | `9` or the pen button, then drag |
+| Draw with ink | `I` or the pen button, then drag |
 | Work a landmark | Click it when it has a gold arrow |
 | Rewind | Hold `Z`, `Backspace` or the *Rewind* button |
 | Pan camera | Right/middle drag, `WASD` or arrow keys |
@@ -69,6 +71,20 @@ Grab the latest build for Windows, macOS (universal) or Linux from the **Release
 | Pause / fast-forward | `Space` or `P` / `F` |
 | Release rate | `+` / `-` |
 | Restart / menu | `R` / `Esc` |
+
+## Your crew
+
+Every zemming that gets home joins your crew and travels on with you; two strangers from the city walk along in each new
+level. *My crew* on the title screen shows who they are and lets you dress them. Each city has things to win:
+
+| Finish in a city | You win |
+| --- | --- |
+| One level, two levels | Its two outfits, each with a hat |
+| The landmark level | Its dance |
+| Every level | A souvenir hat |
+
+Whoever you do not dress wears the outfit of the city, or a Christmas figure while that switch is on. The crew is saved on
+your device in `crew.json`.
 
 ## Graphics processor
 
@@ -100,6 +116,7 @@ pip install bpy==5.0.1 numpy scipy pillow scikit-image    # Python 3.11; the sou
 python tools/bake/textures.py   # surface library: soil, turf, ice, basalt, cloth, skin...
 python tools/bake/figure.py     # the zemming, tools, parachute, gate, hatch
 python tools/bake/cast.py       # city outfits and Christmas figures (needs fast-simplification)
+python tools/bake/hats.py       # the hats to win: a souvenir and a festive one per city
 python tools/bake/foliage.py    # trees, grass, lamps
 python tools/bake/cities.py     # nine skylines and their sky light (about 10 minutes each; --fast for previews)
 python tools/bake/cards.py      # world-select pictures, cut from the skylines
