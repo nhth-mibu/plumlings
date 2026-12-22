@@ -1,13 +1,14 @@
 # Zemmings
 
-A photoreal 3D puzzle game written in Rust with [Bevy](https://bevyengine.org).
+A hand-inked 3D puzzle game written in Rust with [Bevy](https://bevyengine.org).
 Zemmings drop from a floating ring and march forward without a care.
 Hand out skills so they bridge, dig, climb and glide their way to the glowing gate.
 
 - **3 worlds × 10 levels**, set before nine cities: Paris, London and Rome in the Meadow Isles; Copenhagen, Tokyo and
   Seoul on the Frost Glacier; Istanbul, Shanghai and Hanoi among the Ember Peaks
-- **Lifelike look**: path-traced skylines, sky-lit materials with real surface relief, soft shadows, water, lava and smoke
-- **Two picture styles**, changed at any time in Settings: photoreal, or an inked comic with pen lines and hatched shade
+- **Inked comic look**: pen lines, hatched violet shade and engraved skies over sculpted figures, water, lava and smoke
+- **Dressed for the city**: two traditional outfits for each of the nine cities, from Breton sailor and King's Guard to kimono, hanbok and ao dai
+- **Christmas figures**: Father and Mrs Christmas, elf, reindeer, snowman and gingerbread figure take over in December; switch them on or off in Settings at any time
 - **Physical feel**: ground crumbles where it is dug, rubble bounces and settles, planks give underfoot, parachutes swing,
   and hands and feet stay planted through inverse kinematics
 - **Sound with a place**: effects come from where they happen, each world has its own air, and every city plays its own
@@ -17,7 +18,7 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
 - **8 skills**: Climb, Glide, Burst, Block, Stairs, Bridge, Tunnel, Drill
 - **Render resolution up to 4K** (720p, 1080p, 1440p, 2160p or native), independent of window size
 - **Graphics processor choice**: automatic, high-performance GPU, power-saving GPU, or CPU software rendering
-- **Quality presets** (Low, Medium, High, Ultra) plus custom shadows, anti-aliasing, bloom, scenery detail and particles
+- **Quality presets** (Low, Medium, High, Ultra) plus custom shadows, anti-aliasing, scenery detail and particles
 - Every level ships with a scripted solution that the test suite plays through, so all 30 are verified solvable
 
 ## Play in the browser
@@ -76,6 +77,7 @@ Run them only to change something, then rebuild the game.
 pip install bpy==5.0.1 numpy scipy pillow scikit-image    # Python 3.11; the sound scripts also need ffmpeg
 python tools/bake/textures.py   # surface library: soil, turf, ice, basalt, cloth, skin...
 python tools/bake/figure.py     # the zemming, tools, parachute, gate, hatch
+python tools/bake/cast.py       # city outfits and Christmas figures (needs fast-simplification)
 python tools/bake/foliage.py    # trees, grass, lamps
 python tools/bake/cities.py     # nine skylines and their sky light (about 10 minutes each; --fast for previews)
 python tools/bake/cards.py      # world-select pictures, cut from the skylines

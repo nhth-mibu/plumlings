@@ -750,8 +750,8 @@ pub fn sync_walkers(
                 PartKind::Head => pt.rotation = Quat::from_euler(EulerRot::YXZ, ps.head.y, ps.head.x, ps.head.z),
                 PartKind::Hair => {
                     pt.rotation = Quat::from_euler(EulerRot::XYZ, wv.hair.x, 0.0, wv.hair.y);
-                    // Under a hard hat the quiff is pressed flat.
-                    let tall = if working { 0.34 } else { 1.0 - 0.25 * stoop + wv.hair_v.x.clamp(-6.0, 6.0) * 0.006 };
+                    // Under a hard hat buns and quiffs are pressed flat.
+                    let tall = if working { 0.74 } else { 1.0 - 0.25 * stoop + wv.hair_v.x.clamp(-6.0, 6.0) * 0.006 };
                     pt.scale = Vec3::new(1.0, tall, 1.0);
                 }
                 PartKind::Hat => {
@@ -768,11 +768,12 @@ pub fn sync_walkers(
                     let drop = (hip.y - ANKLE).max(0.08);
                     let spread = (z[0] - z[1]).abs();
                     pt.rotation = Quat::from_rotation_x(-(z[0] + z[1]) * 0.35 / drop + wv.hair.x * 0.12);
+                    let knee = leg.iter().map(|l| (l.0 * Vec3::NEG_Y * THIGH).z).fold(0.0, f32::max);
                     let wide = (ps.feet[1].x - ps.feet[0].x).abs();
                     pt.scale = Vec3::new(
                         1.0 + (wide - 0.09).max(0.0) * 2.5,
                         ((hip.y - 0.01) / 0.205).clamp(0.35, 1.08),
-                        1.0 + (spread - 0.05).max(0.0) * 2.2,
+                        (1.0 + (spread - 0.05).max(0.0) * 2.2).max((knee + 0.036) / 0.082),
                     );
                 }
                 PartKind::Lids => pt.rotation = Quat::from_rotation_x(-0.85 - wide + shut * (1.45 + wide)),

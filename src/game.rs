@@ -750,7 +750,7 @@ fn load_level(
     mut rig: ResMut<CamRig>,
     mut env: ResMut<Environment>,
     mut particles: ResMut<Particles>,
-    mut cam: Query<&mut DistanceFog, With<MainCam>>,
+    mut cam: Query<(&mut DistanceFog, &mut Camera), With<MainCam>>,
     mut suns: Query<(&mut DirectionalLight, &mut Transform, Has<Sun>)>,
     mut ambient: ResMut<AmbientLight>,
     settings: Res<Settings>,
@@ -840,7 +840,9 @@ fn load_level(
     }
     env.city = ci;
     env.source = Some(server.load(asset(&format!("sky/{}.hdr", city.id))));
-    if let Ok(mut fog) = cam.single_mut() {
+    if let Ok((mut fog, mut view)) = cam.single_mut() {
+        // Seen for a moment while the picture of the city is still loading.
+        view.clear_color = ClearColorConfig::Custom(hex(city.haze));
         fog.color = hex(city.haze);
         fog.falloff = FogFalloff::Linear {
             start: 40.0,
