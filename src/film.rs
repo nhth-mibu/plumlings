@@ -91,10 +91,10 @@ impl Film {
 /// The square that ends up in the clip, in window pixels: left, top, side.
 fn frame(w: &Window) -> UVec3 {
     let (pw, ph) = (w.physical_width(), w.physical_height());
-    let short = pw.min(ph) as f32;
-    // Room for the cancel button beside or below the picture.
-    let side = if pw.max(ph) as f32 > short * 1.2 { short } else { short * 0.84 };
-    let side = (side as u32) & !1;
+    // Room for the cancel button beside or below the picture, so it never ends up in the clip.
+    let room = |v: f32| (2.0 * v * w.scale_factor()) as u32;
+    let side = if pw > ph { ph.min(pw.saturating_sub(room(116.0))) } else { pw.min(ph.saturating_sub(room(64.0))) };
+    let side = side & !1;
     UVec3::new((pw - side) / 2, (ph - side) / 2, side)
 }
 
