@@ -1,6 +1,7 @@
 //! What makes a level more than ground: the player's ink, the machinery of the landmarks,
 //! and the snow, water and falling stone that react to all of it.
 
+use crate::replay::Input;
 use crate::sim::*;
 
 // ---------- ink ----------
@@ -80,6 +81,7 @@ impl Sim {
 
     pub fn draw(&mut self, pts: &[(f32, f32)]) -> Result<usize, InkFail> {
         let s = self.plan(pts)?;
+        self.note(Input::Draw(pts.to_vec()));
         let c = if s.kind == InkKind::Rope { Cell::Rope } else { Cell::Ink };
         for (x, y) in &s.cells {
             self.set(*x, *y, c);
@@ -366,7 +368,11 @@ impl Sim {
     }
 
     pub fn tap(&mut self, i: usize) -> bool {
-        self.gizmos.get(i).is_some_and(|g| g.ready()) && self.set_off(i)
+        let done = self.gizmos.get(i).is_some_and(|g| g.ready()) && self.set_off(i);
+        if done {
+            self.note(Input::Tap(i));
+        }
+        done
     }
 
     fn set_off(&mut self, i: usize) -> bool {

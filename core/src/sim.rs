@@ -2,6 +2,7 @@
 //! Coordinates: x grows to the right, y grows upwards, cell (0,0) is bottom-left.
 
 use crate::levels::Level;
+use crate::replay::{Input, Move};
 use crate::works::{Gizmo, Stroke};
 use std::sync::Arc;
 
@@ -220,6 +221,8 @@ pub struct Sim {
     pub events: Vec<Event>,
     pub finished: bool,
     pub time_up: bool,
+    /// Every move the player made, see `replay`.
+    pub log: Arc<Vec<Move>>,
 }
 
 impl Sim {
@@ -244,6 +247,7 @@ impl Sim {
             strokes: Vec::new(),
             gizmos: level.gizmos.clone(),
             level: Arc::new(level.clone()),
+            log: Arc::default(),
         };
         sim.place_gizmos();
         sim
@@ -278,7 +282,15 @@ impl Sim {
 
     pub fn set_rate(&mut self, r: i32) {
         let min_rate = (self.level.rate as i32).clamp(1, 99);
-        self.rate = r.clamp(min_rate, 99) as u32;
+        let r = r.clamp(min_rate, 99) as u32;
+        if r != self.rate {
+            self.rate = r;
+            self.note(Input::Rate(r));
+        }
+    }
+
+    pub(crate) fn note(&mut self, what: Input) {
+        Arc::make_mut(&mut self.log).push(Move { tick: self.tick, what });
     }
 
     pub fn time_limit(&self) -> u32 {
@@ -298,6 +310,7 @@ impl Sim {
     }
 
     pub fn nuke(&mut self) {
+        self.note(Input::Nuke);
         self.nuking = true;
         for w in self.walkers.iter_mut() {
             if w.active() && w.state != State::Exiting && w.burst.is_none() {
@@ -679,6 +692,7 @@ impl Sim {
         if !self.can_assign(i, skill) {
             return false;
         }
+        self.note(Input::Give(i, skill));
         self.skills[skill.index()] -= 1;
         let w = &mut self.walkers[i];
         // Start ground work promptly: finish the current step faster instead of waiting it out.
