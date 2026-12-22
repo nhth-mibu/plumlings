@@ -22,7 +22,7 @@ use bevy::render::camera::RenderTarget;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, TextureUsages};
 use bevy::render::view::{NoFrustumCulling};
 use bevy::window::PrimaryWindow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::f32::consts::{PI, TAU};
 use zemmings_core::State;
 use zemmings_core::*;
@@ -122,6 +122,8 @@ pub struct Game {
     pub coached: bool,
     /// Time runs backwards.
     pub winding: bool,
+    /// Lost zemmings that the rewind has brought back so far. They are ghosts until it stops.
+    pub ghosts: HashSet<u32>,
     /// Ink, water or machinery changed since they were last drawn.
     pub works_dirty: bool,
     /// What happened in the last frame, for everyone who reacts to it.
@@ -759,6 +761,7 @@ pub fn setup_scene(
         slow: false,
         coached: false,
         winding: false,
+        ghosts: HashSet::default(),
         works_dirty: true,
         news: Vec::new(),
     });

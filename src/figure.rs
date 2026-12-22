@@ -11,6 +11,7 @@ use crate::settings::Settings;
 use crate::terrain::HALF;
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
+use bevy::render::mesh::MeshTag;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use zemmings_core::State;
 use zemmings_core::*;
@@ -61,6 +62,8 @@ pub struct WalkerVis {
     /// Looks sad: stuck, or missing somebody.
     pub sad: bool,
     heading: i32,
+    /// Drawn as a ghost.
+    ghost: bool,
 }
 
 /// The expression a zemming wears; each is one mesh with eyebrows and mouth.
@@ -251,13 +254,15 @@ pub struct Doomed {
     hit: bool,
 }
 
-fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32, wear: &Wear) -> Entity {
+/// Newcomers slide out of the hatch, growing on the way. Whoever a rewind brings `back` has done that already.
+fn spawn_walker(commands: &mut Commands, kit: &Kit, w: &Walker, wear: &Wear, back: bool) -> Entity {
+    let id = w.id;
     commands
         .spawn((
             LevelEntity,
             WalkerVis {
                 id,
-                yaw: FRAC_PI_2,
+                yaw: if back { w.dir as f32 * FRAC_PI_2 } else { FRAC_PI_2 },
                 phase: id as f32 * 1.7,
                 pose: Pose::REST,
                 room: 2.0,
@@ -272,7 +277,7 @@ fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32, wear: &Wear) -> Ent
                 beat: 1.0,
                 blink: 1.0 + (id * 37 % 50) as f32 * 0.07,
                 fuse: 0.0,
-                born: 0.0,
+                born: if back { 1.0 } else { 0.0 },
                 spread: Vec2::ZERO,
                 joy: 0.0,
                 ground: [i32::MAX, i32::MIN, i32::MAX, i32::MIN],
@@ -280,6 +285,7 @@ fn spawn_walker(commands: &mut Commands, kit: &Kit, id: u32, wear: &Wear) -> Ent
                 turns: 0,
                 sad: false,
                 heading: 1,
+                ghost: false,
             },
             Transform::default(),
             Visibility::default(),
@@ -463,7 +469,7 @@ pub fn sync_walkers(
     for w in &sim.walkers {
         let present = vis.0.get(&w.id).copied();
         if w.active() && present.is_none() {
-            let e = spawn_walker(&mut commands, &kit, w.id, costume(&kit, settings.christmas, game.city, w.id));
+            let e = spawn_walker(&mut commands, &kit, w, costume(&kit, settings.christmas, game.city, w.id), game.winding);
             vis.0.insert(w.id, e);
         } else if !w.active() {
             if let Some(e) = present {
@@ -963,10 +969,16 @@ pub fn sync_walkers(
         };
         let open = wv.chute.clamp(0.0, 1.35);
         let show = |on: bool| if on { Visibility::Inherited } else { Visibility::Hidden };
+        let ghost = game.ghosts.contains(&wv.id);
+        let turned = std::mem::replace(&mut wv.ghost, ghost) != ghost;
         let mut stack: Vec<Entity> = kids.iter().collect();
         while let Some(c) = stack.pop() {
             if let Ok(ch) = children.get(c) {
                 stack.extend(ch.iter());
+            }
+            if turned {
+                // Read by detail.wgsl. Bevy does not watch tags, so the mesh is marked instead.
+                commands.entity(c).insert(MeshTag(ghost as u32)).entry::<Mesh3d>().and_modify(|mut m| m.set_changed());
             }
             if let Ok((face, mut mesh)) = faces.get_mut(c) {
                 let want = &face.0[look as usize];
