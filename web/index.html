@@ -47,31 +47,46 @@
   import init from './pkg/zemmings.js';
   const bar = document.querySelector('#bar i');
   const msg = document.getElementById('msg');
+  const SIZE = 0; // filled in by scripts/build-web.sh
   async function load() {
     const res = await fetch('./pkg/zemmings_bg.wasm');
     if (!res.ok) throw new Error('Could not download the game (' + res.status + ')');
-    const total = +res.headers.get('content-length') || 0;
-    const reader = res.body.getReader();
-    const chunks = []; let got = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value); got += value.length;
-      bar.style.width = total ? (100 * got / total).toFixed(1) + '%' : Math.min(95, got / 2e5) + '%';
-      msg.textContent = 'Loading… ' + (got / 1048576).toFixed(1) + (total ? ' of ' + (total / 1048576).toFixed(1) : '') + ' MB';
-    }
-    const bytes = new Uint8Array(got); let o = 0;
-    for (const c of chunks) { bytes.set(c, o); o += c.length; }
-    msg.textContent = 'Starting…';
-    setTimeout(() => { const l = document.getElementById('loader'); l.style.opacity = 0; setTimeout(() => l.remove(), 450); }, 1200);
+    // Counts the bytes on their way through, so the browser can compile while it downloads.
+    let got = 0;
+    const count = new TransformStream({
+      transform(chunk, out) {
+        got += chunk.length;
+        const share = SIZE ? Math.min(1, got / SIZE) : 0.5;
+        bar.style.width = (100 * share).toFixed(1) + '%';
+        msg.textContent = share < 1 ? 'Loading… ' + Math.round(100 * share) + '%' : 'Starting…';
+        out.enqueue(chunk);
+      },
+    });
+    const body = new Response(res.body.pipeThrough(count), { headers: { 'Content-Type': 'application/wasm' } });
     try {
-      console.log('zemmings: instantiating', got, 'bytes');
-      await init({ module_or_path: bytes });
-      console.log('zemmings: init returned');
+      await init({ module_or_path: body });
     } catch (e) {
       // Bevy hands control to the browser's event loop by throwing; that is expected.
       if (!String(e).includes('Using exceptions for control flow')) { console.error('zemmings:', e); throw e; }
     }
+    ready();
+  }
+  // The curtain goes up once the menu answers without delay: ten quick frames in a row.
+  function ready() {
+    const began = performance.now();
+    let last = began, calm = 0;
+    const look = now => {
+      calm = now - last < 120 ? calm + 1 : 0;
+      last = now;
+      if ((window.zemmingsReady && calm >= 10) || now - began > 20000) {
+        const l = document.getElementById('loader');
+        l.style.opacity = 0;
+        setTimeout(() => l.remove(), 450);
+      } else {
+        requestAnimationFrame(look);
+      }
+    };
+    requestAnimationFrame(look);
   }
   load().catch(e => { msg.textContent = 'Sorry, the game could not start: ' + e.message; });
 </script>
