@@ -1659,6 +1659,7 @@ fn camera_input(
     rig.goal_target.y = rig.goal_target.y.clamp(0.0, b.y);
 }
 
+#[allow(clippy::too_many_arguments)]
 fn camera_apply(
     mut rig: ResMut<CamRig>,
     time: Res<Time>,
