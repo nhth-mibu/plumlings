@@ -118,14 +118,14 @@ impl Skill {
         match self {
             Skill::Climb => "Scales any wall. Lasts forever.",
             Skill::Glide => "Opens a parachute, so any fall is safe. Lasts forever.",
-            Skill::Burst => "Pops after 3 seconds and blasts the earth around it.",
+            Skill::Burst => "Pops after 3 seconds and blasts the earth and rock around it.",
             Skill::Block => "Stands still and turns everyone around.",
             Skill::Stairs => "Builds 6 steps up and forward.",
             Skill::Bridge => "Lays 6 flat blocks ahead, even over lava and water.",
             Skill::Tunnel => "Digs straight ahead through earth.",
             Skill::Drill => "Drills straight down through earth.",
-            Skill::Boost => "Stands at a wall and helps everyone up, 4 blocks high. Give them other work to move on.",
-            Skill::Catch => "Holds out a blanket, so anyone lands safely here. Give them other work to move on.",
+            Skill::Boost => "Helps everyone up a wall, 4 blocks high, until given other work.",
+            Skill::Catch => "Holds a blanket, so anyone lands safely, until given other work.",
         }
     }
 }
@@ -588,11 +588,7 @@ impl Sim {
         } else if !self.firm(nx, w.y + 1) && !self.firm(w.x, w.y + 1) {
             w.x = nx;
             w.y += 1;
-        } else if w.climber {
-            w.state = State::Climbing;
-            wait(w, CLIMB);
-            return;
-        } else if self.legged_up(w) {
+        } else if w.climber || self.legged_up(w) {
             w.state = State::Climbing;
             wait(w, CLIMB);
             return;

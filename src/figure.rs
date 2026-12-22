@@ -168,6 +168,7 @@ pub enum PartKind {
     Hammer,
     Plank,
     Axe,
+    Blanket,
 }
 
 /// The pieces a costume can replace or add, as named in assets/models/cast.txt.
@@ -401,6 +402,7 @@ pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
     ] {
         root.spawn((Part(kind), m(mesh), MeshMaterial3d(mat.clone()), Transform::default(), hidden));
     }
+    root.spawn((Part(Blanket), Mesh3d(kit.blanket.clone()), MeshMaterial3d(kit.nylon.clone()), Transform::default(), hidden));
     root.spawn((Part(Canopy), m(Kit::CANOPY), MeshMaterial3d(kit.nylon.clone()), Transform::default(), hidden));
     root.spawn((
         Part(Lines),
@@ -536,7 +538,7 @@ pub fn sync_walkers(
         let mut pose = Pose::REST;
         let mut stiff: f32 = 16.0;
         let horizontal = moving && !w.riding && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
-        let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel);
+        let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel | State::Boost);
         let working = matches!(w.state, State::Stairs | State::Bridge | State::Tunnel | State::Drill);
         let idle = w.state == State::Walking && !striding;
         let stuck = wv.stuck(w, idle, live);
@@ -723,6 +725,29 @@ pub fn sync_walkers(
                 pose.hip.y = 0.213 + 0.008 * (t * 4.6 + id).sin();
                 pose.hands = [Vec3::new(-0.205, 0.405 + push * 0.004, 0.035), Vec3::new(0.205, 0.405 - push * 0.004, 0.035)];
                 pose.lean.z = push * 0.055;
+            }
+            State::Boost if !moving => {
+                // Back straight, hands cupped for the next foot; up they go when somebody steps in.
+                let load = sim.walkers.iter().any(|o| o.state == State::Climbing && !o.climber && o.x == w.x && (w.y..w.y + 3).contains(&o.y));
+                let up = if load { 1.0 } else { 0.0 };
+                let beckon = (t * 3.1 + id).sin() * 0.012 * (1.0 - up);
+                pose.feet = [Vec3::new(-0.066, 0.0, 0.030), Vec3::new(0.066, 0.0, -0.030)];
+                pose.hip.y = 0.185 + 0.035 * up;
+                pose.lean = Vec3::new(0.22 - 0.26 * up, 0.0, 0.0);
+                pose.hands = [-1.0, 1.0].map(|s: f32| Vec3::new(s * (0.022 + 0.03 * up), 0.185 + 0.33 * up + beckon, 0.115 - 0.05 * up));
+                pose.head = Vec3::new(-0.45 * up, out * 0.8 * (1.0 - up), 0.0);
+                stiff = 16.0;
+            }
+            State::Catch => {
+                target_yaw = 0.0;
+                // Shuffles about, eyes on the sky.
+                let sway = (t * 2.6 + id).sin();
+                pose.feet = [Vec3::new(-0.085, 0.0, 0.0), Vec3::new(0.085, 0.010 * sway.max(0.0), 0.0)];
+                pose.hip.y = 0.200;
+                pose.hands = [Vec3::new(-0.165, 0.300 + 0.008 * sway, 0.120), Vec3::new(0.165, 0.300 - 0.008 * sway, 0.120)];
+                pose.lean = Vec3::new(-0.06, 0.0, sway * 0.04);
+                pose.head = Vec3::new(-0.40, sway * 0.25, 0.0);
+                stiff = 18.0;
             }
             State::Tunnel => {
                 // One heavy swing per cell: the blow lands as the rock gives way.
@@ -1019,7 +1044,12 @@ pub fn sync_walkers(
                 PartKind::Rope => *pv = show(w.climber && !w.glider),
                 PartKind::Dynamite => *pv = show(w.burst.is_some()),
                 PartKind::Helmet => *pv = show(working),
-                PartKind::Axe => *pv = show(w.state == State::Climbing),
+                PartKind::Axe => *pv = show(w.state == State::Climbing && w.climber),
+                PartKind::Blanket => {
+                    *pv = show(w.state == State::Catch);
+                    pt.translation = (ps.hands[0] + ps.hands[1]) * 0.5;
+                    pt.rotation = Quat::from_rotation_z((ps.hands[1].y - ps.hands[0].y) * 2.5);
+                }
                 PartKind::Pickaxe => {
                     *pv = show(w.state == State::Tunnel);
                     pt.translation = ps.tool;

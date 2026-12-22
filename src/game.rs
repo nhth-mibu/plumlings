@@ -258,6 +258,7 @@ pub struct Kit {
     pub wardrobe: Vec<Wear>,
     plants: Vec<Handle<Mesh>>,
     pub lines: Handle<Mesh>,
+    pub blanket: Handle<Mesh>,
     deck: Handle<Mesh>,
     quad: Handle<Mesh>,
     torus: Handle<Mesh>,
@@ -653,6 +654,7 @@ pub fn setup_scene(
         light,
         plants,
         lines: meshes.add(chute_lines()),
+        blanket: meshes.add(blanket()),
         deck: meshes.add(deck_mesh()),
         quad: meshes.add(Rectangle::new(1.0, 1.0)),
         torus: meshes.add(Torus::new(0.93, 1.0)),
@@ -876,6 +878,25 @@ fn soft_disc() -> Image {
     )
 }
 
+/// A striped rescue blanket that sags in the middle, held at both ends of the x axis.
+fn blanket() -> Mesh {
+    const N: usize = 12;
+    let mut b = MeshBuf::default();
+    let at = |i: usize, k: usize| {
+        let (u, v) = (i as f32 / N as f32 * 2.0 - 1.0, k as f32 / N as f32 * 2.0 - 1.0);
+        let sag = (1.0 - u * u) * (1.0 - 0.55 * v * v);
+        Vec3::new(u * 0.25, 0.012 - 0.075 * sag, 0.06 + v * 0.17)
+    };
+    for i in 0..N {
+        let c = if (i / 2) % 2 == 0 { [0.85, 0.08, 0.07, 1.0] } else { [0.97, 0.94, 0.86, 1.0] };
+        for k in 0..N {
+            let q = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)];
+            b.quad(q, (q[1] - q[0]).cross(q[3] - q[0]).normalize_or(Vec3::Y), c);
+        }
+    }
+    b.into_mesh()
+}
+
 /// Parachute lines from the shoulder straps (y = 0) to the skirt (y = 1, radius 1).
 fn chute_lines() -> Mesh {
     let mut b = MeshBuf::default();
@@ -1043,9 +1064,13 @@ fn load_level(
     // Ground, in chunks that are rebuilt on their own when something digs there.
     let (near, deep) = rock_tint(world);
     for c in game.ground.chunks() {
-        for k in [Rock::Earth, Rock::Steel] {
+        for k in [Rock::Earth, Rock::Steel, Rock::Granite] {
             let mesh = game.ground.mesh(k, c, near, deep);
-            let mat = if k == Rock::Earth { &kit.earth[world] } else { &kit.steel };
+            let mat = match k {
+                Rock::Earth => &kit.earth[world],
+                Rock::Steel => &kit.steel,
+                Rock::Granite => &kit.stone,
+            };
             commands.spawn((
                 LevelEntity,
                 GroundChunk(k, c),
@@ -1311,8 +1336,8 @@ fn rebuild_terrain(
         if !dirty.is_empty() {
             let (near, deep) = rock_tint(g.world);
             for (c, mut m) in chunks.iter_mut() {
-                if c.0 == Rock::Earth && dirty.contains(&c.1) {
-                    m.0 = meshes.add(g.ground.mesh(Rock::Earth, c.1, near, deep));
+                if c.0 != Rock::Steel && dirty.contains(&c.1) {
+                    m.0 = meshes.add(g.ground.mesh(c.0, c.1, near, deep));
                 }
             }
         }
@@ -1452,6 +1477,11 @@ fn handle_event(g: &mut Game, e: &Event, kick: &mut EventWriter<Fx>, sfx: &mut E
             kick.write(Fx::Crumble(cell_center(*x, *y)));
         }
         Event::Spawned(_) | Event::Landed(_) => {}
+        Event::Caught(id) => {
+            if let Some(w) = g.sim.walkers.get(*id as usize) {
+                kick.write(Fx::Land(Vec3::new(w.x as f32 + 0.5, w.y as f32 + 0.9, 0.3), 0.6));
+            }
+        }
         Event::Drawn(_) | Event::Tapped(_) | Event::Arrived(_) => g.works_dirty = true,
         Event::Smashed(x, y) => {
             kick.write(Fx::Crumble(cell_center(*x, *y)));
@@ -1891,6 +1921,8 @@ fn keyboard_play(
         KeyCode::Digit6,
         KeyCode::Digit7,
         KeyCode::Digit8,
+        KeyCode::Digit9,
+        KeyCode::Digit0,
     ];
     for (i, k) in digits.iter().enumerate() {
         if keys.just_pressed(*k) {

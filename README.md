@@ -32,7 +32,9 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
   when the planks run out, a whistle from whoever blocks, and a tired sigh when somebody is stuck
 - **Hold 120 FPS**: eases the 3D resolution whenever the graphics processor falls behind
 - **Cartoon slapstick** when a rescue goes wrong: pancake splats, flailing sinks and sky launches
-- **8 skills**: Climb, Glide, Burst, Block, Stairs, Bridge, Tunnel, Drill
+- **10 skills**: Climb, Glide, Burst, Block, Stairs, Bridge, Tunnel, Drill, Boost, Catch
+- **Teamwork**: rock that only a blast breaks, plates somebody has to stand on, a leg-up at a wall, a blanket for those
+  who jump, and ferries, coal carts and a stagecoach that need a clear road
 - **Render resolution up to 4K** (720p, 1080p, 1440p, 2160p or native), independent of window size
 - **Graphics processor choice**: automatic, high-performance GPU, power-saving GPU, or CPU software rendering
 - **Quality presets** (Low, Medium, High, Ultra) plus custom shadows, anti-aliasing, scenery detail and particles
@@ -57,9 +59,9 @@ Grab the latest build for Windows, macOS (universal) or Linux from the **Release
 
 | Action | Input |
 | --- | --- |
-| Pick a skill | `1`–`8` or click the skill bar |
+| Pick a skill | `1`–`9`, `0` or click the skill bar |
 | Give a skill | Left-click a zemming |
-| Draw with ink | `9` or the pen button, then drag |
+| Draw with ink | `I` or the pen button, then drag |
 | Work a landmark | Click it when it has a gold arrow |
 | Rewind | Hold `Z`, `Backspace` or the *Rewind* button |
 | Pan camera | Right/middle drag, `WASD` or arrow keys |

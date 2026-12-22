@@ -10,6 +10,7 @@
 //! ZEMMINGS_NUKE=8  presses "Burst all" at that time (seconds).
 //! ZEMMINGS_COACH=3  puts up the picture hint at that time. With a solution playing, the level goes on 2 seconds later.
 //! ZEMMINGS_SETTINGS=3  opens the settings at that time.
+//! ZEMMINGS_HELP=3  opens "How to play" at that time.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
 use crate::figure::{dress, SCALE};
@@ -80,6 +81,13 @@ impl Plugin for DevPlugin {
         if let Some(t) = at("ZEMMINGS_SETTINGS") {
             let open = |mut ui: ResMut<UiState>| {
                 ui.overlay = Overlay::Settings;
+                ui.dirty = true;
+            };
+            app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+        }
+        if let Some(t) = at("ZEMMINGS_HELP") {
+            let open = |mut ui: ResMut<UiState>| {
+                ui.overlay = Overlay::Help;
                 ui.dirty = true;
             };
             app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
