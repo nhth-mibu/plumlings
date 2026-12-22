@@ -38,6 +38,9 @@ pub struct Settings {
     pub vsync: bool,
     pub show_fps: bool,
     pub volume: u32,
+    pub music: u32,
+    /// Eases the 3D resolution to hold 120 frames per second.
+    pub smooth: bool,
     pub unlock_all: bool,
     pub cpu_pending: bool,
 }
@@ -57,6 +60,8 @@ impl Default for Settings {
             vsync: true,
             show_fps: false,
             volume: 7,
+            music: 6,
+            smooth: true,
             unlock_all: false,
             cpu_pending: false,
         };

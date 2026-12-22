@@ -380,7 +380,7 @@ fn specs() -> Vec<Vec<Spec>> {
         .sk(&[(Stairs, 2)]),
         spec(
             "Leap of Faith",
-            "That drop is too deep. Give gliders a parasol.",
+            "That drop is too deep. Give gliders a parachute.",
             vec![Flat(14), Down(11), Exit(14)],
         )
         .h(14)

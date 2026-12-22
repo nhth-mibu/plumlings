@@ -79,7 +79,7 @@ impl Skill {
     pub fn describe(self) -> &'static str {
         match self {
             Skill::Climb => "Scales any wall. Lasts forever.",
-            Skill::Glide => "Opens a leaf parasol, so any fall is safe. Lasts forever.",
+            Skill::Glide => "Opens a parachute, so any fall is safe. Lasts forever.",
             Skill::Burst => "Pops after 3 seconds and blasts the earth around it.",
             Skill::Block => "Stands still and turns everyone around.",
             Skill::Stairs => "Builds 6 steps up and forward.",

@@ -3,10 +3,16 @@
 
 mod audio;
 mod dev;
+mod figure;
+mod fx;
 mod game;
+mod library;
+mod look;
 mod settings;
+mod terrain;
 mod ui;
 
+use bevy::asset::AssetMetaCheck;
 use bevy::diagnostic::FrameTimeDiagnosticsPlugin;
 use bevy::prelude::*;
 #[cfg(not(target_arch = "wasm32"))]
@@ -110,8 +116,14 @@ fn main() {
             .set(RenderPlugin {
                 render_creation,
                 ..default()
+            })
+            .set(AssetPlugin {
+                meta_check: AssetMetaCheck::Never,
+                ..default()
             }),
     )
+    // Registers the shipped files, so it goes before everything that loads them.
+    .add_plugins(library::LibraryPlugin)
     .add_plugins(FrameTimeDiagnosticsPlugin::default())
     .insert_resource(Progress::load())
     .insert_resource(settings)
@@ -121,7 +133,9 @@ fn main() {
         ..default()
     })
     .add_plugins((
+        look::LookPlugin,
         audio::AudioFxPlugin,
+        fx::FxPlugin,
         game::GamePlugin,
         ui::UiPlugin,
         dev::DevPlugin,

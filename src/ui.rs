@@ -1,6 +1,8 @@
 //! Menus, settings and the in-game HUD, built with Bevy UI.
 
 use crate::audio::{PlaySfx, Sfx};
+use crate::library::asset;
+use crate::look::{city_of, CITIES};
 use crate::game::{hex, Game, LoadLevel};
 use crate::settings::*;
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
@@ -117,19 +119,27 @@ enum Key {
     Particles,
     Vsync,
     Fps,
+    Smooth,
     Volume,
+    Music,
     Unlock,
 }
 
-const PANEL: Color = Color::srgba(0.08, 0.07, 0.16, 0.86);
-const BTN: Color = Color::srgba(1.0, 1.0, 1.0, 0.94);
-const BTN_HOVER: Color = Color::srgb(1.0, 0.93, 0.62);
-const INK: Color = Color::srgb(0.12, 0.09, 0.22);
-const LIGHT: Color = Color::srgb(0.98, 0.97, 1.0);
+/// Dark glass over the scene, with one warm accent.
+const PANEL: Color = Color::srgba(0.018, 0.020, 0.032, 0.80);
+const EDGE: Color = Color::srgba(1.0, 1.0, 1.0, 0.11);
+const BTN: Color = Color::srgba(1.0, 1.0, 1.0, 0.09);
+const BTN_HOVER: Color = Color::srgba(1.0, 0.80, 0.46, 0.30);
+const ACCENT: Color = Color::srgb(0.98, 0.66, 0.26);
+const ACCENT_HOVER: Color = Color::srgb(1.0, 0.77, 0.42);
+const INK: Color = Color::srgb(0.10, 0.06, 0.02);
+const LIGHT: Color = Color::srgb(0.90, 0.91, 0.94);
+const SOFT: Color = Color::srgb(0.70, 0.73, 0.80);
+const GOLD: Color = Color::srgb(1.0, 0.84, 0.52);
 
 pub fn skill_color(i: usize) -> Color {
     hex([
-        "3b7bff", "3fbf5f", "ff4b4b", "ff8a00", "e0a800", "a46bff", "a0703f", "17b3b3",
+        "5b8def", "4fae74", "e2574c", "e8873a", "d9ab3c", "9a78e0", "b28257", "3fa9b0",
     ][i])
 }
 
@@ -172,7 +182,7 @@ fn scale_ui(
 ) {
     let Ok(w) = windows.single() else { return };
     // Works for phones, tablets and foldables in any posture: fit the tighter side.
-    let s = (w.width() / 1180.0).min(w.height() / 760.0).clamp(0.4, 1.0);
+    let s = (w.width() / 1360.0).min(w.height() / 760.0).clamp(0.4, 1.0);
     if (scale.0 - s).abs() > 0.01 {
         scale.0 = s;
     }
@@ -208,8 +218,8 @@ fn button(
     width: f32,
     primary: bool,
 ) {
-    let bg = if primary { hex("ff6fa8") } else { BTN };
-    let fg = if primary { Color::WHITE } else { INK };
+    let bg = if primary { ACCENT } else { BTN };
+    let fg = if primary { INK } else { LIGHT };
     p.spawn((
         Button,
         action,
@@ -238,9 +248,11 @@ fn panel(p: &mut ChildSpawnerCommands, width: f32, f: impl FnOnce(&mut ChildSpaw
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             padding: UiRect::all(Val::Px(24.0)),
+            border: UiRect::all(Val::Px(1.0)),
             ..default()
         },
         BackgroundColor(PANEL),
+        BorderColor(EDGE),
         BorderRadius::all(Val::Px(22.0)),
         Interaction::default(),
     ))
@@ -261,7 +273,7 @@ fn center_root(commands: &mut Commands, dim: bool) -> Entity {
                 ..default()
             },
             BackgroundColor(if dim {
-                Color::srgba(0.03, 0.02, 0.08, 0.45)
+                Color::srgba(0.01, 0.01, 0.02, 0.55)
             } else {
                 Color::NONE
             }),
@@ -282,6 +294,7 @@ fn rebuild_ui(
     progress: Res<Progress>,
     settings: Res<Settings>,
     adapter: Option<Res<RenderAdapterInfo>>,
+    server: Res<AssetServer>,
 ) {
     if !ui.dirty && !settings.is_changed() {
         return;
@@ -338,40 +351,50 @@ fn rebuild_ui(
                 .with_children(|row| {
                     for w in 0..3 {
                         let open = progress.unlocked(&settings, w, 0);
-                        let col = [hex("5fcf6a"), hex("7fb2ff"), hex("ff7a3d")][w];
                         row.spawn((
                             Button,
                             Action::World(w),
                             Node {
-                                width: Val::Px(300.0),
-                                height: Val::Px(240.0),
+                                width: Val::Px(340.0),
+                                height: Val::Px(400.0),
                                 margin: UiRect::all(Val::Px(12.0)),
-                                padding: UiRect::all(Val::Px(22.0)),
+                                border: UiRect::all(Val::Px(1.5)),
                                 flex_direction: FlexDirection::Column,
-                                justify_content: JustifyContent::SpaceBetween,
+                                justify_content: JustifyContent::FlexEnd,
+                                overflow: Overflow::clip(),
                                 ..default()
                             },
-                            BackgroundColor(if open {
-                                col
-                            } else {
-                                Color::srgba(0.3, 0.3, 0.38, 0.9)
-                            }),
-                            BorderRadius::all(Val::Px(22.0)),
+                            BorderColor(EDGE),
+                            BorderRadius::all(Val::Px(20.0)),
+                            ImageNode {
+                                image: server.load(asset(&format!("sky/card{w}.jpg"))),
+                                color: if open { Color::WHITE } else { Color::srgb(0.32, 0.33, 0.38) },
+                                ..default()
+                            },
                         ))
                         .with_children(|c| {
-                            c.spawn(b.text(
-                                format!("World {}", w + 1),
-                                22.0,
-                                Color::srgba(1.0, 1.0, 1.0, 0.85),
-                            ));
-                            c.spawn(b.text(WORLD_NAMES[w], 38.0, Color::WHITE));
-                            c.spawn(b.text(WORLD_BLURB[w], 18.0, Color::WHITE));
-                            let status = if open {
-                                format!("{} of 10 complete", progress.completed_in(w))
-                            } else {
-                                "Locked: finish the previous world".into()
-                            };
-                            c.spawn(b.text(status, 20.0, Color::WHITE));
+                            c.spawn((
+                                Node {
+                                    width: Val::Percent(100.0),
+                                    flex_direction: FlexDirection::Column,
+                                    padding: UiRect::all(Val::Px(18.0)),
+                                    row_gap: Val::Px(4.0),
+                                    ..default()
+                                },
+                                BackgroundColor(PANEL),
+                                BorderRadius::bottom(Val::Px(18.0)),
+                            ))
+                            .with_children(|c| {
+                                c.spawn(b.text(WORLD_NAMES[w], 32.0, Color::WHITE));
+                                let names: Vec<&str> = (0..3).map(|i| CITIES[w * 3 + i].name).collect();
+                                c.spawn(b.text(names.join("  ·  "), 18.0, GOLD));
+                                let status = if open {
+                                    format!("{} of 10 complete", progress.completed_in(w))
+                                } else {
+                                    "Locked: finish the previous world".into()
+                                };
+                                c.spawn(b.text(status, 17.0, SOFT));
+                            });
                         });
                     }
                 });
@@ -398,11 +421,9 @@ fn rebuild_ui(
                         let open = progress.unlocked(&settings, w, i);
                         let done = progress.done[w][i];
                         let bg = if !open {
-                            Color::srgba(0.3, 0.3, 0.38, 0.9)
-                        } else if done {
-                            hex("ffe28a")
+                            Color::srgba(0.02, 0.02, 0.03, 0.55)
                         } else {
-                            BTN
+                            PANEL
                         };
                         grid.spawn((
                             Button,
@@ -414,14 +435,20 @@ fn rebuild_ui(
                                 padding: UiRect::all(Val::Px(14.0)),
                                 flex_direction: FlexDirection::Column,
                                 justify_content: JustifyContent::SpaceBetween,
+                                border: UiRect::all(Val::Px(1.5)),
                                 ..default()
                             },
                             BackgroundColor(bg),
+                            BorderColor(if done { ACCENT } else { EDGE }),
                             BorderRadius::all(Val::Px(16.0)),
                         ))
                         .with_children(|c| {
-                            let ink = if open { INK } else { LIGHT };
-                            c.spawn(b.text(format!("{}-{}", w + 1, i + 1), 18.0, ink));
+                            let ink = if open { LIGHT } else { SOFT.with_alpha(0.6) };
+                            c.spawn(b.text(
+                                format!("{}-{}  {}", w + 1, i + 1, CITIES[city_of(w, i)].name),
+                                17.0,
+                                if done { GOLD } else { ink },
+                            ));
                             c.spawn(b.text(lv.name.clone(), 22.0, ink));
                             let s = if !open {
                                 "Locked".to_string()
@@ -473,7 +500,7 @@ fn rebuild_ui(
                     q.spawn(b.text(
                         if ok { "Home sweet home!" } else { "Not quite" },
                         46.0,
-                        if ok { hex("ffe28a") } else { Color::WHITE },
+                        if ok { GOLD } else { Color::WHITE },
                     ));
                     q.spawn(b.text(
                         format!(
@@ -497,7 +524,7 @@ fn rebuild_ui(
                         q.spawn(b.text(
                             "You finished every world. Thanks for playing!",
                             20.0,
-                            hex("ffe28a"),
+                            GOLD,
                         ));
                     }
                     button(q, &b, "Try again", Action::Restart, 320.0, !ok);
@@ -529,7 +556,7 @@ fn rebuild_ui(
                             });
                     }
                     q.spawn(Node { height: Val::Px(10.0), ..default() });
-                    q.spawn(b.text("Keys: 1-8 skills · Space pause · F fast · R restart · +/- release rate · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, hex("c9c3ff")));
+                    q.spawn(b.text("Keys: 1-8 skills · Space pause · F fast · R restart · +/- release rate · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, SOFT));
                     button(q, &b, "Close", Action::CloseOverlay, 220.0, true);
                 });
             });
@@ -592,12 +619,14 @@ fn rebuild_ui(
                             Key::Particles,
                         ),
                         ("V-sync", onoff(settings.vsync), Key::Vsync),
+                        ("Hold 120 FPS", onoff(settings.smooth), Key::Smooth),
                         ("Show FPS", onoff(settings.show_fps), Key::Fps),
                         (
                             "Sound volume",
                             format!("{}%", settings.volume * 10),
                             Key::Volume,
                         ),
+                        ("Music volume", format!("{}%", settings.music * 10), Key::Music),
                         ("Unlock all levels", onoff(settings.unlock_all), Key::Unlock),
                     ];
                     if WEB {
@@ -637,15 +666,15 @@ fn rebuild_ui(
                         height: Val::Px(8.0),
                         ..default()
                     });
-                    q.spawn(b.text(gpu, 15.0, hex("c9c3ff")));
+                    q.spawn(b.text(gpu, 15.0, SOFT));
                     if !notice.is_empty() {
-                        q.spawn(b.text(notice, 15.0, hex("ffd27a")));
+                        q.spawn(b.text(notice, 15.0, GOLD));
                     }
                     if restart_needed {
                         q.spawn(b.text(
                             "The graphics processor changes after a restart.",
                             16.0,
-                            hex("ffd27a"),
+                            GOLD,
                         ));
                     }
                     q.spawn(Node {
@@ -687,7 +716,7 @@ fn small(p: &mut ChildSpawnerCommands, b: &B, label: &str, action: Action) {
         BorderRadius::all(Val::Px(10.0)),
     ))
     .with_children(|c| {
-        c.spawn(b.text(label, 20.0, INK));
+        c.spawn(b.text(label, 20.0, LIGHT));
     });
 }
 
@@ -719,9 +748,11 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                     Node {
                         flex_direction: FlexDirection::Column,
                         padding: UiRect::axes(Val::Px(18.0), Val::Px(10.0)),
+                        border: UiRect::all(Val::Px(1.0)),
                         ..default()
                     },
                     BackgroundColor(PANEL),
+                    BorderColor(EDGE),
                     BorderRadius::all(Val::Px(16.0)),
                     Interaction::default(),
                 ))
@@ -734,22 +765,25 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                             Color::WHITE,
                         ),
                     ));
-                    t.spawn((Hud::Hint, b.text(lv.hint.clone(), 17.0, hex("c9c3ff"))));
+                    t.spawn(b.text(CITIES[city_of(lv.world, lv.index)].name, 17.0, GOLD));
+                    t.spawn((Hud::Hint, b.text(lv.hint.clone(), 17.0, SOFT)));
                 });
                 top.spawn((
                     Node {
                         flex_direction: FlexDirection::Column,
                         align_items: AlignItems::FlexEnd,
                         padding: UiRect::axes(Val::Px(18.0), Val::Px(10.0)),
+                        border: UiRect::all(Val::Px(1.0)),
                         ..default()
                     },
                     BackgroundColor(PANEL),
+                    BorderColor(EDGE),
                     BorderRadius::all(Val::Px(16.0)),
                     Interaction::default(),
                 ))
                 .with_children(|t| {
                     t.spawn((Hud::Stats, b.text("", 24.0, Color::WHITE)));
-                    t.spawn((Hud::Fps, b.text("", 15.0, hex("c9c3ff"))));
+                    t.spawn((Hud::Fps, b.text("", 15.0, SOFT)));
                 });
             });
             root.spawn((Node {
@@ -778,9 +812,11 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
                         padding: UiRect::all(Val::Px(10.0)),
+                        border: UiRect::all(Val::Px(1.0)),
                         ..default()
                     },
                     BackgroundColor(PANEL),
+                    BorderColor(EDGE),
                     BorderRadius::all(Val::Px(20.0)),
                     Interaction::default(),
                 ))
@@ -797,7 +833,7 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                                 flex_direction: FlexDirection::Column,
                                 justify_content: JustifyContent::Center,
                                 align_items: AlignItems::Center,
-                                border: UiRect::all(Val::Px(4.0)),
+                                border: UiRect::all(Val::Px(2.0)),
                                 ..default()
                             },
                             BackgroundColor(skill_color(i)),
@@ -859,10 +895,10 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                             BorderRadius::all(Val::Px(12.0)),
                         ))
                         .with_children(|c| {
-                            c.spawn((hud, b.text(label, 18.0, INK)));
+                            c.spawn((hud, b.text(label, 18.0, LIGHT)));
                         });
                     }
-                    button(row, b, "Menu", Action::Menu, 90.0, false);
+                    button(row, b, "Menu", Action::Menu, 84.0, false);
                 });
             });
         });
@@ -900,7 +936,7 @@ fn update_hud(
                     secs % 60
                 );
                 c.0 = if sim.saved >= sim.level.need {
-                    hex("ffe28a")
+                    GOLD
                 } else {
                     Color::WHITE
                 };
@@ -957,12 +993,17 @@ fn update_hud(
     for (h, mut border, mut bg) in btns.iter_mut() {
         if let Hud::SkillBtn(i) = h {
             let sel = game.selected.index() == *i;
-            border.0 = if sel { Color::WHITE } else { Color::NONE };
             let base = skill_color(*i);
-            bg.0 = if sim.skills[*i] == 0 {
-                base.with_alpha(0.35)
-            } else {
-                base
+            let left = sim.skills[*i] > 0;
+            border.0 = match (sel, left) {
+                (true, _) => Color::WHITE,
+                (false, true) => base,
+                (false, false) => Color::srgba(1.0, 1.0, 1.0, 0.06),
+            };
+            bg.0 = match (sel, left) {
+                (true, true) => base.with_alpha(0.85),
+                (false, true) => base.with_alpha(0.32),
+                _ => Color::srgba(1.0, 1.0, 1.0, 0.03),
             };
         }
     }
@@ -973,10 +1014,10 @@ fn button_hover(mut q: Query<(&Interaction, &mut BackgroundColor, &Action), Chan
         if matches!(a, Action::Skill(_) | Action::World(_) | Action::Level(..)) {
             continue;
         }
-        let primary = bg.0 == hex("ff6fa8") || bg.0 == hex("ff8fbc");
+        let primary = bg.0 == ACCENT || bg.0 == ACCENT_HOVER;
         bg.0 = match (i, primary) {
-            (Interaction::Hovered, true) => hex("ff8fbc"),
-            (Interaction::None, true) | (Interaction::Pressed, true) => hex("ff6fa8"),
+            (Interaction::Hovered, true) => ACCENT_HOVER,
+            (Interaction::None, true) | (Interaction::Pressed, true) => ACCENT,
             (Interaction::Hovered, false) => BTN_HOVER,
             _ => BTN,
         };
@@ -1189,6 +1230,8 @@ fn change_setting(s: &mut Settings, key: Key, d: i32) {
         Key::Vsync => s.vsync = !s.vsync,
         Key::Fps => s.show_fps = !s.show_fps,
         Key::Volume => s.volume = (s.volume as i32 + d).clamp(0, 10) as u32,
+        Key::Smooth => s.smooth = !s.smooth,
+        Key::Music => s.music = (s.music as i32 + d).clamp(0, 10) as u32,
         Key::Unlock => s.unlock_all = !s.unlock_all,
     }
 }
