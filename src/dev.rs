@@ -9,6 +9,7 @@
 //! ZEMMINGS_AT=20,8,30  holds the camera on that cell, from that distance.
 //! ZEMMINGS_CHRISTMAS=0  city outfits, 1: Christmas figures (with ZEMMINGS_AUTOPLAY).
 //! ZEMMINGS_PARADE=0  lines up eight costumes from that number on, facing the camera.
+//! ZEMMINGS_PARADE=0,1,18,21  lines up those costumes, close by.
 //! ZEMMINGS_DANCE=1  lets the line-up do the dances of its cities.
 //! ZEMMINGS_FACE=1  gives the line-up its sad face, 2: startled.
 //! ZEMMINGS_NUKE=8  presses "Burst all" at that time (seconds).
@@ -130,27 +131,31 @@ impl Plugin for DevPlugin {
                 }
             });
         }
-        if let Some(first) = std::env::var("ZEMMINGS_PARADE").ok().and_then(|v| v.parse::<usize>().ok()) {
+        if let Ok(list) = std::env::var("ZEMMINGS_PARADE") {
+            // One number starts a row of eight; several name the costumes themselves.
+            let list: Vec<usize> = list.split(',').filter_map(|v| v.parse().ok()).collect();
+            let close = list.len() > 1;
+            let list = if close { list } else { list.iter().flat_map(|i| *i..*i + 8).collect() };
             let dancing = std::env::var("ZEMMINGS_DANCE").is_ok();
             app.add_systems(
                 Update,
                 move |mut commands: Commands, kit: Res<Kit>, time: Res<Time>, mut rig: ResMut<CamRig>, mut done: Local<bool>| {
                     let middle = Vec3::new(20.0, 14.0, 6.0);
                     rig.intro = None;
-                    rig.goal_target = middle + Vec3::Y * 0.15;
+                    rig.goal_target = middle + Vec3::Y * if close { 1.35 } else { 0.15 };
                     rig.target = rig.goal_target;
-                    rig.goal_dist = 10.5;
+                    rig.goal_dist = if close { 5.0 } else { 10.5 };
                     rig.dist = rig.goal_dist;
                     if *done || time.elapsed_secs() < 0.5 {
                         return;
                     }
                     *done = true;
-                    for (i, (_, wear)) in kit.wardrobe.iter().skip(first).take(8).enumerate() {
+                    for (i, (who, (_, wear))) in list.iter().filter_map(|i| Some((*i, kit.wardrobe.get(*i)?))).enumerate() {
                         let at = middle + Vec3::new((i % 4) as f32 * 1.5 - 2.25, 0.35 - (i / 4) as f32 * 1.95, 0.0);
                         let turn = Quat::from_rotation_y([0.35, -0.35][i % 2]);
                         if dancing {
                             commands.spawn((Transform::from_translation(at), Visibility::default())).with_children(|spot| {
-                                spot.spawn((Dancer::new(Some((first + i) / 2 % 9), [0.35, -0.35][i % 2]), Transform::from_scale(Vec3::splat(SCALE)), Visibility::default()))
+                                spot.spawn((Dancer::new(Some(who / 2 % 9), [0.35, -0.35][i % 2]), Transform::from_scale(Vec3::splat(SCALE)), Visibility::default()))
                                     .with_children(|root| dress(root, &kit, wear));
                             });
                             continue;

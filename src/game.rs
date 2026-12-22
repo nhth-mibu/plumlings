@@ -307,7 +307,6 @@ pub struct Kit {
     pub gear: Handle<DetailMaterial>,
     pub nylon: Handle<DetailMaterial>,
     pub oak: Handle<DetailMaterial>,
-    pub eyes: Handle<StandardMaterial>,
     pub cord: Handle<StandardMaterial>,
     earth: [Handle<DetailMaterial>; 3],
     pub rock: [Handle<DetailMaterial>; 3],
@@ -329,7 +328,7 @@ impl Kit {
     pub const HEAD: usize = 2;
     pub const HAIR: usize = 3;
     pub const EYES: usize = 4;
-    pub const LIDS: usize = 5;
+    pub const GASP: usize = 5;
     pub const BROWS: usize = 6;
     pub const UPPER_ARM: usize = 7;
     pub const FOREARM: usize = 8;
@@ -350,8 +349,7 @@ impl Kit {
     const ARCH: usize = 25;
     const HATCH: usize = 26;
     pub const SAD: usize = 27;
-    pub const GASP: usize = 28;
-    const COUNT: usize = 29;
+    const COUNT: usize = 28;
 }
 
 /// Order of the meshes in foliage.glb.
@@ -712,11 +710,6 @@ pub fn setup_scene(
         gear,
         nylon,
         oak,
-        eyes: mats.add(StandardMaterial {
-            perceptual_roughness: 0.04,
-            reflectance: 0.7,
-            ..default()
-        }),
         cord: mats.add(two_sided(plain("e8e2d2", 0.8, 0.0))),
         earth,
         rock,
@@ -875,7 +868,6 @@ fn warm_up(
     detailed.extend(kit.earth.iter().chain(&kit.rock));
     let shapes = [&kit.parts[Kit::TORSO], &kit.plants[Plant::Oak as usize], &kit.lines];
     let plain = [
-        (&kit.parts[Kit::EYES], &kit.eyes),
         (&kit.lines, &kit.cord),
         (&kit.plants[Plant::Ice as usize], &kit.ice),
         (&kit.plants[Plant::Ember as usize], &kit.ember),

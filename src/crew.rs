@@ -450,7 +450,7 @@ fn float_bubbles(
 ) {
     let eye = Eye::new(&cam, &windows, &view, scale.0);
     // Close up, words beside the head would cover the face.
-    let lift = if ui.overlay == Overlay::Film { 0.70 } else { 0.45 };
+    let lift = if ui.overlay == Overlay::Film { 0.85 } else { 0.72 };
     if q.is_empty() {
         last.clear();
     }
