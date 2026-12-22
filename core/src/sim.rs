@@ -146,6 +146,10 @@ pub struct Walker {
     pub dug: bool,
     /// Standing still on a landmark that is carrying it.
     pub riding: bool,
+    /// Waiting in a crowd: aboard a landmark, or in the queue for one.
+    pub lined: bool,
+    /// Its place in a cell it shares with somebody: 1 in front, -1 behind.
+    pub side: i32,
     pub death: Option<Death>,
     pub age: u32,
 }
@@ -327,6 +331,8 @@ impl Sim {
                     count: 0,
                     dug: false,
                     riding: false,
+                    lined: false,
+                    side: 1,
                     death: None,
                     age: 0,
                 });
@@ -494,7 +500,8 @@ impl Sim {
         if !self.solid(w.x, w.y - 1) {
             return self.start_fall(w);
         }
-        if self.must_wait(w) {
+        if self.must_wait(w) || self.held_up(w) {
+            w.lined = true;
             wait(w, 4);
             return;
         }
@@ -517,6 +524,7 @@ impl Sim {
         } else {
             w.dir = -w.dir;
         }
+        self.line_up(w);
         wait(w, WALK);
         self.check_cell(w);
     }

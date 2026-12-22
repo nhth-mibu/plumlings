@@ -841,8 +841,16 @@ pub fn sync_walkers(
                 fx.write(Fx::Fuse(pos + q * SCALE));
             }
         }
-        // Those who stand and wait make room for each other.
-        let spot = if idle { Vec2::new((id * 0.618).fract() - 0.5, (id * 0.382).fract() - 0.5) * Vec2::new(0.9, 1.1) } else { Vec2::ZERO };
+        // Those who wait in a crowd each have a place of their own; others who stand still just
+        // step aside a little.
+        let own = Vec2::new((id * 0.618).fract() - 0.5, (id * 0.382).fract() - 0.5);
+        let spot = if w.lined && w.state == State::Walking {
+            Vec2::new(w.side as f32 * dir * 0.25, w.side as f32 * 0.45) + own * Vec2::new(0.10, 0.20)
+        } else if idle {
+            own * Vec2::new(0.9, 1.1)
+        } else {
+            Vec2::ZERO
+        };
         wv.spread += (spot - wv.spread) * (1.0 - (-live * 7.0).exp());
         pos += Vec3::new(wv.spread.x, 0.0, wv.spread.y);
         if w.state == State::Walking {

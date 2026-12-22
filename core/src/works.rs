@@ -259,6 +259,8 @@ pub enum Kind {
     Wind { h: i32, push: (i32, i32) },
 }
 
+/// How many can wait in one cell without standing in each other.
+pub const PER_CELL: usize = 2;
 pub const SWING: u32 = 14;
 pub const TOPPLE: u32 = 18;
 
@@ -288,6 +290,11 @@ impl Gizmo {
             Kind::Sluice { open, .. } => !open,
             Kind::Column { .. } | Kind::Wind { .. } => false,
         }
+    }
+
+    /// Whether somebody at (x, y) stands on its deck.
+    pub fn aboard(&self, x: i32, y: i32) -> bool {
+        y == self.y + 1 && (self.x..self.x + self.w).contains(&x)
     }
 
     /// Where it is drawn, given the fraction of time since the last tick.
@@ -393,12 +400,13 @@ impl Sim {
     }
 
     fn run_ride(&mut self, i: usize, g: &mut Gizmo) {
+        let leaving = self.unloading(g);
         let Kind::Ride { stops, dwell, speed, at, clock, going, .. } = &mut g.kind else { return };
         let (tx, ty) = stops[*at];
         if !*going {
             if dwell[*at] > 0 {
                 *clock += 1;
-                if *clock >= dwell[*at] {
+                if *clock >= dwell[*at] && !leaving {
                     *at = (*at + 1) % stops.len();
                     *clock = 0;
                     *going = true;
@@ -426,7 +434,7 @@ impl Sim {
         let (dx, dy) = (nx - g.x, ny - g.y);
         self.put(&g.cells(), Cell::Machine, Cell::Air);
         for w in self.walkers.iter_mut() {
-            if w.active() && w.state != State::Exiting && w.y == g.y + 1 && (g.x..g.x + g.w).contains(&w.x) {
+            if w.active() && w.state != State::Exiting && g.aboard(w.x, w.y) {
                 w.from = (w.x, w.y);
                 w.x += dx;
                 w.y += dy;
@@ -448,12 +456,49 @@ impl Sim {
         let nx = w.x + w.dir;
         self.gizmos.iter().any(|g| {
             let Kind::Ride { gates, going, .. } = &g.kind else { return false };
-            let on = |x: i32| w.y == g.y + 1 && (g.x..g.x + g.w).contains(&x);
+            let on = |x: i32| g.aboard(x, w.y);
             if on(w.x) {
                 return *going || (!on(nx) && !(self.solid(nx, w.y - 1) && !self.solid(nx, w.y)));
             }
             w.dir > 0 && gates.contains(&(w.x, w.y, 1)) && !(on(nx) && !*going)
         })
+    }
+
+    /// Whether somebody aboard can step off where the deck is now.
+    fn unloading(&self, g: &Gizmo) -> bool {
+        self.walkers.iter().any(|w| {
+            let edge = if w.dir > 0 { g.x + g.w } else { g.x - 1 };
+            w.state == State::Walking && g.aboard(w.x, w.y) && self.solid(edge, w.y - 1) && !self.solid(edge, w.y)
+        })
+    }
+
+    /// Whether the crowd ahead keeps a walker where it is. Two fit in a cell, and those who
+    /// waited set off one after another.
+    pub(crate) fn held_up(&self, w: &Walker) -> bool {
+        let nx = w.x + w.dir;
+        let mut ahead = 0;
+        for o in self.walkers.iter().filter(|o| o.id != w.id && o.state == State::Walking && o.dir == w.dir) {
+            if o.lined && (o.x, o.y) == (w.x, w.y) && w.lined && o.side > w.side {
+                return true;
+            }
+            if o.x != nx || (o.y - w.y).abs() > 1 {
+                continue;
+            }
+            if w.lined && o.wait > 0 && o.from == (w.x, w.y) {
+                return true;
+            }
+            ahead += o.lined as usize;
+        }
+        ahead >= PER_CELL
+    }
+
+    /// Finds a walker its place in the cell it just stepped into.
+    pub(crate) fn line_up(&self, w: &mut Walker) {
+        w.lined = self.gizmos.iter().any(|g| matches!(g.kind, Kind::Ride { .. }) && g.aboard(w.x, w.y));
+        let taken = |side: i32| {
+            self.walkers.iter().filter(|o| o.id != w.id && o.lined && o.state == State::Walking && (o.x, o.y, o.side) == (w.x, w.y, side)).count()
+        };
+        w.side = if taken(1) <= taken(-1) { 1 } else { -1 };
     }
 
     pub(crate) fn no_entry(&self, w: &Walker) -> bool {
@@ -758,7 +803,7 @@ impl CuePlayer {
             When::At(x, y) => sim.walkers.iter().any(|w| w.active() && (w.x, w.y) == (x, y)),
             When::Aboard(i, n) => sim.gizmos.get(i).is_some_and(|g| {
                 let home = matches!(g.kind, Kind::Ride { at: 0, going: false, .. });
-                home && sim.walkers.iter().filter(|w| w.active() && w.y == g.y + 1 && (g.x..g.x + g.w).contains(&w.x)).count() >= n
+                home && sim.walkers.iter().filter(|w| w.active() && g.aboard(w.x, w.y)).count() >= n
             }),
         };
         if !due {
