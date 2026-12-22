@@ -236,7 +236,7 @@ fn direct(
             reel.cancel();
         } else {
             let who = format!("{} of {} home", s.before.sim.saved, s.before.sim.level.count);
-            let text = format!("{} {who}. {}", headline(s.won, s.before.sim.dead, &game), dare(&s.before.sim));
+            let text = format!("{} {who}. {}", headline(&s.before.sim, &game), dare(&s.before.sim));
             let made = reel.finish(CITIES[game.city].id, &text);
             *note = made.err().map(str::to_string);
         }
@@ -287,7 +287,7 @@ fn direct(
             game.film = Some((play, 1.0));
         }
         let made = match s.stage {
-            Stage::Title => cover(&mut commands, &pen, &headline(s.won, s.before.sim.dead, &game), &game.level().name),
+            Stage::Title => cover(&mut commands, &pen, &headline(&s.before.sim, &game), &game.level().name),
             Stage::Shot(i) => {
                 let line = caption(&s.shots[i], &crew.members, game.world, i + 1 == s.shots.len() && s.won);
                 caption_box(&mut commands, &pen, &line, i)
@@ -375,11 +375,12 @@ fn direct(
 
 // ---------- words ----------
 
-fn headline(won: bool, dead: u32, game: &Game) -> String {
+fn headline(sim: &Sim, game: &Game) -> String {
     let city = CITIES[game.city].name;
-    match (won, dead) {
-        (true, 0) => format!("Everybody home in {city}!"),
-        (true, _) => format!("Rescue in {city}!"),
+    // Helpers who stayed behind are not home, even though they are well.
+    match (sim.success(), sim.saved == sim.level.count) {
+        (true, true) => format!("Everybody home in {city}!"),
+        (true, false) => format!("Rescue in {city}!"),
         _ => format!("Disaster in {city}!"),
     }
 }
@@ -438,7 +439,7 @@ fn shout(b: Beat, world: usize) -> (&'static str, Color) {
         Beat::Job(Skill::Stairs | Skill::Bridge) => ("TOCK TOCK!", "ffc45a"),
         Beat::Job(Skill::Tunnel) => ("CLANG!", "e0b080"),
         Beat::Job(Skill::Drill) => ("BRRRR!", "6ad8e0"),
-        Beat::Job(Skill::Boost) => ("ALLEY-OOP!", "ffb0d0"),
+        Beat::Job(Skill::Boost) => ("HOPLA!", "ffb0d0"),
         Beat::Job(Skill::Catch) => ("BOING!", "ffa0c0"),
         Beat::Drawn => ("SCRITCH!", "c8a8ff"),
         Beat::Machine => ("CLUNK!", "e0e4f0"),
