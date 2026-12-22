@@ -501,7 +501,7 @@ def _santa_hat(c1, c2, tip=(0.115, 0.385, 0.012)):
 mitten = lambda c: F((lambda p: np.minimum(fg.forearm(p) + 0.001, su(ell(p, (0.002, -0.084, 0), (0.0145, 0.024, 0.0190)), cap(p, (0.001, -0.068, 0.013), (0.005, -0.086, 0.026), 0.0085, 0.0075), 0.006)), c), s=0.9)
 _sk = skirt(0.050, r0=0.080, r1=0.100, waist=0.045)
 santa_face = [(_beard, FUR), (_stache, "ffffff"), (_glasses, GOLD)]
-white_brows = F((lambda p: cap(mx(p), (0.013, 0.3265, 0.0745), (0.045, 0.3285, 0.0570), 0.0078, 0.0052), FUR), s=0.7)
+white_brows = F((lambda p: cap(mx(p), (0.013, 0.3325, 0.0735), (0.046, 0.3290, 0.0570), 0.0078, 0.0052), FUR), s=0.7)
 CAST["xmas_santa"] = dict(
     top=F((_belly, RED), (furry(lambda p: np.maximum(np.maximum(_belly(p) - 0.007, np.abs(p[:, 0]) - 0.015), -p[:, 2])), FUR), (lambda p: np.maximum(_belly(p) - 0.009, np.abs(p[:, 1] - 0.050) - 0.013), "1d1a22"),
           (lambda p: np.maximum(box(p, (0, 0.050, 0.098), (0.021, 0.019, 0.009), 0.004), -box(p, (0, 0.050, 0.108), (0.012, 0.010, 0.012), 0.002)), GOLD), (furry(collar(0.040, 0.014)), FUR)),

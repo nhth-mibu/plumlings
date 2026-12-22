@@ -9,10 +9,11 @@
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
 use crate::figure::{dress, SCALE};
-use crate::game::{CamRig, Game, Kit, LoadLevel, Smooth};
+use crate::game::{CamRig, Game, Kit, LoadLevel, MainCam, Smooth};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
+use bevy::render::view::RenderLayers;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot};
 use std::time::Duration;
 use zemmings_core::{State, Walker};
@@ -145,8 +146,8 @@ fn take_shots(
     }
 }
 
-/// Draws the 3D view tiny unless a screenshot is close.
-fn skip_drawing(shots: Res<Shots>, time: Res<Time>, mut smooth: ResMut<Smooth>, mut clock: ResMut<TimeUpdateStrategy>, mut left: Local<u32>, mut frame: Local<u32>, mut step: Local<Duration>) {
+/// Leaves the 3D view out unless a screenshot is close.
+fn skip_drawing(shots: Res<Shots>, time: Res<Time>, mut commands: Commands, mut smooth: ResMut<Smooth>, mut clock: ResMut<TimeUpdateStrategy>, cam: Query<Entity, With<MainCam>>, mut left: Local<u32>, mut frame: Local<u32>, mut step: Local<Duration>) {
     let t = time.elapsed_secs();
     if step.is_zero() {
         if let TimeUpdateStrategy::ManualDuration(d) = *clock {
@@ -161,9 +162,13 @@ fn skip_drawing(shots: Res<Shots>, time: Res<Time>, mut smooth: ResMut<Smooth>, 
     *left = left.saturating_sub(1);
     // Pictures, meshes and shaders get ready during the first, slowed-down frames.
     *frame += 1;
-    if *frame < 60 {
+    let warm_up = *frame < 60;
+    if warm_up {
         std::thread::sleep(Duration::from_millis(100));
     }
     smooth.scale = if *left > 0 { 1.0 } else { 0.05 };
     smooth.pinned = true;
+    for c in cam.iter() {
+        commands.entity(c).insert(RenderLayers::layer(if *left > 0 || warm_up { 0 } else { 31 }));
+    }
 }

@@ -14,6 +14,6 @@ fi
 rm -rf web/assets
 mkdir -p web/assets
 cp -r assets/audio assets/models assets/sky assets/textures web/assets/
-rm -f web/assets/models/zemming.glb # browsers use the lighter figure
+rm -f web/assets/models/{zemming,cast}.glb # browsers use the lighter figures
 ls -la web/pkg
 du -sh web/assets
