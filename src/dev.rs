@@ -7,12 +7,15 @@
 //! ZEMMINGS_CHRISTMAS=0  city outfits, 1: Christmas figures (with ZEMMINGS_AUTOPLAY).
 //! ZEMMINGS_PARADE=0  lines up eight costumes from that number on, facing the camera.
 //! ZEMMINGS_FACE=1  gives the line-up its sad face, 2: startled.
+//! ZEMMINGS_NUKE=8  presses "Burst all" at that time (seconds).
+//! ZEMMINGS_SETTINGS=3  opens the settings at that time.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
 use crate::figure::{dress, SCALE};
 use crate::game::{CamRig, Game, Kit, LoadLevel, MainCam, Smooth};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::prelude::*;
+use bevy::time::common_conditions::once_after_delay;
 use bevy::time::TimeUpdateStrategy;
 use bevy::render::view::RenderLayers;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot};
@@ -46,6 +49,7 @@ impl Plugin for DevPlugin {
                 let Some(w) = game.sim.walkers.iter().find(|w| w.burst.is_some()).or(game.sim.walkers.iter().find(busy)).or(game.sim.walkers.iter().find(|w| w.active())) else {
                     return;
                 };
+                rig.intro = None;
                 rig.goal_target = Vec3::new(w.x as f32 + 0.5, w.y as f32 + 1.2, 0.0);
                 rig.target = rig.goal_target;
                 rig.goal_dist = d;
@@ -55,11 +59,23 @@ impl Plugin for DevPlugin {
         let at: Vec<f32> = std::env::var("ZEMMINGS_AT").map(|v| v.split(',').filter_map(|n| n.parse().ok()).collect()).unwrap_or_default();
         if let [x, y, d] = at[..] {
             app.add_systems(Update, move |mut rig: ResMut<CamRig>| {
+                rig.intro = None;
                 rig.goal_target = Vec3::new(x, y, 0.0);
                 rig.target = rig.goal_target;
                 rig.goal_dist = d;
                 rig.dist = d;
             });
+        }
+        let at = |name: &str| std::env::var(name).ok().and_then(|v| v.parse::<f32>().ok());
+        if let Some(t) = at("ZEMMINGS_NUKE") {
+            app.add_systems(Update, (move |mut game: ResMut<Game>| game.sim.nuke()).run_if(once_after_delay(Duration::from_secs_f32(t))));
+        }
+        if let Some(t) = at("ZEMMINGS_SETTINGS") {
+            let open = |mut ui: ResMut<UiState>| {
+                ui.overlay = Overlay::Settings;
+                ui.dirty = true;
+            };
+            app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
         }
         if let Some(look) = std::env::var("ZEMMINGS_FACE").ok().and_then(|v| v.parse::<usize>().ok()) {
             app.add_systems(Update, move |mut faces: Query<(&crate::figure::Face, &mut Mesh3d)>| {
@@ -73,6 +89,7 @@ impl Plugin for DevPlugin {
                 Update,
                 move |mut commands: Commands, kit: Res<Kit>, time: Res<Time>, mut rig: ResMut<CamRig>, mut done: Local<bool>| {
                     let middle = Vec3::new(20.0, 14.0, 6.0);
+                    rig.intro = None;
                     rig.goal_target = middle + Vec3::Y * 0.15;
                     rig.target = rig.goal_target;
                     rig.goal_dist = 10.5;
