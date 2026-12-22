@@ -139,6 +139,19 @@ fn slab(b: &mut MeshBuf, a: Vec3, z: Vec3, c: [f32; 4]) {
     b.slab(a, z, 0.05, c);
 }
 
+/// A fat arrow pointing down at the origin, facing the camera.
+fn arrow(b: &mut MeshBuf) {
+    let rim = [(0.0, 0.0), (0.52, 0.58), (0.22, 0.58), (0.22, 1.15), (-0.22, 1.15), (-0.22, 0.58), (-0.52, 0.58)];
+    let z = 0.14;
+    let front = rim.map(|(x, y)| b.vert(v(x, y, z), Vec3::Z, GOLD, 0.0));
+    b.idx.extend([front[0], front[1], front[6], front[2], front[3], front[4], front[2], front[4], front[5]]);
+    for i in 0..rim.len() {
+        let (p, q) = (rim[i], rim[(i + 1) % rim.len()]);
+        let n = v(q.1 - p.1, p.0 - q.0, 0.0).normalize();
+        b.quad([v(p.0, p.1, -z), v(q.0, q.1, -z), v(q.0, q.1, z), v(p.0, p.1, z)], n, [0.62, 0.30, 0.05, 1.0]);
+    }
+}
+
 /// A lattice girder between two points, `w` wide.
 fn girder(b: &mut MeshBuf, p: Vec3, q: Vec3, w: f32, c: [f32; 4]) {
     let n = (p.distance(q) / w).round().max(1.0) as i32;
@@ -340,13 +353,15 @@ fn still(g: &Gizmo) -> MeshBuf {
             }
         }
         (Prop::Bascule, Kind::Hand { .. }) => {
-            for z in [-1.7f32, 1.7] {
-                if z > 0.0 {
-                    continue;
-                }
-                lathe(b, v(x + 0.4, y + 1.0, z), &[(0.7, 0.0), (0.6, 3.6), (0.85, 3.7), (0.85, 4.1), (0.1, 5.6), (0.0, 5.7)], [0.10, 0.38, 0.30, 1.0]);
-                lathe(b, v(x + 0.4, y + 0.6, z), &[(0.72, 0.0), (0.72, 3.0)], RED);
+            // The bridge keeper's tower, on the quay behind the road.
+            let (tx, z) = (x - 2.4, -2.6);
+            lathe(b, v(tx, y + 0.6, z), &[(1.15, 0.0), (1.05, 0.4), (0.95, 3.6), (1.25, 4.0), (1.25, 4.3)], [0.58, 0.20, 0.13, 1.0]);
+            lathe(b, v(tx, y + 4.9, z), &[(1.05, 0.0), (1.05, 1.3)], GLASS);
+            for i in 0..8 {
+                let (s, c) = (i as f32 / 8.0 * TAU).sin_cos();
+                beam(b, v(tx + c * 1.08, y + 4.8, z + s * 1.08), v(tx + c * 1.08, y + 6.3, z + s * 1.08), 0.07, WHITE);
             }
+            lathe(b, v(tx, y + 6.2, z), &[(1.45, 0.0), (1.40, 0.15), (0.9, 0.9), (0.25, 1.6), (0.10, 2.8), (0.0, 2.9)], [0.10, 0.38, 0.30, 1.0]);
         }
         (Prop::Train, Kind::Ride { stops, .. }) => {
             let end = stops[1].0 as f32 + w;
@@ -405,6 +420,45 @@ fn still(g: &Gizmo) -> MeshBuf {
     m
 }
 
+/// Clothes for the plain steel in some levels, by world and level.
+fn dressing(here: (usize, usize)) -> MeshBuf {
+    let mut m = MeshBuf::default();
+    let b = &mut m;
+    match here {
+        // Tokyo: the snow lies in a shrine gate.
+        (1, 11) => {
+            for x in [41.0f32, 47.0] {
+                slab(b, v(x - 0.18, 8.0, -1.95), v(x + 1.18, 14.05, 1.42), RED);
+                slab(b, v(x - 0.26, 8.0, -2.0), v(x + 1.26, 8.7, 1.50), BLACK);
+                beam(b, v(x + 0.5, 0.5, -2.3), v(x + 0.5, 14.0, -2.3), 0.38, RED);
+            }
+            slab(b, v(39.6, 14.9, -2.0), v(49.4, 15.5, -0.6), RED);
+            slab(b, v(39.0, 15.5, -2.2), v(50.0, 15.95, -0.4), BLACK);
+            slab(b, v(40.3, 12.6, -2.2), v(48.7, 13.1, -1.7), RED);
+            slab(b, v(44.0, 13.1, -2.1), v(45.0, 14.9, -1.8), GOLD);
+            for x in [41.5f32, 47.5] {
+                slab(b, v(x - 0.4, 14.0, -1.7), v(x + 0.4, 15.0, -0.9), RED);
+            }
+        }
+        // Istanbul: the steel is a minaret.
+        (2, 10) => {
+            slab(b, v(21.80, 1.0, -1.95), v(24.20, 18.98, 1.42), STONE);
+            for (y, h, c) in [(4.0, 0.3, BLUE), (9.0, 0.3, BLUE), (13.0, 0.45, WHITE), (18.2, 0.35, BLUE)] {
+                slab(b, v(21.72, y, -2.02), v(24.28, y + h, 1.50), c);
+            }
+            for y in [5.4f32, 10.2, 14.6] {
+                slab(b, v(22.62, y, 1.3), v(23.38, y + 1.5, 1.48), BLACK);
+                blob(b, v(23.0, y + 1.5, 1.40), v(0.38, 0.5, 0.08), BLACK);
+            }
+            // The spire stands behind, so the roof stays free to land on.
+            lathe(b, v(23.0, 14.0, -3.2), &[(0.85, 0.0), (0.80, 7.0), (1.25, 7.5), (1.25, 7.9), (0.70, 8.0), (0.66, 11.0), (0.95, 11.2), (0.10, 15.0), (0.0, 15.2)], STONE);
+            blob(b, v(23.0, 29.3, -3.2), v(0.22, 0.22, 0.22), GOLD);
+        }
+        _ => {}
+    }
+    m
+}
+
 /// Spawns the machinery with its level.
 fn build(mut commands: Commands, game: Res<Game>, kit: Res<Kit>, mut meshes: ResMut<Assets<Mesh>>, old: Query<(), With<Moving>>, mut last: Local<(usize, usize)>) {
     let here = (game.world, game.index);
@@ -413,12 +467,15 @@ fn build(mut commands: Commands, game: Res<Game>, kit: Res<Kit>, mut meshes: Res
         return;
     }
     *last = here;
+    commands.spawn((LevelEntity, Mesh3d(meshes.add(dressing(here).into_mesh())), MeshMaterial3d(kit.shell.clone()), Transform::default()));
     for (i, g) in game.sim.gizmos.iter().enumerate() {
         let mat = MeshMaterial3d(kit.shell.clone());
         commands.spawn((LevelEntity, Moving(i), Mesh3d(meshes.add(moving(g).into_mesh())), mat.clone(), Transform::default()));
-        commands.spawn((LevelEntity, Mesh3d(meshes.add(still(g).into_mesh())), mat.clone(), Transform::default()));
+        // A windsock needs ground to stand on.
+        let still = if g.prop == Prop::Wind && !game.sim.solid(g.x - 1, g.y - 1) { MeshBuf::default() } else { still(g) };
+        commands.spawn((LevelEntity, Mesh3d(meshes.add(still.into_mesh())), mat.clone(), Transform::default()));
         let mut b = MeshBuf::default();
-        lathe(&mut b, Vec3::ZERO, &[(0.0, 0.0), (0.34, 0.5), (0.14, 0.52), (0.14, 1.0), (0.0, 1.02)], GOLD);
+        arrow(&mut b);
         commands.spawn((LevelEntity, Marker(i), Mesh3d(meshes.add(b.into_mesh())), mat, Transform::default(), Visibility::Hidden, NotShadowCaster));
     }
 }
@@ -507,7 +564,7 @@ fn run(
             _ => 0.6,
         };
         tf.translation = middle(g) + v(0.0, up + (t * 3.6).sin().abs() * 0.35, 1.0);
-        tf.rotation = Quat::from_rotation_y(t * 2.0);
+        tf.rotation = Quat::from_rotation_y((t * 1.8).sin() * 0.45);
     }
     for e in &game.news {
         let (i, s, vol) = match e {

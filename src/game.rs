@@ -1048,6 +1048,12 @@ fn spawn_scenery(commands: &mut Commands, sim: &Sim, lv: &Level, kit: &Kit, city
             put(cover, Vec3::new(x, y - 0.02, 0.0), flip, Vec3::new(1.0, rng.r(0.8, 1.25), 1.0));
             // Bigger things stand at the back edge, never next to the gate or the hatch.
             let busy = (xi - lv.exit.0).abs() < 3 || (xi - lv.entrance.0).abs() < 2;
+            // Nor where a landmark moves, or anything hangs overhead or walls it in.
+            let busy = busy
+                || sim.gizmos.iter().any(|g| g.prop != Prop::Wind && (g.x - 3..=g.x + g.w + 2).contains(&xi))
+                || (lv.index >= CLASSIC
+                    && ((2..15).any(|k| sim.get(xi, yi + k).solid())
+                        || [-1, 1].iter().all(|d| (1..5).any(|k| sim.get(xi + d * k, yi + 1).solid()))));
             if busy || xi - last_big < 2 {
                 continue;
             }

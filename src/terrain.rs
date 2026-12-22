@@ -460,15 +460,17 @@ impl Ground {
         while depth < 9 && self.was_ground(cx, cy + 1 + depth) {
             depth += 1;
         }
+        let broad = noise(Vec3::new(p.x * 0.22, p.y * 0.5, 4.0)) * 0.14;
         let white = [(0.0, -0.3), (0.0, 0.2), (0.4, 0.0), (-0.4, 0.0)]
             .iter()
             .any(|(dx, dy)| self.idx((p.x + dx).floor() as i32, (p.y + dy).floor() as i32).is_some_and(|i| self.snow[i] && self.fill[i] > 0.05));
         if k == Rock::Earth && white {
-            let c = 1.25 * ao.max(0.55);
-            return buf.vert(p, n, [c, c, c * 1.04, 1.0], 1.0);
+            // Blue in the hollows and down the sides, so a heap reads as a heap.
+            let lit = (n.y * 0.55 + 0.45 + broad * 0.6).clamp(0.0, 1.0) * ao.max(0.5);
+            let c = Vec3::new(0.50, 0.62, 0.86).lerp(Vec3::splat(1.1), lit);
+            return buf.vert(p, n, [c.x, c.y, c.z, 1.0], 0.85);
         }
         let depth = if p.y < 0.0 { 9.0 - p.y * 0.2 } else { depth as f32 };
-        let broad = noise(Vec3::new(p.x * 0.22, p.y * 0.5, 4.0)) * 0.14;
         let mut c = tint.lerp(deep, (depth / 8.0 + broad).clamp(0.0, 1.0)) * (1.0 + broad);
         c = c.lerp(Vec3::splat(1.0), cover) * ao;
         buf.vert(p, n, [c.x, c.y, c.z, 1.0], cover)
@@ -481,6 +483,18 @@ pub fn liquid_mesh(sim: &Sim, kind: Cell) -> Mesh {
     let haz = |x: i32, y: i32| x >= 0 && x < sim.w && y >= 0 && sim.get(x, y) == kind;
     let c = [1.0; 4];
     let z1 = HALF + 0.10;
+    // Height of the surface of cell (x, y) at its edge towards `d`; moving water slopes.
+    let edge = |x: i32, y: i32, d: i32| {
+        let own = y as f32 + 0.78;
+        if kind != Cell::Flood || sim.solid(x + d, y) {
+            return own;
+        }
+        match [y + 1, y, y - 1].into_iter().find(|k| haz(x + d, *k) && !haz(x + d, k + 1)) {
+            Some(k) => (own + k as f32 + 0.78) * 0.5,
+            None if haz(x + d, y) => y as f32 + 1.0,
+            None => y as f32 + 0.32,
+        }
+    };
     for x in 0..sim.w {
         for y in 0..sim.h {
             if !haz(x, y) {
@@ -488,30 +502,38 @@ pub fn liquid_mesh(sim: &Sim, kind: Cell) -> Mesh {
             }
             let (l, r) = (x as f32, x as f32 + 1.0);
             let open = !haz(x, y + 1);
-            let top = y as f32 + if open { 0.78 } else { 1.0 };
+            let full = y as f32 + 1.0;
+            let (tl, tr) = if open { (edge(x, y, -1), edge(x, y, 1)) } else { (full, full) };
             if open {
-                // A curled lip joins the pool to the fall.
+                let up = Vec3::new(tl - tr, 1.0, 0.0).normalize();
                 b.quad(
-                    [Vec3::new(l, top, HALF - 0.1), Vec3::new(r, top, HALF - 0.1), Vec3::new(r, top, BACK), Vec3::new(l, top, BACK)],
-                    Vec3::Y,
+                    [Vec3::new(l, tl, HALF - 0.1), Vec3::new(r, tr, HALF - 0.1), Vec3::new(r, tr, BACK), Vec3::new(l, tl, BACK)],
+                    up,
                     c,
                 );
+                // A curled lip joins the pool to the fall.
                 let mid = Vec3::new(0.0, 0.7, 0.7);
                 let a = [
-                    b.vert(Vec3::new(l, top, HALF - 0.1), Vec3::Y, c, 0.0),
-                    b.vert(Vec3::new(r, top, HALF - 0.1), Vec3::Y, c, 0.0),
-                    b.vert(Vec3::new(l, top - 0.06, z1 - 0.04), mid, c, 0.0),
-                    b.vert(Vec3::new(r, top - 0.06, z1 - 0.04), mid, c, 0.0),
-                    b.vert(Vec3::new(l, top - 0.22, z1), Vec3::Z, c, 0.0),
-                    b.vert(Vec3::new(r, top - 0.22, z1), Vec3::Z, c, 0.0),
+                    b.vert(Vec3::new(l, tl, HALF - 0.1), up, c, 0.0),
+                    b.vert(Vec3::new(r, tr, HALF - 0.1), up, c, 0.0),
+                    b.vert(Vec3::new(l, tl - 0.06, z1 - 0.04), mid, c, 0.0),
+                    b.vert(Vec3::new(r, tr - 0.06, z1 - 0.04), mid, c, 0.0),
+                    b.vert(Vec3::new(l, tl - 0.22, z1), Vec3::Z, c, 0.0),
+                    b.vert(Vec3::new(r, tr - 0.22, z1), Vec3::Z, c, 0.0),
                 ];
                 b.idx.extend([a[2], a[3], a[1], a[2], a[1], a[0], a[4], a[5], a[3], a[4], a[3], a[2]]);
             }
             // Pools spill off the edge of the world; running water ends where it lands.
-            let bottom = if haz(x, y - 1) || kind == Cell::Flood { y as f32 } else { -12.0 };
-            let top = if open { top - 0.22 } else { top };
+            let bottom = if haz(x, y - 1) || (kind == Cell::Flood && sim.solid(x, y - 1)) {
+                y as f32
+            } else if kind == Cell::Flood {
+                y as f32 - 0.7
+            } else {
+                -12.0
+            };
+            let lip = if open { 0.22 } else { 0.0 };
             b.quad(
-                [Vec3::new(l, bottom, z1), Vec3::new(r, bottom, z1), Vec3::new(r, top, z1), Vec3::new(l, top, z1)],
+                [Vec3::new(l, bottom, z1), Vec3::new(r, bottom, z1), Vec3::new(r, tr - lip, z1), Vec3::new(l, tl - lip, z1)],
                 Vec3::Z,
                 c,
             );
