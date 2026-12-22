@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::render::view::NoFrustumCulling;
 use bevy::window::PrimaryWindow;
-use zemmings_core::{plan, Mark, Plan, Sim, Skill, Todo};
+use zemmings_core::{plan, Mark, Plan, SKILLS, Sim, Skill, Todo};
 
 pub struct CoachPlugin;
 
@@ -55,7 +55,7 @@ const PAPER: Color = Color::srgb(0.99, 0.95, 0.84);
 
 /// Line drawings on a 24 x 24 grid: (x0, y0, x1, y1), y down.
 #[rustfmt::skip]
-const DRAWINGS: [&[[f32; 4]]; 11] = [
+const DRAWINGS: [&[[f32; 4]]; 13] = [
     // Climb: a wall, and an arrow up along it.
     &[[18.0, 4.0, 18.0, 20.0], [21.0, 4.0, 21.0, 20.0], [10.0, 20.0, 10.0, 5.0], [10.0, 5.0, 5.5, 10.0], [10.0, 5.0, 14.5, 10.0]],
     // Glide: a parachute.
@@ -72,6 +72,10 @@ const DRAWINGS: [&[[f32; 4]]; 11] = [
     &[[3.0, 5.0, 21.0, 5.0], [3.0, 19.0, 21.0, 19.0], [3.0, 12.0, 20.0, 12.0], [20.0, 12.0, 15.5, 8.5], [20.0, 12.0, 15.5, 15.5]],
     // Drill: an arrow down a shaft.
     &[[5.0, 3.0, 5.0, 21.0], [19.0, 3.0, 19.0, 21.0], [12.0, 3.0, 12.0, 20.0], [12.0, 20.0, 8.5, 15.5], [12.0, 20.0, 15.5, 15.5]],
+    // Boost: a wall, and somebody with raised arms under an arrow.
+    &[[20.0, 3.0, 20.0, 21.0], [11.0, 12.5, 11.0, 13.5], [11.0, 16.0, 11.0, 21.0], [5.5, 13.0, 11.0, 17.0], [16.5, 13.0, 11.0, 17.0], [11.0, 9.0, 11.0, 3.0], [11.0, 3.0, 8.0, 6.0], [11.0, 3.0, 14.0, 6.0]],
+    // Catch: a blanket, and an arrow down into it.
+    &[[3.0, 13.0, 7.0, 17.5], [7.0, 17.5, 17.0, 17.5], [17.0, 17.5, 21.0, 13.0], [3.0, 13.0, 3.0, 21.0], [21.0, 13.0, 21.0, 21.0], [12.0, 3.0, 12.0, 12.5], [12.0, 12.5, 8.5, 9.0], [12.0, 12.5, 15.5, 9.0]],
     // Pen.
     &[[4.0, 20.0, 6.0, 14.0], [6.0, 14.0, 16.0, 4.0], [16.0, 4.0, 20.0, 8.0], [20.0, 8.0, 10.0, 18.0], [10.0, 18.0, 4.0, 20.0]],
     // Tap: a target.
@@ -103,9 +107,9 @@ fn draw_icons(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
 fn look(todo: &Todo) -> (usize, Color) {
     match todo {
         Todo::Give(s) => (s.index(), skill_color(s.index())),
-        Todo::Draw(_) => (8, Color::srgb(0.20, 0.18, 0.62)),
-        Todo::Tap => (9, Color::srgb(0.78, 0.50, 0.08)),
-        Todo::Rate(_) => (10, Color::srgb(0.35, 0.38, 0.46)),
+        Todo::Draw(_) => (SKILLS, Color::srgb(0.20, 0.18, 0.62)),
+        Todo::Tap => (SKILLS + 1, Color::srgb(0.78, 0.50, 0.08)),
+        Todo::Rate(_) => (SKILLS + 2, Color::srgb(0.35, 0.38, 0.46)),
     }
 }
 

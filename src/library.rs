@@ -43,6 +43,8 @@ impl Plugin for LibraryPlugin {
             "models/zemming_lo.glb",
             "models/cast.glb",
             "models/cast_lo.glb",
+            "models/hats.glb",
+            "models/hats_lo.glb",
             "models/foliage.glb",
             "sky/card0.jpg",
             "sky/card1.jpg",
