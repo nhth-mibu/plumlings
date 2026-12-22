@@ -2,13 +2,14 @@
 //! Colour soaks into the city behind a level, and the local tune comes back voice by voice.
 
 use crate::audio::{PlaySfx, Sfx};
+use crate::festival::FESTIVALS;
 use crate::game::{Game, Kit, Play};
 use crate::look::{city_of, Backdrop, CITIES};
 use crate::settings::{path, read_json, write_json, Progress};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
-use zemmings_core::{CLASSIC, PER_WORLD};
+use zemmings_core::{CLASSIC, EVENTS, PER_WORLD};
 
 pub struct StoryPlugin;
 
@@ -25,6 +26,7 @@ impl Plugin for StoryPlugin {
 struct Seen {
     intro: bool,
     arrived: Vec<usize>,
+    feasts: Vec<usize>,
     whole: Vec<usize>,
     end: bool,
 }
@@ -64,7 +66,10 @@ pub fn restored(p: &Progress, city: usize) -> f32 {
 fn soak(mut story: ResMut<Story>, game: Res<Game>, kit: Option<Res<Kit>>, progress: Res<Progress>, time: Res<Time>, mut mattes: ResMut<Assets<Backdrop>>) {
     let Some(kit) = kit else { return };
     let mut goal = restored(&progress, game.city);
-    if game.demo {
+    if game.world == EVENTS {
+        // On its big day a city wears all its colours.
+        goal = 1.0;
+    } else if game.demo {
         goal = goal.max(0.6);
     } else if !progress.done[game.world][game.index] {
         // Every rescue shows at once.
@@ -124,15 +129,22 @@ fn tell(mut story: ResMut<Story>, game: Res<Game>, progress: Res<Progress>, mut 
         pages.extend(INTRO.iter().map(|p| page(p.0, p.1)));
     }
     let city = game.city;
-    if ui.screen == Screen::Play && !game.demo && !story.seen.arrived.contains(&city) && ui.overlay == Overlay::None && !game.autoplay {
-        story.seen.arrived.push(city);
-        pages.push(page(CITIES[city].name, ARRIVE[city]));
+    let feast = game.world == EVENTS;
+    let told = if feast { &story.seen.feasts } else { &story.seen.arrived }.contains(&city);
+    if ui.screen == Screen::Play && !game.demo && !told && ui.overlay == Overlay::None && !game.autoplay {
+        if feast {
+            story.seen.feasts.push(city);
+            pages.push(page(FESTIVALS[city].name, FESTIVALS[city].story));
+        } else {
+            story.seen.arrived.push(city);
+            pages.push(page(CITIES[city].name, ARRIVE[city]));
+        }
     }
     // A finished level: once per result.
     let won = game.recorded && !game.demo && game.sim.success();
     if won && !story.told {
         sfx.write(PlaySfx(Sfx::Bloom));
-        if restored(&progress, city) > 0.99 && !story.seen.whole.contains(&city) && !game.autoplay {
+        if !feast && restored(&progress, city) > 0.99 && !story.seen.whole.contains(&city) && !game.autoplay {
             story.seen.whole.push(city);
             pages.push((format!("{} is whole again.", CITIES[city].name), WHOLE[city].into()));
             if story.seen.whole.len() == CITIES.len() && !story.seen.end {

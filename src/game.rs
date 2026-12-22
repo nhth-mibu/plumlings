@@ -136,6 +136,10 @@ impl Game {
     pub fn level(&self) -> &Level {
         &self.levels[self.world][self.index]
     }
+    /// The kind of ground: 0 meadow, 1 frost, 2 ember. For a city event that is not its place in the menu.
+    pub fn land(&self) -> usize {
+        self.level().world
+    }
     pub fn running(&self, ui: &UiState) -> bool {
         if self.demo {
             return true;
@@ -771,7 +775,7 @@ pub fn setup_scene(
         before: None,
         fixed: None,
     });
-    let levels = all_levels();
+    let levels = whole_game();
     let sim = Sim::new(&levels[0][0]);
     let player = SolutionPlayer::new(&levels[0][0]);
     commands.insert_resource(Game {
@@ -1065,7 +1069,7 @@ fn load_level(
     }
 
     // The city: matte, sky light, sun and haze.
-    let ci = city_of(world, lv.index);
+    let ci = city_of(game.world, game.index);
     let city = &CITIES[ci];
     game.city = ci;
     if let Some(m) = mattes.get_mut(&kit.mattes) {
@@ -1378,7 +1382,7 @@ fn rebuild_terrain(
         let dirty = g.ground.advance(*held);
         *held = 0.0;
         if !dirty.is_empty() {
-            let (near, deep) = rock_tint(g.world);
+            let (near, deep) = rock_tint(g.land());
             for (c, mut m) in chunks.iter_mut() {
                 if c.0 != Rock::Steel && dirty.contains(&c.1) {
                     m.0 = meshes.add(g.ground.mesh(c.0, c.1, near, deep));

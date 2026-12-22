@@ -1,6 +1,7 @@
 //! Menus, settings and the in-game HUD, built with Bevy UI.
 
 use crate::audio::{PlaySfx, Sfx};
+use crate::festival::{self, FESTIVALS};
 use crate::crew::Crew;
 use crate::crew_page::{self, CrewPage};
 use crate::library::asset;
@@ -160,6 +161,8 @@ const INK: Color = Color::srgb(0.10, 0.06, 0.02);
 const LIGHT: Color = Color::srgb(0.90, 0.91, 0.94);
 const SOFT: Color = Color::srgb(0.70, 0.73, 0.80);
 const PAPER: Color = Color::srgb(0.98, 0.93, 0.80);
+/// Behind everything about the city events.
+const FEAST: Color = Color::srgba(0.36, 0.05, 0.10, 0.90);
 const GOLD: Color = Color::srgb(1.0, 0.84, 0.52);
 
 pub fn skill_color(i: usize) -> Color {
@@ -453,14 +456,40 @@ fn rebuild_ui(
                         });
                     }
                 });
+                let today = festival::today();
+                p.spawn((
+                    Button,
+                    Action::World(EVENTS),
+                    Node {
+                        width: Val::Px(1068.0),
+                        max_width: Val::Percent(94.0),
+                        flex_direction: FlexDirection::Column,
+                        align_items: AlignItems::Center,
+                        padding: UiRect::axes(Val::Px(18.0), Val::Px(10.0)),
+                        margin: UiRect::bottom(Val::Px(12.0)),
+                        border: UiRect::all(Val::Px(1.5)),
+                        ..default()
+                    },
+                    BackgroundColor(FEAST),
+                    BorderColor(if FESTIVALS.iter().any(|f| f.is_on(today)) { ACCENT } else { EDGE }),
+                    BorderRadius::all(Val::Px(18.0)),
+                ))
+                .with_children(|c| {
+                    c.spawn(b.text("City events", 28.0, Color::WHITE));
+                    c.spawn(b.text(festival::headline(today), 18.0, GOLD));
+                });
                 button(p, &b, "Back", Action::ToTitle, 220.0, false);
             });
         }
         Screen::Levels => {
             let w = ui.world;
+            let today = festival::today();
             let root = center_root(&mut commands, true);
             commands.entity(root).with_children(|p| {
-                p.spawn(b.text(WORLD_NAMES[w], 52.0, Color::WHITE));
+                p.spawn(b.text(if w == EVENTS { "City events" } else { WORLD_NAMES[w] }, 52.0, Color::WHITE));
+                if w == EVENTS {
+                    p.spawn(b.text("One special level for each city's big day. Finish it while it is on, and it stays yours.", 19.0, SOFT));
+                }
                 p.spawn(Node {
                     flex_direction: FlexDirection::Row,
                     flex_wrap: FlexWrap::Wrap,
@@ -471,12 +500,17 @@ fn rebuild_ui(
                     ..default()
                 })
                 .with_children(|grid| {
-                    for i in 0..PER_WORLD {
+                    for i in 0..game.levels[w].len() {
                         let lv = &game.levels[w][i];
                         let open = progress.unlocked(&settings, w, i);
                         let done = progress.done[w][i];
-                        let landmark = i >= CLASSIC;
-                        let bg = if landmark && open {
+                        let feast = w == EVENTS;
+                        let landmark = !feast && i >= CLASSIC;
+                        let bg = if feast && open {
+                            FEAST
+                        } else if feast {
+                            Color::srgba(0.05, 0.02, 0.05, 0.74)
+                        } else if landmark && open {
                             Color::srgba(0.16, 0.08, 0.30, 0.88)
                         } else if !open {
                             Color::srgba(0.02, 0.02, 0.03, 0.55)
@@ -487,7 +521,7 @@ fn rebuild_ui(
                             Button,
                             Action::Level(w, if open { i } else { 99 }),
                             Node {
-                                width: Val::Px(196.0),
+                                width: Val::Px(if feast { 330.0 } else { 196.0 }),
                                 height: Val::Px(120.0),
                                 margin: UiRect::all(Val::Px(8.0)),
                                 padding: UiRect::all(Val::Px(14.0)),
@@ -501,21 +535,23 @@ fn rebuild_ui(
                             BorderRadius::all(Val::Px(16.0)),
                         ))
                         .with_children(|c| {
-                            let ink = if open { LIGHT } else { SOFT.with_alpha(0.6) };
+                            let ink = if open { LIGHT } else { SOFT.with_alpha(if w == EVENTS { 0.9 } else { 0.6 }) };
                             c.spawn(b.text(
-                                if landmark { format!("Landmark  {}", CITIES[city_of(w, i)].name) } else { format!("{}-{}  {}", w + 1, i + 1, CITIES[city_of(w, i)].name) },
+                                if feast { format!("{}  ·  {}", CITIES[i].name, FESTIVALS[i].name) } else if landmark { format!("Landmark  {}", CITIES[city_of(w, i)].name) } else { format!("{}-{}  {}", w + 1, i + 1, CITIES[city_of(w, i)].name) },
                                 17.0,
                                 if done { GOLD } else { ink },
                             ));
-                            c.spawn(b.text(lv.name.clone(), if lv.name.len() > 18 { 17.0 } else { 22.0 }, ink));
-                            let s = if !open {
-                                "Locked".to_string()
+                            c.spawn(b.text(lv.name.clone(), if lv.name.len() > 18 && !feast { 17.0 } else { 22.0 }, ink));
+                            let s = if feast && progress.best[w][i].is_none() {
+                                festival::when(&FESTIVALS[i], today)
+                            } else if !open {
+                                if feast { festival::when(&FESTIVALS[i], today) } else { "Locked".to_string() }
                             } else if let Some(best) = progress.best[w][i] {
                                 format!("Best {best}/{} {}", lv.count, if done { "✓" } else { "" })
                             } else {
                                 format!("Save {} of {}", lv.need, lv.count)
                             };
-                            let s = if open && lv.tough { format!("{s}  Very hard") } else { s };
+                            let s = if open && lv.tough && !(feast && progress.best[w][i].is_none()) { format!("{s}  Very hard") } else { s };
                             c.spawn(b.text(s, 16.0, ink));
                         });
                     }
@@ -576,9 +612,13 @@ fn rebuild_ui(
                     for line in &crew.report {
                         q.spawn((b.text(line.clone(), 18.0, SOFT), TextLayout::new_with_justify(JustifyText::Center)));
                     }
+                    let feast = game.world == EVENTS;
                     let city = city_of(game.world, game.index);
                     let got = (crate::story::restored(&progress, city) * 100.0).round();
-                    if got > 0.0 {
+                    if feast && ok {
+                        q.spawn(b.text("This level now stays open all year.", 18.0, GOLD));
+                    }
+                    if got > 0.0 && !feast {
                         q.spawn(b.text(format!("{} has {got:.0}% of its colour back.", CITIES[city].name), 18.0, GOLD));
                     }
                     q.spawn(Node {
@@ -591,7 +631,7 @@ fn rebuild_ui(
                     if ok && !last {
                         button(q, &b, "Next level", Action::Next, 320.0, true);
                     }
-                    if ok && last {
+                    if ok && last && !feast {
                         q.spawn(b.text(
                             "You finished every world. Thanks for playing!",
                             20.0,
@@ -873,12 +913,12 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game) {
                     t.spawn((
                         Hud::Title,
                         b.text(
-                            format!("{}-{}  {}", lv.world + 1, lv.index + 1, lv.name),
+                            format!("{}  {}", level_label(game), lv.name),
                             26.0,
                             Color::WHITE,
                         ),
                     ));
-                    t.spawn(b.text(CITIES[city_of(lv.world, lv.index)].name, 17.0, GOLD));
+                    t.spawn(b.text(CITIES[game.city].name, 17.0, GOLD));
                     t.spawn((Hud::Hint, b.text(lv.hint.clone(), 17.0, SOFT)));
                 });
                 top.spawn((
@@ -1300,7 +1340,7 @@ fn button_actions(
             }
             Action::ToWorlds => ui.screen = Screen::Worlds,
             Action::World(w) => {
-                if progress.unlocked(&settings, w, 0) {
+                if w == EVENTS || progress.unlocked(&settings, w, 0) {
                     if ui.screen == Screen::Play {
                         load.write(LoadLevel {
                             world: game.world,
@@ -1324,7 +1364,9 @@ fn button_actions(
                     });
                     ui.screen = Screen::Play;
                     ui.overlay = Overlay::Help;
-                    if progress.best[w][i].is_some() || w > 0 || i > 1 {
+                    // An event may well be the first level somebody plays.
+                    let newcomer = if w == EVENTS { progress.done.iter().flatten().all(|d| !d) } else { w == 0 && i < 2 };
+                    if progress.best[w][i].is_some() || !newcomer {
                         ui.overlay = Overlay::None;
                     }
                 } else {
@@ -1452,9 +1494,19 @@ fn button_actions(
 /// The ten classic levels lead to the landmarks, and those to the next world.
 fn next_level(game: &Game) -> Option<(usize, usize)> {
     match (game.world, game.index + 1) {
+        (EVENTS, _) => None,
         (w, i) if i < PER_WORLD => Some((w, i)),
         (w, _) if w < 2 => Some((w + 1, 0)),
         _ => None,
+    }
+}
+
+/// What a level is called in short: its number, or the day it celebrates.
+pub fn level_label(game: &Game) -> String {
+    if game.world == EVENTS {
+        format!("{}:", FESTIVALS[game.index].name)
+    } else {
+        format!("{}-{}", game.world + 1, game.index + 1)
     }
 }
 

@@ -1,6 +1,7 @@
 mod classic;
 mod draft;
 pub mod highlights;
+mod festivals;
 mod landmarks;
 pub mod levels;
 pub mod replay;

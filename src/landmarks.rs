@@ -8,7 +8,7 @@ use crate::terrain::MeshBuf;
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
-use zemmings_core::{Event, Fate, Gizmo, Kind, Prop, HISS, SWING, TOPPLE};
+use zemmings_core::{Event, Fate, Gizmo, Kind, Prop, EVENTS, HISS, SWING, TOPPLE};
 
 pub struct LandmarkPlugin;
 
@@ -31,19 +31,19 @@ struct Moving(usize);
 struct Marker(usize);
 
 const IRON: [f32; 4] = [0.36, 0.17, 0.08, 1.0];
-const GOLD: [f32; 4] = [0.95, 0.60, 0.12, 1.0];
-const BLACK: [f32; 4] = [0.05, 0.05, 0.08, 1.0];
-const WHITE: [f32; 4] = [0.92, 0.90, 0.85, 1.0];
-const RED: [f32; 4] = [0.78, 0.07, 0.06, 1.0];
-const BLUE: [f32; 4] = [0.05, 0.18, 0.60, 1.0];
+pub(crate) const GOLD: [f32; 4] = [0.95, 0.60, 0.12, 1.0];
+pub(crate) const BLACK: [f32; 4] = [0.05, 0.05, 0.08, 1.0];
+pub(crate) const WHITE: [f32; 4] = [0.92, 0.90, 0.85, 1.0];
+pub(crate) const RED: [f32; 4] = [0.78, 0.07, 0.06, 1.0];
+pub(crate) const BLUE: [f32; 4] = [0.05, 0.18, 0.60, 1.0];
 const GLASS: [f32; 4] = [0.12, 0.30, 0.42, 1.0];
 const STONE: [f32; 4] = [0.80, 0.68, 0.48, 1.0];
 const OAK: [f32; 4] = [0.50, 0.30, 0.13, 1.0];
 const MOSS: [f32; 4] = [0.16, 0.36, 0.12, 1.0];
 const SHELL: [f32; 4] = [0.38, 0.24, 0.08, 1.0];
-const ROSE: [f32; 4] = [0.95, 0.38, 0.52, 1.0];
+pub(crate) const ROSE: [f32; 4] = [0.95, 0.38, 0.52, 1.0];
 
-fn v(x: f32, y: f32, z: f32) -> Vec3 {
+pub(crate) fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
 }
 
@@ -93,12 +93,12 @@ fn tap(mut taps: EventReader<Tap>, mut game: ResMut<Game>, cam: Query<(&Camera, 
     }
 }
 
-fn beam(b: &mut MeshBuf, p: Vec3, q: Vec3, r: f32, c: [f32; 4]) {
+pub(crate) fn beam(b: &mut MeshBuf, p: Vec3, q: Vec3, r: f32, c: [f32; 4]) {
     tube(b, &[p, q], |_| Vec2::splat(r), c);
 }
 
 /// A shape turned around the y axis: (radius, height) from bottom to top.
-fn lathe(b: &mut MeshBuf, at: Vec3, profile: &[(f32, f32)], c: [f32; 4]) {
+pub(crate) fn lathe(b: &mut MeshBuf, at: Vec3, profile: &[(f32, f32)], c: [f32; 4]) {
     const N: u32 = 28;
     let base = b.pos.len() as u32;
     for (i, p) in profile.iter().enumerate() {
@@ -118,7 +118,7 @@ fn lathe(b: &mut MeshBuf, at: Vec3, profile: &[(f32, f32)], c: [f32; 4]) {
 }
 
 /// An ellipsoid.
-fn blob(b: &mut MeshBuf, at: Vec3, r: Vec3, c: [f32; 4]) {
+pub(crate) fn blob(b: &mut MeshBuf, at: Vec3, r: Vec3, c: [f32; 4]) {
     const N: usize = 14;
     let base = b.pos.len() as u32;
     for i in 0..=N {
@@ -138,7 +138,7 @@ fn blob(b: &mut MeshBuf, at: Vec3, r: Vec3, c: [f32; 4]) {
     }
 }
 
-fn slab(b: &mut MeshBuf, a: Vec3, z: Vec3, c: [f32; 4]) {
+pub(crate) fn slab(b: &mut MeshBuf, a: Vec3, z: Vec3, c: [f32; 4]) {
     b.slab(a, z, 0.05, c);
 }
 
@@ -426,6 +426,7 @@ fn moving(i: usize, g: &Gizmo) -> MeshBuf {
             blob(b, v(w + 0.08, 0.72, 0.55), v(0.12, 0.20, 0.20), GOLD);
         }
         Prop::Wind | Prop::Vent => {}
+        _ => crate::party::moving(b, g),
     }
     m
 }
@@ -588,12 +589,12 @@ fn still(g: &Gizmo) -> MeshBuf {
                 tube(b, &[a, a + v(0.62, -0.05, 0.0)], |t| Vec2::splat(0.42 - 0.07 * (i as f32 + t)), if i % 2 == 0 { RED } else { WHITE });
             }
         }
-        _ => {}
+        _ => crate::party::still(b, g),
     }
     m
 }
 
-/// Clothes for the plain steel in some levels, by world and level.
+/// Clothes for the plain steel in some levels, by world and level. The city events bring their own.
 fn dressing(here: (usize, usize)) -> MeshBuf {
     let mut m = MeshBuf::default();
     let b = &mut m;
@@ -660,7 +661,7 @@ fn pose(g: &Gizmo, alpha: f32, t: f32) -> Transform {
         Kind::Ride { .. } => {
             let rolling = g.vehicle() && g.wait > 0;
             let bob = match g.prop {
-                Prop::Turtle | Prop::Boat => (t * 1.3).sin() * 0.05,
+                Prop::Turtle | Prop::Boat | Prop::DragonBoat | Prop::Moon | Prop::Balloon => (t * 1.3).sin() * 0.05,
                 Prop::Carriage if rolling => (px * 2.4).sin().abs() * 0.07,
                 _ => 0.0,
             };
@@ -806,14 +807,16 @@ fn steam(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut at: Ev
     *owed += time.delta_secs() * 130.0;
     let n = owed.floor();
     *owed -= n;
-    let fire = game.world == 2;
+    let fire = game.land() == 2;
+    // On Bastille Day they are fountains of sparks.
+    let sparks = game.world == EVENTS && game.city == 0;
     let mut r = ps.rng();
     was.resize(game.sim.gizmos.len(), false);
     for (g, was) in game.sim.gizmos.iter().zip(was.iter_mut()) {
         let Kind::Jet { h, off, clock, .. } = g.kind else { continue };
         let (on, soon) = (g.blowing(), clock + HISS >= off);
         if on && !*was {
-            at.write(PlayAt(if fire { Sfx::Sizzle } else { Sfx::Splash }, middle(g), if game.demo { 0.2 } else { 0.7 }));
+            at.write(PlayAt(if fire || sparks { Sfx::Sizzle } else { Sfx::Splash }, middle(g), if game.demo { 0.2 } else { 0.7 }));
         }
         *was = on;
         if !on && !soon {
@@ -823,6 +826,21 @@ fn steam(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut at: Ev
         for _ in 0..if on { n as i32 } else { (n * 0.3) as i32 + (r.f() < 0.3) as i32 } {
             let life = if on { r.r(0.45, 0.65) } else { r.r(0.3, 0.6) };
             let up = if on { h / 0.55 * r.r(0.75, 1.1) } else { r.r(0.8, 1.8) };
+            if sparks {
+                ps.add(Puff {
+                    pos: v(g.x as f32 + r.r(0.3, 0.7) * w, g.y as f32 + 0.15, r.r(-0.3, 0.5)),
+                    vel: v(r.r(-1.8, 1.8), up * 1.5, r.r(-0.6, 0.6)),
+                    life: life * 1.5,
+                    size: (0.28, 0.06),
+                    from: Vec4::new(1.0, 0.62, 0.04, 1.0),
+                    to: Vec4::new(0.95, 0.16, 0.02, 1.0),
+                    tile: Tile::Drop,
+                    gravity: 11.0,
+                    stretch: 0.04,
+                    ..default()
+                });
+                continue;
+            }
             let (from, to) = if fire {
                 (Vec4::new(1.0, 0.72, 0.18, 0.95), Vec4::new(0.85, 0.12, 0.02, 0.0))
             } else {

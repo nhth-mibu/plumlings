@@ -289,7 +289,7 @@ fn direct(
         let made = match s.stage {
             Stage::Title => cover(&mut commands, &pen, &headline(&s.before.sim, &game), &game.level().name),
             Stage::Shot(i) => {
-                let line = caption(&s.shots[i], &crew.members, game.world, i + 1 == s.shots.len() && s.won);
+                let line = caption(&s.shots[i], &crew.members, game.land(), i + 1 == s.shots.len() && s.won);
                 caption_box(&mut commands, &pen, &line, i)
             }
             Stage::End => closing(&mut commands, &pen, &s.before.sim),
@@ -313,7 +313,7 @@ fn direct(
     if let Stage::Shot(i) = s.stage {
         if since >= 0.0 && !s.said {
             s.said = true;
-            let (word, color) = shout(s.shots[i].beat, game.world);
+            let (word, color) = shout(s.shots[i].beat, game.land());
             let e = big_word(&mut commands, &pen, word, color, i);
             commands.entity(panel).add_child(e);
         }
