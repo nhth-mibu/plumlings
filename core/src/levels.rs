@@ -1,7 +1,7 @@
 //! What a level is, and the player for the solution each one carries. Solutions are used by the
 //! tests, the title demo and the picture hints. The levels themselves are in `classic` and `landmarks`.
 
-use crate::sim::{Cell, Event, Sim, Skill, State};
+use crate::sim::{Cell, Event, Sim, Skill, State, SKILLS};
 use crate::works::{Cue, CuePlayer, Gizmo, Mark, Todo};
 
 #[derive(Clone, Debug)]
@@ -19,7 +19,7 @@ pub struct Level {
     pub need: u32,
     pub rate: u32,
     pub time_s: u32,
-    pub skills: [u32; 8],
+    pub skills: [u32; SKILLS],
     pub solution: Vec<Step>,
     /// Cells of ink the player may draw.
     pub ink: u32,
@@ -146,13 +146,10 @@ impl SolutionPlayer {
                         continue;
                     }
                 }
-                let ground = matches!(
-                    st.skill,
-                    Skill::Block | Skill::Stairs | Skill::Bridge | Skill::Tunnel | Skill::Drill
-                );
                 let state_ok = match st.need_state {
                     Some(s) => w.state == s,
-                    None => !ground || w.state == State::Walking,
+                    // Whoever is at work already is not the one to sacrifice.
+                    None => !(st.skill.on_ground() || (st.skill == Skill::Burst && st.who == Who::Any)) || w.state == State::Walking,
                 };
                 if !state_ok {
                     continue;
@@ -289,7 +286,7 @@ mod tests {
     fn timed_door_shuts_and_reopens() {
         let mut lv = all_levels()[1][2].clone();
         (lv.gizmos[1].x, lv.gizmos[1].y) = (12, 4);
-        lv.skills = [0; 8];
+        lv.skills = [0; SKILLS];
         // A wall on the left keeps them walking to and fro.
         for y in 4..7 {
             lv.grid[(y * lv.w) as usize] = Cell::Steel;
@@ -437,5 +434,99 @@ mod tests {
         }
         assert_eq!(sim.out(), 0);
         assert!(sim.events.iter().any(|e| matches!(e, crate::sim::Event::Exploded(..))));
+    }
+
+    /// A flat floor with walls at both ends, for trying one thing at a time.
+    fn yard(fill: &[(i32, i32, i32, i32, Cell)]) -> Level {
+        let mut d = crate::draft::draft(0, 0, "", "", 30, &[(1, 28), (30, 5), (1, 28)]).ends((5, 5), (30, 5)).crowd(2, 1, 90);
+        for (x, y, w, h, c) in fill {
+            d = d.fill(*x, *y, *w, *h, *c);
+        }
+        d.lv.skills = [9; SKILLS];
+        d.lv
+    }
+
+    /// Runs until somebody walks at this column, facing right.
+    fn until(sim: &mut Sim, x: i32) -> usize {
+        for _ in 0..2000 {
+            if let Some(i) = sim.walkers.iter().position(|w| w.x == x && w.dir == 1 && w.state == State::Walking) {
+                return i;
+            }
+            sim.step();
+        }
+        panic!("nobody came by {x}");
+    }
+
+    fn run(sim: &mut Sim, ticks: u32) {
+        (0..ticks).for_each(|_| sim.step());
+    }
+
+    #[test]
+    fn a_digger_waits_at_rock_until_a_blast_clears_it() {
+        let mut sim = Sim::new(&yard(&[(12, 5, 2, 25, Cell::Earth), (14, 5, 2, 25, Cell::Rock), (16, 5, 4, 25, Cell::Earth), (10, 4, 12, 1, Cell::Steel)]));
+        let digger = until(&mut sim, 11);
+        assert!(sim.assign(digger, Skill::Tunnel));
+        run(&mut sim, 400);
+        assert_eq!((sim.walkers[digger].state, sim.walkers[digger].x), (State::Tunnel, 13));
+        assert_eq!(sim.get(14, 5), Cell::Rock);
+        let other = until(&mut sim, 7);
+        assert!(other != digger && sim.assign(other, Skill::Burst));
+        run(&mut sim, 400);
+        assert_eq!((sim.saved, sim.dead), (1, 1), "the digger gets through");
+    }
+
+    #[test]
+    fn a_leg_up_reaches_four_blocks_and_no_more() {
+        for (h, up) in [(4, true), (5, false)] {
+            let mut sim = Sim::new(&yard(&[(12, 5, 19, h, Cell::Earth)]));
+            sim.level = std::sync::Arc::new(Level { exit: (29, 5 + h), ..(*sim.level).clone() });
+            let i = until(&mut sim, 9);
+            assert!(sim.assign(i, Skill::Boost));
+            run(&mut sim, 900);
+            assert_eq!(sim.walkers[i].x, 11, "walks on to the wall");
+            assert_eq!(sim.saved == 1, up, "{h} high");
+        }
+    }
+
+    #[test]
+    fn a_blanket_saves_whoever_falls_into_it() {
+        for catch in [true, false] {
+            let mut sim = Sim::new(&yard(&[(1, 5, 9, 12, Cell::Earth)]));
+            sim.level = std::sync::Arc::new(Level { entrance: (5, 21), exit: (30, 20), ..(*sim.level).clone() });
+            let i = until(&mut sim, 7);
+            sim.assign(i, Skill::Glide);
+            // The other one waits upstairs until the first is down.
+            let j = 1 - i;
+            for _ in 0..400 {
+                if sim.walkers.get(j).is_some_and(|w| w.state == State::Walking) {
+                    sim.assign(j, Skill::Boost);
+                }
+                if catch && sim.walkers[i].y == 5 && sim.walkers[i].state == State::Walking {
+                    sim.assign(i, Skill::Catch);
+                }
+                sim.step();
+            }
+            assert!(sim.assign(j, Skill::Climb), "free to go");
+            run(&mut sim, 400);
+            assert_eq!(sim.dead == 0, catch);
+        }
+    }
+
+    #[test]
+    fn a_plate_holds_its_door_only_while_somebody_stands_on_it() {
+        let mut lv = crate::draft::draft(0, 0, "", "", 30, &[(1, 28), (30, 5), (1, 28)]).ends((5, 5), (30, 5)).crowd(2, 1, 1).guarded(20, 5, (9, 5)).lv;
+        lv.skills = [9; SKILLS];
+        let mut sim = Sim::new(&lv);
+        let i = until(&mut sim, 9);
+        assert!(sim.assign(i, Skill::Catch));
+        run(&mut sim, 60);
+        assert!(!sim.solid(20, 5), "open while held");
+        assert!(sim.assign(i, Skill::Block) && sim.assign(i, Skill::Burst));
+        let mut shut = false;
+        for _ in 0..100 {
+            sim.step();
+            shut |= sim.solid(20, 5);
+        }
+        assert!(shut, "shut afterwards");
     }
 }

@@ -27,6 +27,7 @@ fn main() {
                             match g.kind {
                                 Kind::Lever { .. } => return 'L',
                                 Kind::Jet { .. } => return 'v',
+                                Kind::Plate { .. } => return 'P',
                                 _ => {}
                             }
                         }
@@ -42,6 +43,7 @@ fn main() {
                             Cell::Flood => 'w',
                             Cell::Crust => 'c',
                             Cell::Machine => 'M',
+                            Cell::Rock => 'R',
                         }
                     })
                     .collect();

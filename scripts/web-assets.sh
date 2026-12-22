@@ -7,5 +7,5 @@ out=$1
 rm -rf "$out"
 mkdir -p "$out"
 cp -r assets/audio assets/models assets/sky assets/textures "$out"/
-rm -f "$out"/models/{zemming,cast}.glb "$out"/models/*.txt "$out"/sky/*.hdr
+rm -f "$out"/models/{zemming,cast,hats}.glb "$out"/models/*.txt "$out"/sky/*.hdr
 cp -r assets/web/* "$out"/
