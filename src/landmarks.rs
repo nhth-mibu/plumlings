@@ -558,7 +558,7 @@ fn run(
         let show = g.ready() && !own && !game.demo && !game.sim.finished;
         vis.set_if_neq(if show { Visibility::Visible } else { Visibility::Hidden });
         let up = match &g.kind {
-            Kind::Ride { .. } => 5.4,
+            Kind::Ride { .. } => 4.3,
             Kind::Sluice { h, .. } => *h as f32 * 0.5 + 2.6,
             Kind::Ball { .. } => 1.3,
             _ => 0.6,

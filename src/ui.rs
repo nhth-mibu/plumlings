@@ -325,10 +325,14 @@ fn rebuild_ui(
     adapter: Option<Res<RenderAdapterInfo>>,
     server: Res<AssetServer>,
     crew: Res<crate::crew::Crew>,
+    mut shown: Local<(usize, usize, bool)>,
 ) {
-    if !ui.dirty && !settings.is_changed() {
+    // A level can finish loading after the screen for it was built.
+    let here = (game.world, game.index, game.demo);
+    if !ui.dirty && !settings.is_changed() && *shown == here {
         return;
     }
+    *shown = here;
     ui.dirty = false;
     for e in roots.iter() {
         commands.entity(e).despawn();
@@ -551,7 +555,9 @@ fn rebuild_ui(
                     }
                     let city = city_of(game.world, game.index);
                     let got = (crate::story::restored(&progress, city) * 100.0).round();
-                    q.spawn(b.text(format!("{} has {got:.0}% of its colour back.", CITIES[city].name), 18.0, GOLD));
+                    if got > 0.0 {
+                        q.spawn(b.text(format!("{} has {got:.0}% of its colour back.", CITIES[city].name), 18.0, GOLD));
+                    }
                     q.spawn(Node {
                         height: Val::Px(14.0),
                         ..default()
@@ -1060,7 +1066,7 @@ fn update_hud(
             }
             Hud::Rate => t.0 = format!("{}", sim.rate),
             Hud::Ink => {
-                t.0 = if pen.cost > 0 { format!("{}-{}", sim.ink, pen.cost) } else { sim.ink.to_string() };
+                t.0 = sim.ink.saturating_sub(pen.cost).to_string();
             }
             Hud::Count(i) => t.0 = format!("{}", sim.skills[*i]),
             Hud::PauseLbl => {

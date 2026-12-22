@@ -35,7 +35,9 @@ fn blot(p: vec2<f32>) -> f32 {
 fn faded(c: vec3<f32>, uv: vec2<f32>, got: f32) -> vec3<f32> {
     let p = uv * vec2(9.0, 4.0);
     let n = blot(p) * 0.55 + blot(p * 2.7 + 5.0) * 0.30 + blot(p * 8.0) * 0.15;
-    let soak = smoothstep(n - 0.05, n + 0.05, got * 1.15 - 0.075);
+    // Most of the noise lies between 0.25 and 0.75: this makes `got` about the coloured share.
+    let level = 0.27 + 0.52 * got - 0.35 * (1.0 - smoothstep(0.0, 0.08, got)) + 0.3 * smoothstep(0.85, 1.0, got);
+    let soak = smoothstep(n - 0.05, n + 0.05, level);
     let grey = pow(dot(c, vec3(0.30, 0.55, 0.15)), 0.75);
     let paper = mix(vec3(0.16, 0.15, 0.19), vec3(0.86, 0.82, 0.76), grey);
     // Wet edges are darker, like watercolour.

@@ -23,6 +23,8 @@ impl Plugin for PenPlugin {
 /// What the pen is doing.
 #[derive(Resource, Default)]
 pub struct Pen {
+    /// Where the pen touches the picture, in pixels of the 3D view.
+    at: Vec2,
     pts: Vec<(f32, f32)>,
     /// Cells the stroke being drawn would use.
     pub cost: u32,
@@ -50,6 +52,17 @@ pub fn on_lane(cam: &Camera, at: &GlobalTransform, p: Vec2) -> Option<Vec2> {
     (d.abs() > 1e-4).then(|| (ray.origin - ray.direction * (ray.origin.z / d)).truncate())
 }
 
+/// What is walked on is the top of a stroke, so that is what a level line traces: half a cell
+/// above the middle of the cells it fills. Upright strokes fill the cells under the pen.
+fn aimed(pts: &[(f32, f32)]) -> Vec<(f32, f32)> {
+    let span = |f: fn(&(f32, f32)) -> f32| {
+        let (lo, hi) = pts.iter().map(f).fold((f32::MAX, f32::MIN), |a, v| (a.0.min(v), a.1.max(v)));
+        hi - lo
+    };
+    let down = if span(|p| p.0) > span(|p| p.1) { 0.5 } else { 0.0 };
+    pts.iter().map(|p| (p.0, p.1 - down)).collect()
+}
+
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn use_pen(
     mut commands: Commands,
@@ -66,7 +79,7 @@ fn use_pen(
     ui_hits: Query<&Interaction>,
     old: Query<Entity, With<Preview>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut sfx: EventWriter<PlaySfx>,
+    (mut sfx, mut taps): (EventWriter<PlaySfx>, EventWriter<crate::landmarks::Tap>),
 ) {
     if let Some((_, left)) = &mut pen.complaint {
         *left -= time.delta_secs();
@@ -85,7 +98,7 @@ fn use_pen(
     let fingers: Vec<Vec2> = touches.iter().map(|t| t.position()).collect();
     let hold = mouse.pressed(MouseButton::Left) || fingers.len() == 1;
     let start = mouse.just_pressed(MouseButton::Left) || touches.any_just_pressed();
-    let done = pen.pts.len() > 1 && !hold && fingers.is_empty();
+    let done = !pen.pts.is_empty() && !hold && fingers.is_empty();
     if !playing || !game.pen || fingers.len() > 1 || mouse.just_pressed(MouseButton::Right) {
         pen.pts.clear();
         pen.cost = 0;
@@ -96,7 +109,13 @@ fn use_pen(
         let pts = std::mem::take(&mut pen.pts);
         pen.cost = 0;
         game.slow = false;
-        if let Err(why) = game.sim.draw(&pts) {
+        // A click that barely moves is a tap, so machines work with the pen in hand.
+        let from = Vec2::from(pts[0]);
+        if pts.iter().all(|p| from.distance(Vec2::from(*p)) < 0.45) {
+            taps.write(crate::landmarks::Tap(pen.at));
+            return;
+        }
+        if let Err(why) = game.sim.draw(&aimed(&pts)) {
             pen.complaint = Some((why, 2.5));
             sfx.write(PlaySfx(Sfx::Denied));
         } else {
@@ -104,13 +123,17 @@ fn use_pen(
         }
         return;
     }
+    let (Ok(window), Ok((camera, at))) = (windows.single(), cam.single()) else { return };
     if !hold {
         pen.pts.clear();
         pen.cost = 0;
         game.slow = false;
+        // Pressed and let go within one frame.
+        if let (true, Some(p)) = (mouse.just_pressed(MouseButton::Left) && ui_hits.iter().all(|i| *i == Interaction::None), window.cursor_position()) {
+            taps.write(crate::landmarks::Tap(p * Vec2::new(view.size.x as f32 / window.width(), view.size.y as f32 / window.height())));
+        }
         return;
     }
-    let (Ok(window), Ok((camera, at))) = (windows.single(), cam.single()) else { return };
     let Some(cursor) = fingers.first().copied().or(window.cursor_position()) else { return };
     if start {
         pen.pts.clear();
@@ -122,6 +145,7 @@ fn use_pen(
     }
     let scale = Vec2::new(view.size.x as f32 / window.width(), view.size.y as f32 / window.height());
     let Some(p) = on_lane(camera, at, cursor * scale) else { return };
+    pen.at = cursor * scale;
     if pen.pts.last().is_none_or(|l| Vec2::new(l.0, l.1).distance(p) > 0.12) {
         pen.pts.push((p.x, p.y));
     }
@@ -132,7 +156,7 @@ fn use_pen(
     // The raw line, and what it is going to be.
     let raw: Vec<Vec3> = pen.pts.iter().map(|p| Vec3::new(p.0, p.1, 1.35)).collect();
     let mut b = MeshBuf::default();
-    let plan = game.sim.plan(&pen.pts);
+    let plan = game.sim.plan(&aimed(&pen.pts));
     let ok = plan.is_ok();
     tube(&mut b, &raw, |_| Vec2::splat(0.05), if ok { [0.05, 0.03, 0.12, 1.0] } else { [0.8, 0.05, 0.05, 1.0] });
     if let Ok(s) = &plan {

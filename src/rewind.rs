@@ -2,6 +2,7 @@
 
 use crate::audio::{PlaySfx, Sfx};
 use crate::figure::Doomed;
+use crate::fx::{Debris, Flash, Particles};
 use crate::game::{Game, Play, VisMap};
 use crate::ui::{Overlay, Screen, UiFont, UiState};
 use bevy::prelude::*;
@@ -69,6 +70,8 @@ fn wind_back(
     buttons: Query<&Interaction, With<RewindButton>>,
     mut vis: ResMut<VisMap>,
     doomed: Query<Entity, With<Doomed>>,
+    flying: Query<Entity, Or<(With<Debris>, With<Flash>)>>,
+    mut particles: ResMut<Particles>,
     mut sfx: EventWriter<PlaySfx>,
 ) {
     let can = !game.demo && ui.screen == Screen::Play && ui.overlay == Overlay::None;
@@ -84,6 +87,13 @@ fn wind_back(
             game.acc = 0.0;
         }
         return;
+    }
+    if !was {
+        // Smoke and rubble do not run backwards: they are wiped off the page.
+        particles.clear();
+        for e in flying.iter() {
+            commands.entity(e).despawn();
+        }
     }
     let dt = time.delta_secs().min(0.05);
     tape.held += dt;
