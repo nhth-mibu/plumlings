@@ -246,6 +246,36 @@ mod tests {
         }
     }
 
+    /// Whoever walks the same way walks in line. Only an overfull pen or a landing squeezes them.
+    #[test]
+    fn nobody_walks_inside_somebody_else() {
+        let (mut all, mut bad) = (0, 0);
+        for lv in whole_game().iter().flatten() {
+            let mut sim = Sim::new(lv);
+            let mut player = SolutionPlayer::new(lv);
+            let (mut n, mut m) = (0, 0);
+            while !sim.finished {
+                player.update(&mut sim);
+                sim.step();
+                let at: Vec<_> = sim
+                    .walkers
+                    .iter()
+                    .filter(|w| w.active() && !w.lined && w.burst.is_none() && matches!(w.state, State::Walking | State::Tunnel))
+                    .map(|w| {
+                        let p = w.progress(0.0);
+                        let mix = |a: i32, b: i32| a as f32 + (b - a) as f32 * p;
+                        (mix(w.from.0, w.x), mix(w.from.1, w.y), w.dir)
+                    })
+                    .collect();
+                n += at.len();
+                m += at.iter().enumerate().filter(|(i, a)| at[..*i].iter().any(|b| a.2 == b.2 && (a.0 - b.0).abs() < 0.65 && (a.1 - b.1).abs() < 0.9)).count();
+            }
+            assert!(m * 100 <= n * 11, "{}: {m} of {n}", lv.name);
+            (all, bad) = (all + n, bad + m);
+        }
+        assert!(bad * 100 <= all * 3, "{bad} of {all}");
+    }
+
     #[test]
     fn every_level_is_solvable() {
         let mut fails = Vec::new();
@@ -488,8 +518,15 @@ mod tests {
         run(&mut sim, 400);
         assert_eq!((sim.walkers[digger].state, sim.walkers[digger].x), (State::Tunnel, 13));
         assert_eq!(sim.get(14, 5), Cell::Rock);
-        let other = until(&mut sim, 7);
+        let other = until(&mut sim, 12);
         assert!(other != digger && sim.assign(other, Skill::Burst));
+        // It steps aside for the blast, and comes back to the same spot.
+        let mut far = 0;
+        while sim.dead == 0 {
+            sim.step();
+            far = 13 - sim.walkers[digger].x;
+        }
+        assert!(far >= crate::sim::SAFE && sim.get(14, 5) == Cell::Air, "{far} cells away");
         run(&mut sim, 400);
         assert_eq!((sim.saved, sim.dead), (1, 1), "the digger gets through");
     }

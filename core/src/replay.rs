@@ -106,11 +106,12 @@ impl Run {
     }
 }
 
-/// A short number that changes with anything in the level that changes how it plays. Its name, hint,
+/// A short number that changes with anything in the level that changes how it plays, or with the
+/// rules (count those up when the same moves lead somewhere else than before). Its name, hint,
 /// solution and goal do not.
 pub fn print_of(lv: &Level) -> u32 {
     let text = format!(
-        "{} {} {:?} {:?} {:?} {} {} {} {:?} {} {:?}",
+        "rules 2 {} {} {:?} {:?} {:?} {} {} {} {:?} {} {:?}",
         lv.w, lv.h, lv.grid, lv.entrance, lv.exit, lv.count, lv.rate, lv.time_s, lv.skills, lv.ink, lv.gizmos
     );
     text.bytes().fold(0x811c_9dc5, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193))

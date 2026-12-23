@@ -20,6 +20,8 @@ use zemmings_core::*;
 
 /// World units per figure unit: a zemming stands almost two cells tall.
 pub const SCALE: f32 = 2.7;
+/// How far from the middle of the road they walk: to the right in front, to the left behind.
+const LANE: f32 = 0.42;
 
 const HIP: f32 = 0.24;
 const THIGH: f32 = 0.12;
@@ -650,6 +652,8 @@ pub fn sync_walkers(
         let mut pos = a.lerp(b, p);
         match w.state {
             State::Walking if moving && b.y != a.y => pos.y = a.y + (b.y - a.y) * (p * 1.5).min(1.0),
+            State::Dodge if moving && b.y > a.y => pos.y = a.y + (b.y - a.y) * (p * 1.5).min(1.0),
+            State::Dodge if moving => pos.y = a.y + (b.y - a.y) * p * p,
             State::Stairs => pos.y = a.y + (b.y - a.y) * (p * 1.4).min(1.0),
             State::Climbing | State::Drill => pos = a.lerp(b, ease),
             _ if w.riding => {}
@@ -690,12 +694,12 @@ pub fn sync_walkers(
         let mut pose = Pose::REST;
         let steps = dance_of(crew.get(wv.id).and_then(|m| m.dance.as_deref()), game.city, &progress);
         let mut stiff: f32 = 16.0;
-        let horizontal = moving && !w.riding && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
-        let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel | State::Boost);
+        let horizontal = moving && a.x != b.x && !w.riding && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
+        let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel | State::Boost | State::Dodge);
         let working = matches!(w.state, State::Stairs | State::Bridge | State::Tunnel | State::Drill);
         let idle = w.state == State::Walking && !striding;
         let stuck = wv.stuck(w, idle, live);
-        let fear = doomed_fall || w.burst.is_some_and(|left| (left as f32) < BURST_TICKS as f32 * 0.55);
+        let fear = doomed_fall || (w.state == State::Dodge && w.wait < w.period && sim.walkers.iter().any(|o| o.active() && o.burst.is_some())) || w.burst.is_some_and(|left| (left as f32) < BURST_TICKS as f32 * 0.55);
         let mood = moods.of(wv.id);
         let look = match mood {
             _ if fear => Look::Gasp,
@@ -893,6 +897,33 @@ pub fn sync_walkers(
                 pose.hands = [Vec3::new(-0.205, 0.405 + push * 0.004, 0.035), Vec3::new(0.205, 0.405 - push * 0.004, 0.035)];
                 pose.lean.z = push * 0.055;
             }
+            State::Dodge if striding => {
+                // Runs for it, arms in the air.
+                let c = (wv.phase * TAU).cos();
+                pose.hands = cheer(0.03 * c);
+                pose.lean.x = 0.24;
+                pose.head.x = -0.15;
+                stiff = 34.0;
+            }
+            State::Dodge if moving => {
+                // Scrambles out of the shaft.
+                let c = (p * PI).sin();
+                pose.hands = [Vec3::new(-0.110, 0.520 - 0.10 * c, 0.090), Vec3::new(0.110, 0.420 + 0.10 * c, 0.090)];
+                pose.feet = [Vec3::new(-0.042, 0.080 * c, 0.050), Vec3::new(0.042, 0.080 * (1.0 - c), 0.050)];
+                pose.lean.x = 0.15;
+                stiff = 34.0;
+            }
+            State::Dodge => {
+                // Down on the ground, hands over the ears, trembling a little.
+                let j = (t * 33.0 + id).sin() * 0.004;
+                pose.feet = [Vec3::new(-0.055, 0.0, 0.030), Vec3::new(0.055, 0.0, -0.030)];
+                pose.hip = Vec3::new(j, 0.130, -0.030);
+                pose.lean = Vec3::new(0.55, 0.0, j * 4.0);
+                pose.head = Vec3::new(0.15, out * 0.7, 0.0);
+                pose.hands = [Vec3::new(-0.135 + j, 0.360, 0.120), Vec3::new(0.135 + j, 0.360, 0.120)];
+                target_yaw = dir * 0.9;
+                stiff = 24.0;
+            }
             State::Boost if !moving => {
                 // Back straight, hands cupped for the next foot; up they go when somebody steps in.
                 let load = sim.walkers.iter().any(|o| o.state == State::Climbing && !o.climber && o.x == w.x && (w.y..w.y + 3).contains(&o.y));
@@ -1033,13 +1064,17 @@ pub fn sync_walkers(
                 fx.write(Fx::Fuse(pos + q * SCALE));
             }
         }
-        // Those who wait in a crowd each have a place of their own; others who stand still just
-        // step aside a little.
+        // Those who wait for a ride each have a place of their own. Everybody else keeps to the lane
+        // of their direction, so that two who meet pass each other, and stands in line in it.
         let own = Vec2::new((id * 0.618).fract() - 0.5, (id * 0.382).fract() - 0.5);
         let spot = if w.lined && w.state == State::Walking {
             Vec2::new(w.side as f32 * dir * 0.25, w.side as f32 * 0.45) + own * Vec2::new(0.10, 0.20)
-        } else if idle {
-            own * Vec2::new(0.9, 1.1)
+        } else if matches!(w.state, State::Walking | State::Dodge) {
+            // Where it is too full for that, they share a cell: beside each other, not inside.
+            let shares = |o: &&Walker| o.id < w.id && o.state == w.state && !o.lined && (o.x, o.y, o.dir, o.from) == (w.x, w.y, w.dir, w.from);
+            let k = sim.walkers.iter().filter(shares).count() as f32;
+            let side = if k % 2.0 == 0.0 { 1.0 } else { -1.0 };
+            Vec2::new(-dir * 0.36 * side * (k * 0.5).ceil(), dir * LANE - 0.16 * k * dir)
         } else {
             Vec2::ZERO
         };

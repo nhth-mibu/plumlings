@@ -28,6 +28,15 @@ const DRILL: u32 = 14;
 const EXIT: u32 = 16;
 const LAND: u32 = 4;
 const START_DELAY: u32 = 30;
+/// One hurried step away from a burning fuse.
+const RUN: u32 = 4;
+/// How short a fuse is when those around it run, and how many cells away they feel safe.
+const ALARM: u32 = 36;
+pub const SAFE: i32 = 4;
+/// How long those without work stay down after the blast.
+const PEEK: u32 = 14;
+/// How deep a shaft a driller still gets out of in a hurry.
+const HOIST: i32 = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cell {
@@ -146,6 +155,8 @@ pub enum State {
     Boost,
     /// Holds a blanket out for those who fall.
     Catch,
+    /// Gets away from a burning fuse, ducks, and goes back afterwards.
+    Dodge,
     Exiting,
     Saved,
     Dead,
@@ -181,14 +192,29 @@ pub struct Walker {
     pub lined: bool,
     /// Its place in a cell it shares with somebody: 1 in front, -1 behind.
     pub side: i32,
+    /// What it was doing, where and which way, before it ran from a fuse.
+    pub back: Option<Post>,
     pub death: Option<Death>,
     pub age: u32,
+}
+
+/// Work somebody left for a moment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Post {
+    pub x: i32,
+    pub y: i32,
+    pub dir: i32,
+    pub state: State,
 }
 
 impl Walker {
     /// Standing there for the others, until it is given other work.
     pub fn helping(&self) -> bool {
         matches!(self.state, State::Boost | State::Catch)
+    }
+    /// Drills, or has only stepped aside from it for a blast.
+    fn drilling(&self) -> bool {
+        self.state == State::Drill || (self.state == State::Dodge && self.back.is_some_and(|b| b.state == State::Drill))
     }
     pub fn active(&self) -> bool {
         !matches!(self.state, State::Saved | State::Dead)
@@ -399,6 +425,7 @@ impl Sim {
                     riding: false,
                     lined: false,
                     side: 1,
+                    back: None,
                     death: None,
                     age: 0,
                 });
@@ -483,6 +510,10 @@ impl Sim {
             self.walkers[i] = w;
             return;
         }
+        if self.alarmed(&w) {
+            w.back = Some(Post { x: w.x, y: w.y, dir: w.dir, state: w.state });
+            w.state = State::Dodge;
+        }
         match w.state {
             State::Falling => self.act_fall(&mut w),
             State::Walking => self.act_walk(&mut w),
@@ -500,6 +531,7 @@ impl Sim {
             State::Drill => self.act_drill(&mut w),
             State::Rope => self.act_rope(&mut w),
             State::Boost => self.act_boost(&mut w),
+            State::Dodge => self.act_dodge(&mut w),
             State::Catch => {
                 if !self.firm(w.x, w.y - 1) {
                     self.start_fall(&mut w);
@@ -607,6 +639,15 @@ impl Sim {
             wait(w, WALK);
             return;
         }
+        // With a burning fuse there is no better place than right at the rock.
+        if w.burst.is_some() && self.get(nx, w.y) == Cell::Rock {
+            wait(w, 2);
+            return;
+        }
+        let Some(pace) = self.pace(w) else {
+            wait(w, 1);
+            return;
+        };
         if !self.firm(nx, w.y) {
             w.x = nx;
         } else if !self.firm(nx, w.y + 1) && !self.firm(w.x, w.y + 1) {
@@ -620,8 +661,139 @@ impl Sim {
             w.dir = -w.dir;
         }
         self.line_up(w);
-        wait(w, WALK);
+        wait(w, pace);
         self.check_cell(w);
+    }
+
+    /// How fast a walker can take its next step without running into whoever walks ahead of it, or
+    /// None if it has to wait in line. Those who come the other way pass on their own side, and a
+    /// burning fuse is let through. Rides have queues of their own.
+    fn pace(&self, w: &Walker) -> Option<u32> {
+        let nx = w.x + w.dir;
+        let mut pace = WALK;
+        if w.burst.is_some() || w.lined {
+            return Some(pace);
+        }
+        let wall = self.firm(nx, w.y) && (self.firm(nx, w.y + 1) || self.firm(w.x, w.y + 1));
+        // Nobody jumps down a shaft onto the head of whoever is drilling it.
+        if !wall && self.walkers.iter().any(|o| o.drilling() && o.x == nx && o.y < w.y && (o.y..w.y).all(|y| !self.firm(nx, y))) {
+            return None;
+        }
+        for o in self.walkers.iter().filter(|o| o.id != w.id && o.active() && o.dir == w.dir && !o.lined && o.burst.is_none()) {
+            if wall {
+                // Turning takes no room; going up the same wall does.
+                if o.state == State::Climbing && o.x == w.x && (w.y..w.y + 2).contains(&o.y) && (w.climber || self.legged_up(w)) {
+                    return None;
+                }
+                continue;
+            }
+            let near = |x: i32| o.x == x && (o.y - w.y).abs() <= 1;
+            match o.state {
+                State::Exiting if near(nx) && o.wait > WALK => return None,
+                State::Walking | State::Tunnel if near(nx) => return None,
+                // Follows a digger at the digger's own speed.
+                State::Tunnel if near(nx + w.dir) && o.from.0 == nx => pace = TUNNEL,
+                _ => {}
+            }
+        }
+        Some(pace)
+    }
+
+    /// The burning fuse nearest to a walker, if one is about to go off close by.
+    fn danger(&self, w: &Walker, reach: i32) -> Option<i32> {
+        self.walkers
+            .iter()
+            .filter(|o| o.id != w.id && o.active() && o.burst.is_some_and(|t| t <= ALARM) && (o.x - w.x).abs() < reach && (o.y - w.y).abs() <= if w.state == State::Dodge { HOIST + 1 } else { 2 })
+            .map(|o| o.x)
+            .min_by_key(|x| (x - w.x).abs())
+    }
+
+    /// Whether a walker drops what it is doing to get away from a fuse.
+    fn alarmed(&self, w: &Walker) -> bool {
+        let free = matches!(w.state, State::Walking | State::Tunnel | State::Drill | State::Stairs | State::Bridge);
+        free && w.burst.is_none() && !w.lined && self.firm(w.x, w.y - 1) && self.danger(w, SAFE).is_some()
+    }
+
+    /// The next cell on foot that way, if it is a safe one.
+    fn footing(&self, (x, y): (i32, i32), dir: i32) -> Option<(i32, i32)> {
+        let nx = x + dir;
+        let ny = [y, y + 1, y - 1].into_iter().find(|&ny| !self.firm(nx, ny) && self.firm(nx, ny - 1))?;
+        let clear = self.get(nx, ny.max(y)) == Cell::Air && self.get(nx, ny) == Cell::Air && self.get(x, ny.max(y)) == Cell::Air;
+        (clear && !self.anchor_at(nx, ny, u32::MAX) && !self.scalding(nx, ny)).then_some((nx, ny))
+    }
+
+    /// How far up a driller has to climb out of its shaft to get away on this side, if it can.
+    fn hoist(&self, w: &Walker, dir: i32) -> Option<i32> {
+        (0..=HOIST).take_while(|k| self.get(w.x, w.y + k) == Cell::Air).find(|k| self.footing((w.x, w.y + k), dir).is_some())
+    }
+
+    /// Runs until the fuse is far enough away, ducks there, and goes back to work after the blast.
+    fn act_dodge(&mut self, w: &mut Walker) {
+        let post = w.back.unwrap_or(Post { x: w.x, y: w.y, dir: w.dir, state: State::Walking });
+        let shaft = post.state == State::Drill && w.x == post.x;
+        if !self.firm(w.x, w.y - 1) && !shaft {
+            w.back = None;
+            return self.start_fall(w);
+        }
+        let fuse = if w.burst.is_none() { self.danger(w, 2 * SAFE + 1) } else { None };
+        if let Some(bx) = fuse {
+            // How far from the fuse the way leads on this side.
+            let reach = |dir: i32| {
+                let up = if shaft { self.hoist(w, dir).unwrap_or(0) } else { 0 };
+                let mut at = (w.x, w.y + up);
+                while (at.0 - bx) * dir < SAFE {
+                    let Some(next) = self.footing(at, dir) else { break };
+                    at = next;
+                }
+                (at.0 - bx) * dir
+            };
+            let away = if w.x == bx { -post.dir } else { (w.x - bx).signum() };
+            let dir = if reach(away) >= SAFE || reach(away) >= reach(-away) { away } else { -away };
+            // Far enough, but not on top of somebody who already lies there.
+            let taken = self.walkers.iter().any(|o| o.id != w.id && o.state == State::Dodge && (o.x, o.y) == (w.x, w.y) && o.from == (o.x, o.y));
+            let far = (w.x - bx) * dir;
+            let next = self.footing((w.x, w.y), dir).filter(|_| far < SAFE || (taken && far < 2 * SAFE));
+            if shaft && next.is_none() && self.hoist(w, dir).is_some() {
+                w.y += 1;
+                wait(w, RUN);
+            } else if let Some(next) = next {
+                w.dir = dir;
+                (w.x, w.y) = next;
+                wait(w, RUN);
+                self.check_cell(w);
+            } else {
+                // Ducks, facing the fuse.
+                w.dir = if w.x == bx { w.dir } else { (bx - w.x).signum() };
+                wait(w, 2);
+            }
+            return;
+        }
+        if post.state != State::Walking && w.x != post.x {
+            let dir = (post.x - w.x).signum();
+            // A driller jumps back into what is left of its shaft.
+            let hop = (post.state == State::Drill)
+                .then(|| (0..=HOIST).map(|k| (w.x + dir, w.y - k)).take_while(|c| self.get(c.0, c.1) == Cell::Air).find(|c| self.firm(c.0, c.1 - 1)))
+                .flatten();
+            if let Some(next) = self.footing((w.x, w.y), dir).or(hop) {
+                let drop = (w.y - next.1).max(0) as u32;
+                w.dir = dir;
+                (w.x, w.y) = next;
+                wait(w, RUN + drop);
+                self.check_cell(w);
+                return;
+            }
+        }
+        // Back at work, if the work is still there.
+        w.back = None;
+        w.dir = post.dir;
+        w.state = if shaft || (w.x, w.y) == (post.x, post.y) { post.state } else { State::Walking };
+        if w.state == State::Tunnel {
+            (w.count, w.dug) = (0, false);
+        } else if w.state == State::Drill {
+            w.dug = true;
+        }
+        // Whoever has work to do goes first; the others need a moment to look up again.
+        wait(w, if post.state == State::Walking { PEEK } else { 2 });
     }
 
     /// Whether somebody here can lift this walker onto the wall it faces.
@@ -751,14 +923,15 @@ impl Sim {
             self.set(w.x, w.y - 1, Cell::Air);
             self.events.push(Event::Dug(w.x, w.y - 1));
             w.y -= 1;
+            w.dug = false;
             wait(w, DRILL);
             self.check_cell(w);
         } else if b == Cell::Rock {
             // Knocks on it until somebody blows it away, and then goes on down.
             w.dug = true;
             wait(w, DRILL);
-        } else if w.dug && !b.solid() && self.solid(w.x, w.y - 2) {
-            w.dug = false;
+        } else if w.dug && !b.solid() && (2..=HOIST + 1).any(|k| self.solid(w.x, w.y - k)) {
+            // Down into the crater, to go on from there.
             w.y -= 1;
             wait(w, FALL);
             self.check_cell(w);
@@ -803,7 +976,7 @@ impl Sim {
         }
         use State::*;
         let grounded = self.firm(w.x, w.y - 1);
-        let able = grounded && (w.helping() || matches!(w.state, Walking | Stairs | Bridge | Tunnel | Drill));
+        let able = grounded && (w.helping() || matches!(w.state, Walking | Stairs | Bridge | Tunnel | Drill | Dodge));
         match skill {
             Skill::Climb => !w.climber,
             Skill::Glide => !w.glider,
@@ -827,6 +1000,11 @@ impl Sim {
         let ahead = self.get(w.x + w.dir, w.y);
         let turn = w.state == State::Boost && ahead.solid() && !matches!(skill, Skill::Climb | Skill::Glide | Skill::Burst | Skill::Drill) && !(skill == Skill::Tunnel && ahead.diggable());
         let w = &mut self.walkers[i];
+        if skill.on_ground() {
+            if let Some(post) = w.back.take() {
+                w.dir = post.dir;
+            }
+        }
         if turn {
             w.dir = -w.dir;
         }

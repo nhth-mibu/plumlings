@@ -83,6 +83,9 @@ fn listen(
             if works(h.state) && w.state == State::Walking {
                 say(Sfx::Phew, 1.0);
             }
+            if works(h.state) && w.state == State::Dodge {
+                say(Sfx::Yelp, 0.7);
+            }
             if w.state == State::Blocking {
                 say(Sfx::Halt, 1.0);
                 h.again = *clock + 8.0;
