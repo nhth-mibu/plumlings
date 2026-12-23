@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the fonts for the languages Fredoka has no letters for, with only the letters the game uses.
 
-Run it after changing the texts in src/lang. Needs `pip install fonttools`, and downloads the full
+Run it after changing the texts in src/lang. Needs `pip install fonttools skia-pathops`, and downloads the full
 fonts from https://github.com/google/fonts once.
 """
 import re
@@ -12,6 +12,7 @@ from pathlib import Path
 
 from fontTools import merge, subset
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.removeOverlaps import removeOverlaps
 from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,6 +56,8 @@ def cut(font, letters):
     s = subset.Subsetter(o)
     s.populate(text=letters)
     s.subset(font)
+    # Where two parts of a letter overlap, the game draws the seam as a small bump: l looks like ł.
+    removeOverlaps(font)
     return font
 
 
