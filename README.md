@@ -27,6 +27,8 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
   Seoul on the Frost Glacier; Istanbul, Shanghai and Hanoi among the Ember Peaks
 - **Inked comic look**: pen lines, hatched violet shade and engraved skies over sculpted figures, water, lava and smoke
 - **Dressed for the city**: two traditional outfits for each of the nine cities, from Breton sailor and King's Guard to kimono, hanbok and ao dai
+- **Eight languages**: English, Danish, German, French, Vietnamese, Simplified Chinese, Japanese and Korean. The game starts in
+  the language of your device; the *Language* button on the main menu changes it. The texts live in `src/lang`
 - **Christmas figures**: Father and Mrs Christmas, elf, reindeer, snowman and gingerbread figure take over in December; switch them on or off in Settings at any time
 - **Figures with feelings**: they skip, hop, wave and cheer like glad children, and trudge along with a tear when they are stuck, until you help them
 - **Physical feel**: ground crumbles where it is dug, rubble bounces and settles, planks give underfoot, parachutes swing,

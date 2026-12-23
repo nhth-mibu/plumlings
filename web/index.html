@@ -40,10 +40,38 @@
 <div id="stage"><div><canvas id="zemmings"></canvas></div></div>
 <div id="loader"><div class="box">
   <h1>Zemmings</h1>
-  <div>Guide the zemmings home</div>
+  <div id="line">Guide the zemmings home</div>
   <div id="bar"><i></i></div>
   <div id="msg">Loading…</div>
 </div></div>
+<script>
+  // The few words outside the game, in the language the game uses (src/lang.rs): the player's choice, or
+  // else the browser's.
+  (function () {
+    const WORDS = {
+      en: ['Guide the zemmings home', 'Loading…', 'Starting…', 'Sorry, the game could not start:', 'Your comic', 'Share', 'Save', 'Close'],
+      da: ['Før zemmingerne hjem', 'Henter…', 'Starter…', 'Spillet kunne desværre ikke starte:', 'Din tegneserie', 'Del', 'Gem', 'Luk'],
+      de: ['Bring die Zemmings nach Hause', 'Lädt…', 'Startet…', 'Das Spiel konnte leider nicht starten:', 'Dein Comic', 'Teilen', 'Speichern', 'Schließen'],
+      fr: ['Ramène les Zemmings à la maison', 'Chargement…', 'Démarrage…', 'Désolé, le jeu n’a pas pu démarrer :', 'Ta BD', 'Partager', 'Enregistrer', 'Fermer'],
+      vi: ['Đưa các Zemming về nhà', 'Đang tải…', 'Đang khởi động…', 'Rất tiếc, trò chơi không khởi động được:', 'Truyện tranh của bạn', 'Chia sẻ', 'Lưu', 'Đóng'],
+      zh: ['带 Zemmings 回家', '加载中…', '正在启动…', '抱歉，游戏无法启动：', '你的漫画', '分享', '保存', '关闭'],
+      ja: ['Zemmingsを家まで導こう', '読み込み中…', '起動中…', 'ゲームを起動できませんでした：', 'あなたのマンガ', 'シェア', '保存', '閉じる'],
+      ko: ['Zemmings를 집으로 데려다주세요', '불러오는 중…', '시작하는 중…', '게임을 시작하지 못했어요:', '나의 만화', '공유', '저장', '닫기'],
+    };
+    const NAMES = ['line', 'loading', 'starting', 'sorry', 'comic', 'share', 'save', 'close'];
+    // Asked each time, since the player may change the language during the game.
+    window.zemmingsWord = name => {
+      let code = null;
+      try { code = JSON.parse(localStorage.getItem('zemmings/settings.json') || '{}').language; } catch (e) { /* no storage: go by the browser */ }
+      const wishes = [code, ...(navigator.languages || [navigator.language])].map(c => String(c || '').split('-')[0].toLowerCase());
+      const lang = wishes.find(c => WORDS[c]) || 'en';
+      document.documentElement.lang = lang;
+      return WORDS[lang][NAMES.indexOf(name)];
+    };
+    document.getElementById('line').textContent = window.zemmingsWord('line');
+    document.getElementById('msg').textContent = window.zemmingsWord('loading');
+  })();
+</script>
 <script>
   // Browsers start audio muted until the first tap or key press: resume every audio context then.
   (function () {
@@ -150,7 +178,9 @@
       const url = URL.createObjectURL(file);
       const sheet = document.createElement('div');
       sheet.id = 'clip';
-      sheet.innerHTML = '<div class="card" role="dialog" aria-label="Your comic"><video playsinline loop controls></video><p></p><div class="row"></div></div>';
+      sheet.innerHTML = '<div class="card" role="dialog"><video playsinline loop controls></video><p></p><div class="row"></div></div>';
+      const word = window.zemmingsWord;
+      sheet.firstChild.setAttribute('aria-label', word('comic'));
       const video = sheet.querySelector('video');
       video.src = url;
       sheet.querySelector('p').textContent = text;
@@ -181,9 +211,9 @@
       addEventListener('keydown', key, true);
       const share = { files: [file], text: text + ' ' + LINK };
       const can = navigator.canShare && navigator.canShare(share);
-      if (can) add('Share', true, () => navigator.share(share).catch(e => { if (e.name !== 'AbortError') save(); }));
-      add('Save', !can, save);
-      add('Close', false, shut);
+      if (can) add(word('share'), true, () => navigator.share(share).catch(e => { if (e.name !== 'AbortError') save(); }));
+      add(word('save'), !can, save);
+      add(word('close'), false, shut);
       document.body.append(sheet);
       video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
     }
@@ -195,6 +225,7 @@
   import init from './pkg/zemmings.js';
   const bar = document.querySelector('#bar i');
   const msg = document.getElementById('msg');
+  const word = window.zemmingsWord;
   const SIZE = 0; // filled in by scripts/build-web.sh
   async function load() {
     const res = await fetch('./pkg/zemmings_bg.wasm');
@@ -206,7 +237,7 @@
         got += chunk.length;
         const share = SIZE ? Math.min(1, got / SIZE) : 0.5;
         bar.style.width = (100 * share).toFixed(1) + '%';
-        msg.textContent = share < 1 ? 'Loading… ' + Math.round(100 * share) + '%' : 'Starting…';
+        msg.textContent = share < 1 ? word('loading') + ' ' + Math.round(100 * share) + '%' : word('starting');
         out.enqueue(chunk);
       },
     });
@@ -238,7 +269,7 @@
     };
     requestAnimationFrame(look);
   }
-  load().catch(e => { msg.textContent = 'Sorry, the game could not start: ' + e.message; });
+  load().catch(e => { msg.textContent = word('sorry') + ' ' + e.message; });
 </script>
 </body>
 </html>

@@ -851,11 +851,12 @@ fn warm_up(
     packs: Res<Packs>,
     kit: Res<Kit>,
     rig: Res<CamRig>,
+    tongue: Res<crate::lang::Tongue>,
     mut group: Query<(Entity, &mut Transform), With<WarmUp>>,
     mut frames: Local<u32>,
 ) {
     const LAST: u32 = 8;
-    if !packs.0.is_empty() || *frames > LAST {
+    if !packs.0.is_empty() || !tongue.settled || *frames > LAST {
         return;
     }
     *frames += 1;

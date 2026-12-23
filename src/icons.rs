@@ -51,9 +51,10 @@ pub enum Icon {
     Shirt,
     Comic,
     Ghost,
+    Globe,
 }
 
-const COUNT: usize = Icon::Ghost as usize + 1;
+const COUNT: usize = Icon::Globe as usize + 1;
 
 /// The pictures, ready for the screen.
 #[derive(Resource)]
@@ -135,6 +136,8 @@ const DRAWINGS: [Drawing; COUNT] = [
     (&[[4.0, 3.5, 20.0, 3.5], [20.0, 3.5, 20.0, 20.5], [20.0, 20.5, 4.0, 20.5], [4.0, 20.5, 4.0, 3.5], [4.0, 11.0, 20.0, 11.0], [13.5, 11.0, 10.5, 20.5]], &[]),
     // Ghost: a sheet with two eyes.
     (&[[5.0, 11.0, 5.0, 20.5], [19.0, 11.0, 19.0, 20.5], [5.0, 20.5, 8.5, 17.5], [8.5, 17.5, 12.0, 20.5], [12.0, 20.5, 15.5, 17.5], [15.5, 17.5, 19.0, 20.5], [9.5, 11.0, 9.5, 11.6], [14.5, 11.0, 14.5, 11.6]], &[[12.0, 11.0, 7.0, 180.0, 360.0]]),
+    // Globe: with its equator and a meridian on each side.
+    (&[[2.5, 12.0, 21.5, 12.0]], &[[12.0, 12.0, 9.5, 0.0, 360.0], [4.5, 12.0, 12.1, -52.0, 52.0], [19.5, 12.0, 12.1, 128.0, 232.0]]),
 ];
 
 /// Half the width of a line.

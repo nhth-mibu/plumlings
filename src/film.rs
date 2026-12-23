@@ -2,6 +2,7 @@
 //! records them as a clip to share. The run itself is only a list of moves (`zemmings_core::replay`),
 //! so nothing is recorded, and nothing slows down, while somebody plays.
 
+use crate::lang::{say, shown, tr};
 use crate::audio::{PlaySfx, Sfx};
 use crate::crew::{Bubble, Crew, Member};
 use crate::figure::Doomed;
@@ -235,8 +236,8 @@ fn direct(
         if stopped {
             reel.cancel();
         } else {
-            let who = format!("{} of {} home", s.before.sim.saved, s.before.sim.level.count);
-            let text = format!("{} {who}. {}", headline(&s.before.sim, &game), dare(&s.before.sim));
+            let who = say("{0} of {1} home", &[&s.before.sim.saved, &s.before.sim.level.count]);
+            let text = say("{0} {1}. {2}", &[&headline(&s.before.sim, &game), &who, &dare(&s.before.sim)]);
             let made = reel.finish(CITIES[game.city].id, &text);
             *note = made.err().map(str::to_string);
         }
@@ -287,7 +288,7 @@ fn direct(
             game.film = Some((play, 1.0));
         }
         let made = match s.stage {
-            Stage::Title => cover(&mut commands, &pen, &headline(&s.before.sim, &game), &game.level().name),
+            Stage::Title => cover(&mut commands, &pen, &headline(&s.before.sim, &game), shown(&game.level().name)),
             Stage::Shot(i) => {
                 let line = caption(&s.shots[i], &crew.members, game.land(), i + 1 == s.shots.len() && s.won);
                 caption_box(&mut commands, &pen, &line, i)
@@ -376,76 +377,76 @@ fn direct(
 // ---------- words ----------
 
 fn headline(sim: &Sim, game: &Game) -> String {
-    let city = CITIES[game.city].name;
+    let city = tr(CITIES[game.city].name);
     // Helpers who stayed behind are not home, even though they are well.
     match (sim.success(), sim.saved == sim.level.count) {
-        (true, true) => format!("Everybody home in {city}!"),
-        (true, false) => format!("Rescue in {city}!"),
-        _ => format!("Disaster in {city}!"),
+        (true, true) => say("Everybody home in {0}!", &[&city]),
+        (true, false) => say("Rescue in {0}!", &[&city]),
+        _ => say("Disaster in {0}!", &[&city]),
     }
 }
 
 fn dare(sim: &Sim) -> &'static str {
-    if sim.saved == sim.level.count { "Can you do it too?" } else { "Can you do better?" }
+    if sim.saved == sim.level.count { tr("Can you do it too?") } else { tr("Can you do better?") }
 }
 
 fn caption(s: &Shot, crew: &[Member], world: usize, finale: bool) -> String {
-    let name = s.who.and_then(|id| crew.get(id as usize)).map_or("Somebody", |m| m.name.as_str());
+    let name = s.who.and_then(|id| crew.get(id as usize)).map_or(tr("Somebody"), |m| m.name.as_str());
     let who = match s.others {
         0 => name.to_string(),
-        1 => format!("{name} and a friend"),
-        n => format!("{name} and {n} others"),
+        1 => say("{0} and a friend", &[&name]),
+        n => say("{0} and {1} others", &[&name, &n]),
     };
     match s.beat {
-        Beat::Home if finale => format!("{name} made it. Rescue complete!"),
-        Beat::Home => format!("{who} made it home."),
-        Beat::Lost(Death::Splat) => format!("{who} forgot the parachute."),
-        Beat::Lost(Death::Hazard) if world == 2 => format!("{who} took a hot bath."),
-        Beat::Lost(Death::Hazard) => format!("{who} went for a swim."),
-        Beat::Lost(Death::Fell) => format!("{who} left the picture."),
-        Beat::Lost(Death::Burst) => format!("{who} went out with a bang."),
+        Beat::Home if finale => say("{0} made it. Rescue complete!", &[&name]),
+        Beat::Home => say("{0} made it home.", &[&who]),
+        Beat::Lost(Death::Splat) => say("{0} forgot the parachute.", &[&who]),
+        Beat::Lost(Death::Hazard) if world == 2 => say("{0} took a hot bath.", &[&who]),
+        Beat::Lost(Death::Hazard) => say("{0} went for a swim.", &[&who]),
+        Beat::Lost(Death::Fell) => say("{0} left the picture.", &[&who]),
+        Beat::Lost(Death::Burst) => say("{0} went out with a bang.", &[&who]),
         Beat::Job(k) => match k {
-            Skill::Climb => format!("{name} saw only one way: up."),
-            Skill::Glide => format!("{name} took the quick way down."),
-            Skill::Burst => format!("{name} had a short fuse."),
-            Skill::Block => format!("{name} stood firm."),
-            Skill::Stairs => format!("{name} built the stairs."),
-            Skill::Bridge => format!("{name} built a bridge."),
-            Skill::Tunnel => format!("{name} went straight through."),
-            Skill::Drill => format!("{name} got to the bottom of it."),
-            Skill::Boost => format!("{name} lent a shoulder."),
-            Skill::Catch => format!("{name} fell into good hands."),
+            Skill::Climb => say("{0} saw only one way: up.", &[&name]),
+            Skill::Glide => say("{0} took the quick way down.", &[&name]),
+            Skill::Burst => say("{0} had a short fuse.", &[&name]),
+            Skill::Block => say("{0} stood firm.", &[&name]),
+            Skill::Stairs => say("{0} built the stairs.", &[&name]),
+            Skill::Bridge => say("{0} built a bridge.", &[&name]),
+            Skill::Tunnel => say("{0} went straight through.", &[&name]),
+            Skill::Drill => say("{0} got to the bottom of it.", &[&name]),
+            Skill::Boost => say("{0} lent a shoulder.", &[&name]),
+            Skill::Catch => say("{0} fell into good hands.", &[&name]),
         },
-        Beat::Drawn => "Then came a line of living ink...".into(),
-        Beat::Machine => "Something began to move...".into(),
-        Beat::Toppled => "And down it came.".into(),
-        Beat::Quenched => "Water met fire.".into(),
-        Beat::Walk => format!("{name} set out, full of hope."),
+        Beat::Drawn => tr("Then came a line of living ink...").into(),
+        Beat::Machine => tr("Something began to move...").into(),
+        Beat::Toppled => tr("And down it came.").into(),
+        Beat::Quenched => tr("Water met fire.").into(),
+        Beat::Walk => say("{0} set out, full of hope.", &[&name]),
     }
 }
 
 /// The word in big letters, and its colour.
 fn shout(b: Beat, world: usize) -> (&'static str, Color) {
     let (word, c) = match b {
-        Beat::Home => ("HOME!", "ffd24a"),
-        Beat::Lost(Death::Splat) => ("SPLAT!", "ff5a4a"),
-        Beat::Lost(Death::Hazard) if world == 2 => ("SIZZLE!", "ff8a2a"),
-        Beat::Lost(Death::Hazard) => ("SPLASH!", "4ac0ff"),
-        Beat::Lost(Death::Fell) => ("AAAAH!", "ffffff"),
-        Beat::Lost(Death::Burst) | Beat::Job(Skill::Burst) => ("KABOOM!", "ff7a2a"),
-        Beat::Job(Skill::Climb) => ("HUP!", "7aa8ff"),
-        Beat::Job(Skill::Glide) => ("FWOOSH!", "8ae0a0"),
-        Beat::Job(Skill::Block) => ("STOP!", "ff6a5a"),
-        Beat::Job(Skill::Stairs | Skill::Bridge) => ("TOCK TOCK!", "ffc45a"),
-        Beat::Job(Skill::Tunnel) => ("CLANG!", "e0b080"),
-        Beat::Job(Skill::Drill) => ("BRRRR!", "6ad8e0"),
-        Beat::Job(Skill::Boost) => ("HOPLA!", "ffb0d0"),
-        Beat::Job(Skill::Catch) => ("BOING!", "ffa0c0"),
-        Beat::Drawn => ("SCRITCH!", "c8a8ff"),
-        Beat::Machine => ("CLUNK!", "e0e4f0"),
-        Beat::Toppled => ("CRASH!", "ff5a4a"),
-        Beat::Quenched => ("PSSSH!", "c0e8ff"),
-        Beat::Walk => ("HELLO!", "ffd24a"),
+        Beat::Home => (tr("HOME!"), "ffd24a"),
+        Beat::Lost(Death::Splat) => (tr("SPLAT!"), "ff5a4a"),
+        Beat::Lost(Death::Hazard) if world == 2 => (tr("SIZZLE!"), "ff8a2a"),
+        Beat::Lost(Death::Hazard) => (tr("SPLASH!"), "4ac0ff"),
+        Beat::Lost(Death::Fell) => (tr("AAAAH!"), "ffffff"),
+        Beat::Lost(Death::Burst) | Beat::Job(Skill::Burst) => (tr("KABOOM!"), "ff7a2a"),
+        Beat::Job(Skill::Climb) => (tr("HUP!"), "7aa8ff"),
+        Beat::Job(Skill::Glide) => (tr("FWOOSH!"), "8ae0a0"),
+        Beat::Job(Skill::Block) => (tr("STOP!"), "ff6a5a"),
+        Beat::Job(Skill::Stairs | Skill::Bridge) => (tr("TOCK TOCK!"), "ffc45a"),
+        Beat::Job(Skill::Tunnel) => (tr("CLANG!"), "e0b080"),
+        Beat::Job(Skill::Drill) => (tr("BRRRR!"), "6ad8e0"),
+        Beat::Job(Skill::Boost) => (tr("HOPLA!"), "ffb0d0"),
+        Beat::Job(Skill::Catch) => (tr("BOING!"), "ffa0c0"),
+        Beat::Drawn => (tr("SCRITCH!"), "c8a8ff"),
+        Beat::Machine => (tr("CLUNK!"), "e0e4f0"),
+        Beat::Toppled => (tr("CRASH!"), "ff5a4a"),
+        Beat::Quenched => (tr("PSSSH!"), "c0e8ff"),
+        Beat::Walk => (tr("HELLO!"), "ffd24a"),
     };
     (word, hex(c))
 }
@@ -505,7 +506,7 @@ fn curtain(commands: &mut Commands, pen: &Pen) -> Entity {
             BorderRadius::all(Val::Px(14.0 * k)),
         ))
         .with_children(|b| {
-            b.spawn((Text::new("Cancel"), TextFont { font: pen.font.clone(), font_size: 18.0 * k, ..default() }, TextColor(PAGE)));
+            b.spawn((Text::new(tr("Cancel")), TextFont { font: pen.font.clone(), font_size: 18.0 * k, ..default() }, TextColor(PAGE)));
         });
     });
     panel
@@ -588,7 +589,7 @@ fn closing(commands: &mut Commands, pen: &Pen, sim: &Sim) -> Vec<Entity> {
         .spawn(row(pen, 190.0))
         .with_children(|p| {
             p.spawn(boxed(pen, -0.015, PAGE)).with_children(|b| {
-                b.spawn(pen.text(&format!("{} of {} home", sim.saved, sim.level.count), 66.0, INK));
+                b.spawn(pen.text(&say("{0} of {1} home", &[&sim.saved, &sim.level.count]), 66.0, INK));
                 b.spawn(pen.text(dare(sim), 36.0, Color::srgb(0.80, 0.20, 0.16)));
             });
             p.spawn(boxed(pen, 0.01, CAPTION)).with_children(|b| {

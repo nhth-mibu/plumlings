@@ -29,7 +29,7 @@ pub const ZOOMS: [(&str, f32); 5] = [
     ("Very far", 1.95),
     ("Far", 1.56),
     ("Medium", 1.25),
-    ("Close", 1.0),
+    ("zoom|Close", 1.0),
     ("Very close", 0.8),
 ];
 pub const LEVELS4: [&str; 4] = ["Off", "Low", "Medium", "High"];
@@ -37,6 +37,8 @@ pub const LEVELS4: [&str; 4] = ["Off", "Low", "Medium", "High"];
 #[derive(Resource, Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Settings {
+    /// The code of the language; none follows the device.
+    pub language: Option<String>,
     pub display: usize,
     pub resolution: usize,
     pub processor: usize,
@@ -66,6 +68,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         let mut s = Settings {
+            language: None,
             display: 0,
             resolution: 0,
             processor: 0,

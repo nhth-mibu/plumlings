@@ -18,6 +18,7 @@
 //! ZEMMINGS_SETTINGS=3  opens the settings at that time.
 //! ZEMMINGS_FILM=1  shares the result as a comic at once, then quits. Needs ZEMMINGS_STEP.
 //! ZEMMINGS_CREW=3  opens "My crew" at that time, 3c: the collection.
+//! ZEMMINGS_LANG=ja  plays in that language. ZEMMINGS_LANGUAGES=3  opens the menu of languages at that time.
 //! ZEMMINGS_HELP=3  opens "How to play" at that time.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
@@ -111,11 +112,23 @@ impl Plugin for DevPlugin {
                 crate::crew_page::open(&mut page, &crew, Screen::Title);
                 page.collection = collection;
                 ui.screen = Screen::Crew;
+                ui.overlay = Overlay::None;
                 ui.dirty = true;
             };
             if let Ok(t) = v.trim_end_matches('c').parse() {
                 app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
             }
+        }
+        // ZEMMINGS_LANG=ja: play in another language without changing the settings file.
+        if let Ok(code) = std::env::var("ZEMMINGS_LANG") {
+            app.add_systems(PreStartup, move |mut s: ResMut<crate::settings::Settings>| s.language = Some(code.clone()));
+        }
+        if let Some(t) = at("ZEMMINGS_LANGUAGES") {
+            let open = |mut ui: ResMut<UiState>| {
+                ui.overlay = Overlay::Language;
+                ui.dirty = true;
+            };
+            app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
         }
         if let Some(t) = at("ZEMMINGS_HELP") {
             let open = |mut ui: ResMut<UiState>| {

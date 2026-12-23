@@ -1,6 +1,7 @@
 //! The story: the world's cities lost their ink, and every zemming that gets home brings some back.
 //! Colour soaks into the city behind a level, and the local tune comes back voice by voice.
 
+use crate::lang::{say, tr};
 use crate::audio::{PlaySfx, Sfx};
 use crate::festival::FESTIVALS;
 use crate::game::{Game, Kit, Play};
@@ -95,6 +96,9 @@ const INTRO: [(&str, &str); 3] = [
 ];
 
 #[rustfmt::skip]
+const LAST: (&str, &str) = ("The last drop.", "Nine cities, nine songs, and not a grey street left between them. The bottle is empty. The zemmings do not mind: there is a gate, it is glowing, and nobody has looked behind it yet.");
+
+#[rustfmt::skip]
 const ARRIVE: [&str; 9] = [
     "The Seine is a pencil line. Somewhere under the grey, an accordion is trying to remember a waltz.",
     "Big Ben has stopped between two ticks. The fog has eaten everything else.",
@@ -120,10 +124,16 @@ const WHOLE: [&str; 9] = [
     "One by one the lanterns float out over the lake. The turtle dives, satisfied.",
 ];
 
+/// Every fixed text of the story, for the check that all of it is translated.
+#[cfg(test)]
+pub fn pages() -> Vec<&'static str> {
+    INTRO.iter().chain([&LAST]).flat_map(|p| [p.0, p.1]).chain(ARRIVE).chain(WHOLE).collect()
+}
+
 /// Queues the pages that are due.
 fn tell(mut story: ResMut<Story>, game: Res<Game>, progress: Res<Progress>, mut ui: ResMut<UiState>, mut sfx: EventWriter<PlaySfx>) {
     let mut pages: Vec<(String, String)> = Vec::new();
-    let page = |a: &str, b: &str| (a.to_string(), b.to_string());
+    let page = |a: &'static str, b: &'static str| (tr(a).to_string(), tr(b).to_string());
     if ui.screen == Screen::Worlds && !story.seen.intro {
         story.seen.intro = true;
         pages.extend(INTRO.iter().map(|p| page(p.0, p.1)));
@@ -146,10 +156,10 @@ fn tell(mut story: ResMut<Story>, game: Res<Game>, progress: Res<Progress>, mut 
         sfx.write(PlaySfx(Sfx::Bloom));
         if !feast && restored(&progress, city) > 0.99 && !story.seen.whole.contains(&city) && !game.autoplay {
             story.seen.whole.push(city);
-            pages.push((format!("{} is whole again.", CITIES[city].name), WHOLE[city].into()));
+            pages.push((say("{0} is whole again.", &[&tr(CITIES[city].name)]), tr(WHOLE[city]).into()));
             if story.seen.whole.len() == CITIES.len() && !story.seen.end {
                 story.seen.end = true;
-                pages.push(page("The last drop.", "Nine cities, nine songs, and not a grey street left between them. The bottle is empty. The zemmings do not mind: there is a gate, it is glowing, and nobody has looked behind it yet."));
+                pages.push(page(LAST.0, LAST.1));
             }
         }
     }

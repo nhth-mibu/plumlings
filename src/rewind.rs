@@ -1,5 +1,6 @@
 //! Winding time back, like flipping through the pages of a comic.
 
+use crate::lang::{tr, Lasting};
 use crate::audio::{PlaySfx, Sfx};
 use crate::figure::Doomed;
 use crate::fx::{Debris, Flash, Particles};
@@ -180,7 +181,8 @@ fn show_pages(
         *labelled = true;
         commands.entity(e).with_children(|p| {
             p.spawn((
-                Text::new("Turning back the pages"),
+                Text::new(tr("Turning back the pages")),
+                Lasting("Turning back the pages"),
                 TextFont { font: f.0.clone(), font_size: 34.0, ..default() },
                 TextColor(Color::srgb(0.03, 0.02, 0.06)),
                 Node { position_type: PositionType::Absolute, top: Val::Percent(16.0), width: Val::Percent(100.0), justify_self: JustifySelf::Center, ..default() },

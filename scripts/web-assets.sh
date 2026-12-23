@@ -8,4 +8,6 @@ rm -rf "$out"
 mkdir -p "$out"
 cp -r assets/audio assets/models assets/sky assets/textures "$out"/
 rm -f "$out"/models/{zemming,cast,hats}.glb "$out"/models/*.txt "$out"/sky/*.hdr
+mkdir "$out"/fonts
+cp assets/fonts/{vi,zh,ja,ko}.ttf "$out"/fonts/
 cp -r assets/web/* "$out"/

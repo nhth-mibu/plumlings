@@ -8,6 +8,7 @@ pub use imp::Reel;
 
 #[cfg(target_arch = "wasm32")]
 mod imp {
+    use crate::lang::tr;
     use bevy::prelude::*;
     use bevy::render::{Render, RenderApp, RenderSet};
     use js_sys::{Array, Function, Reflect};
@@ -59,7 +60,7 @@ mod imp {
         pub fn finish(&mut self, name: &str, text: &str) -> Result<(), &'static str> {
             FRAME[2].store(0, Relaxed);
             if !self.works {
-                return Err("This browser cannot record clips.");
+                return Err(tr("This browser cannot record clips."));
             }
             call("finish", &[name.into(), text.into()]);
             Ok(())
@@ -73,6 +74,7 @@ mod imp {
 
 #[cfg(not(target_arch = "wasm32"))]
 mod imp {
+    use crate::lang::{say, tr};
     use bevy::prelude::*;
     use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
     use image::{imageops, RgbImage};
@@ -137,7 +139,7 @@ mod imp {
         }
 
         pub fn finish(&mut self, name: &str, _: &str) -> Result<(), &'static str> {
-            let to = self.to.take().ok_or("The clip could not be recorded.")?;
+            let to = self.to.take().ok_or(tr("The clip could not be recorded."))?;
             let dir = dirs::video_dir().or_else(dirs::home_dir).unwrap_or_default().join("Zemmings");
             let file = dir.join(format!("zemmings-{name}-{}.mp4", chrono::Local::now().format("%Y%m%d-%H%M%S")));
             let _ = to.send(Page::Save(file, self.last.map_or(0, |l| l + 1)));
@@ -149,8 +151,8 @@ mod imp {
             let r = self.done.as_ref()?.lock().ok()?.try_recv().ok()?;
             self.done = None;
             Some(match r {
-                Ok(p) => format!("Your clip is ready: {}", p.display()),
-                Err(e) => format!("The clip could not be saved: {e}"),
+                Ok(p) => say("Your clip is ready: {0}", &[&p.display()]),
+                Err(e) => say("The clip could not be saved: {0}", &[&e]),
             })
         }
     }

@@ -1,0 +1,3176 @@
+Guide the zemmings home
+da: Før zemmingerne hjem
+de: Bring die Zemmings nach Hause
+fr: Ramène les Zemmings à la maison
+vi: Đưa các Zemming về nhà
+zh: 带 Zemmings 回家
+ja: Zemmingsを家まで導こう
+ko: Zemmings를 집으로 데려다주세요
+
+Play
+da: Spil
+de: Spielen
+fr: Jouer
+vi: Chơi
+zh: 开始
+ja: プレイ
+ko: 플레이
+
+My crew
+da: Mit hold
+de: Meine Truppe
+fr: Mon équipe
+vi: Đội của tôi
+zh: 我的队伍
+ja: マイクルー
+ko: 나의 팀
+
+My crew ({0} new)
+da: Mit hold ({0} nyt)
+de: Meine Truppe ({0} neu)
+fr: Mon équipe (nouveau : {0})
+vi: Đội của tôi ({0} mới)
+zh: 我的队伍（{0} 件新品）
+ja: マイクルー（新着{0}）
+ko: 나의 팀 (새 항목 {0})
+
+How to play
+da: Sådan spiller du
+de: So wird gespielt
+fr: Comment jouer
+vi: Cách chơi
+zh: 玩法说明
+ja: 遊び方
+ko: 게임 방법
+
+Settings
+da: Indstillinger
+de: Einstellungen
+fr: Réglages
+vi: Cài đặt
+zh: 设置
+ja: 設定
+ko: 설정
+
+Language
+da: Sprog
+de: Sprache
+fr: Langue
+vi: Ngôn ngữ
+zh: 语言
+ja: 言語
+ko: 언어
+
+Quit
+da: Afslut
+de: Beenden
+fr: Quitter
+vi: Thoát
+zh: 退出
+ja: 終了
+ko: 끝내기
+
+Back
+da: Tilbage
+de: Zurück
+fr: Retour
+vi: Quay lại
+zh: 返回
+ja: 戻る
+ko: 뒤로
+
+Close
+da: Luk
+de: Schließen
+fr: Fermer
+vi: Đóng
+zh: 关闭
+ja: 閉じる
+ko: 닫기
+
+Done
+da: Færdig
+de: Fertig
+fr: Terminé
+vi: Xong
+zh: 完成
+ja: 完了
+ko: 완료
+
+Cancel
+da: Annuller
+de: Abbrechen
+fr: Annuler
+vi: Hủy
+zh: 取消
+ja: キャンセル
+ko: 취소
+
+Choose a world
+da: Vælg en verden
+de: Wähle eine Welt
+fr: Choisis un monde
+vi: Chọn một thế giới
+zh: 选择世界
+ja: ワールドを選ぼう
+ko: 월드를 고르세요
+
+{0} of {1} complete
+da: {0} af {1} klaret
+de: {0} von {1} geschafft
+fr: {0} sur {1} terminés
+vi: Đã xong {0}/{1}
+zh: 已完成 {0}/{1}
+ja: {1}中{0}クリア
+ko: {1}개 중 {0}개 완료
+
+Locked: finish the previous world
+da: Låst: klar den forrige verden først
+de: Gesperrt: Schaffe erst die vorige Welt
+fr: Verrouillé : termine le monde précédent
+vi: Đã khóa: hãy hoàn thành thế giới trước
+zh: 未解锁：请先完成上一个世界
+ja: ロック中：前のワールドをクリアしよう
+ko: 잠김: 이전 월드를 먼저 끝내세요
+
+{0} of {1}
+da: {0} af {1}
+de: {0} von {1}
+fr: {0} sur {1}
+vi: {0}/{1}
+zh: {0}/{1}
+ja: {0}/{1}
+ko: {0}/{1}
+
+City events
+da: Byfester
+de: Stadtfeste
+fr: Fêtes des villes
+vi: Lễ hội thành phố
+zh: 城市节日
+ja: 街のお祭り
+ko: 도시 축제
+
+One special level for each city's big day. Finish it while it is on, and it stays yours.
+da: En særlig bane til hver bys store dag. Klar den, mens den er åben, så er den din for altid.
+de: Ein besonderes Level zum großen Tag jeder Stadt. Schaffe es, solange es offen ist, dann bleibt es dir.
+fr: Un niveau spécial pour le grand jour de chaque ville. Termine-le tant qu’il est ouvert, et il est à toi pour de bon.
+vi: Một màn đặc biệt cho ngày hội lớn của mỗi thành phố. Hoàn thành khi màn đang mở thì màn đó mãi là của bạn.
+zh: 每座城市的盛大节日都有一个特别关卡。在开放期间完成，就能永久保留。
+ja: それぞれの街の大事な日に、特別なレベルが1つ。開催中にクリアすれば、ずっと遊べます。
+ko: 도시마다 가장 큰 명절에 열리는 특별 레벨입니다. 열려 있을 때 끝내면 계속 플레이할 수 있어요.
+
+Landmark  {0}
+da: Vartegn  {0}
+de: Wahrzeichen  {0}
+fr: Monument  {0}
+vi: Danh thắng  {0}
+zh: 地标  {0}
+ja: 名所  {0}
+ko: 명소  {0}
+
+Locked
+da: Låst
+de: Gesperrt
+fr: Verrouillé
+vi: Đã khóa
+zh: 未解锁
+ja: ロック中
+ko: 잠김
+
+Best {0}/{1}
+da: Bedst {0}/{1}
+de: Rekord {0}/{1}
+fr: Record {0}/{1}
+vi: Kỷ lục {0}/{1}
+zh: 最佳 {0}/{1}
+ja: 最高 {0}/{1}
+ko: 최고 {0}/{1}
+
+Save {0} of {1}
+da: Red {0} af {1}
+de: Rette {0} von {1}
+fr: Sauves-en {0} sur {1}
+vi: Cứu {0}/{1}
+zh: 救出 {0}/{1}
+ja: {1}中{0}を救出
+ko: {1} 중 {0} 구하기
+
+Very hard
+da: Meget svær
+de: Sehr schwer
+fr: Très difficile
+vi: Rất khó
+zh: 极难
+ja: 激ムズ
+ko: 매우 어려움
+
+Paused
+da: Pause
+de: Pausiert
+fr: En pause
+vi: Tạm dừng
+zh: 已暂停
+ja: 一時停止中
+ko: 일시 정지됨
+
+Resume
+da: Fortsæt
+de: Weiter
+fr: Reprendre
+vi: Tiếp tục
+zh: 继续
+ja: 再開
+ko: 계속하기
+
+Restart level
+da: Start banen forfra
+de: Level neu starten
+fr: Recommencer le niveau
+vi: Chơi lại màn
+zh: 重新开始本关
+ja: レベルをやり直す
+ko: 레벨 다시 시작
+
+Ghost: on
+da: Genfærd: til
+de: Geist: an
+fr: Fantôme : oui
+vi: Bóng ma: bật
+zh: 幽灵：开
+ja: ゴースト：オン
+ko: 고스트: 켬
+
+Ghost: off
+da: Genfærd: fra
+de: Geist: aus
+fr: Fantôme : non
+vi: Bóng ma: tắt
+zh: 幽灵：关
+ja: ゴースト：オフ
+ko: 고스트: 끔
+
+Level select
+da: Vælg bane
+de: Levelauswahl
+fr: Choix du niveau
+vi: Chọn màn
+zh: 选择关卡
+ja: レベル選択
+ko: 레벨 선택
+
+Main menu
+da: Hovedmenu
+de: Hauptmenü
+fr: Menu principal
+vi: Menu chính
+zh: 主菜单
+ja: メインメニュー
+ko: 메인 메뉴
+
+Home sweet home!
+da: Hjem, kære hjem!
+de: Endlich daheim!
+fr: Enfin à la maison !
+vi: Về nhà rồi!
+zh: 终于到家了！
+ja: おかえりなさい！
+ko: 즐거운 우리 집!
+
+Not quite
+da: Ikke helt
+de: Nicht ganz
+fr: Pas tout à fait
+vi: Suýt được rồi
+zh: 还差一点
+ja: あと少し
+ko: 아쉬워요
+
+You saved {0} of {1}. You needed {2}.
+da: Du reddede {0} af {1}. Du skulle bruge {2}.
+de: Du hast {0} von {1} gerettet. Nötig waren {2}.
+fr: Tu en as sauvé {0} sur {1}. Il en fallait {2}.
+vi: Bạn đã cứu {0}/{1}. Cần cứu {2}.
+zh: 救出 {0}/{1}，目标是 {2}。
+ja: {1}中{0}を救出。目標は{2}。
+ko: {1} 중 {0} 구출. 목표는 {2}.
+
+Your {0} is now the ghost to beat
+da: Din tid på {0} er nu genfærdet, du skal slå
+de: Schlag jetzt deinen Geist von {0}
+fr: Tes {0} sont maintenant le fantôme à battre
+vi: Thành tích {0} của bạn giờ là bóng ma cần vượt qua
+zh: 你的 {0} 现在是要打败的幽灵
+ja: 次はこの{0}のゴーストに挑戦
+ko: 이제 {0} 기록의 고스트를 이겨 보세요
+
+Time ran out.
+da: Tiden løb ud.
+de: Die Zeit ist um.
+fr: Le temps est écoulé.
+vi: Hết giờ rồi.
+zh: 时间到了。
+ja: 時間切れです。
+ko: 시간이 다 됐어요.
+
+This level now stays open all year.
+da: Banen er nu åben hele året.
+de: Dieses Level bleibt jetzt das ganze Jahr offen.
+fr: Ce niveau reste maintenant ouvert toute l’année.
+vi: Màn này giờ sẽ mở quanh năm.
+zh: 这个关卡现在全年开放。
+ja: このレベルはこれから一年中遊べます。
+ko: 이 레벨은 이제 일 년 내내 열려 있어요.
+
+{0} has {1}% of its colour back.
+da: {0} har fået {1}% af sine farver tilbage.
+de: {0} hat {1}% seiner Farben zurück.
+fr: {0} : {1}% des couleurs sont revenues.
+vi: {0} đã lấy lại {1}% màu sắc.
+zh: {0}恢复了 {1}% 的色彩。
+ja: {0}の色が{1}%戻りました。
+ko: {0}의 색이 {1}% 돌아왔어요.
+
+Rewind
+da: Spol tilbage
+de: Zurückspulen
+fr: Reculer
+vi: Tua lại
+zh: 倒回
+ja: 巻き戻す
+ko: 되감기
+
+Next level
+da: Næste bane
+de: Nächstes Level
+fr: Niveau suivant
+vi: Màn tiếp theo
+zh: 下一关
+ja: 次のレベル
+ko: 다음 레벨
+
+You finished every world. Thanks for playing!
+da: Du har klaret alle verdener. Tak, fordi du spillede!
+de: Du hast alle Welten geschafft. Danke fürs Spielen!
+fr: Tu as terminé tous les mondes. Merci d’avoir joué !
+vi: Bạn đã hoàn thành mọi thế giới. Cảm ơn bạn đã chơi!
+zh: 你完成了所有世界。感谢游玩！
+ja: すべてのワールドをクリアしました。遊んでくれてありがとう！
+ko: 모든 월드를 끝냈어요. 플레이해 주셔서 고마워요!
+
+Show me how
+da: Vis mig hvordan
+de: Zeig mir, wie
+fr: Montre-moi
+vi: Chỉ cho tôi
+zh: 教我怎么做
+ja: 解き方を見る
+ko: 방법 보기
+
+Share as a comic
+da: Del som tegneserie
+de: Als Comic teilen
+fr: Partager en BD
+vi: Chia sẻ thành truyện tranh
+zh: 分享成漫画
+ja: マンガにしてシェア
+ko: 만화로 공유하기
+
+Dress up my crew
+da: Klæd mit hold på
+de: Truppe einkleiden
+fr: Habiller mon équipe
+vi: Mặc đồ cho đội
+zh: 打扮我的队伍
+ja: クルーを着せ替え
+ko: 우리 팀 꾸미기
+
+Try again
+da: Prøv igen
+de: Noch einmal
+fr: Réessayer
+vi: Thử lại
+zh: 再试一次
+ja: もう一度
+ko: 다시 하기
+
+Turn the page
+da: Vend siden
+de: Umblättern
+fr: Tourner la page
+vi: Lật trang
+zh: 翻页
+ja: ページをめくる
+ko: 다음 장으로
+
+Go on
+da: Videre
+de: Weiter
+fr: Continuer
+vi: Tiếp tục
+zh: 继续
+ja: つづける
+ko: 계속
+
+Running on: {0}
+da: Kører på: {0}
+de: Läuft auf: {0}
+fr: Tourne sur : {0}
+vi: Đang chạy trên: {0}
+zh: 运行于：{0}
+ja: 使用中：{0}
+ko: 실행 중: {0}
+
+Christmas figures
+da: Julefigurer
+de: Weihnachtsfiguren
+fr: Personnages de Noël
+vi: Nhân vật Giáng sinh
+zh: 圣诞人物
+ja: クリスマスの衣装
+ko: 크리스마스 캐릭터
+
+Zoom
+da: Zoom
+de: Zoom
+fr: Zoom
+vi: Thu phóng
+zh: 镜头距离
+ja: ズーム
+ko: 확대
+
+Display mode
+da: Skærmtilstand
+de: Anzeigemodus
+fr: Mode d’affichage
+vi: Chế độ hiển thị
+zh: 显示模式
+ja: 画面モード
+ko: 화면 모드
+
+Render resolution
+da: Opløsning
+de: Auflösung
+fr: Résolution du rendu
+vi: Độ phân giải
+zh: 渲染分辨率
+ja: 描画解像度
+ko: 렌더링 해상도
+
+Graphics processor
+da: Grafikprocessor
+de: Grafikprozessor
+fr: Processeur graphique
+vi: Bộ xử lý đồ họa
+zh: 图形处理器
+ja: グラフィックプロセッサ
+ko: 그래픽 프로세서
+
+Quality preset
+da: Kvalitet
+de: Qualität
+fr: Qualité
+vi: Mức chất lượng
+zh: 画质预设
+ja: 画質
+ko: 품질
+
+Shadows
+da: Skygger
+de: Schatten
+fr: Ombres
+vi: Bóng đổ
+zh: 阴影
+ja: 影
+ko: 그림자
+
+Anti-aliasing
+da: Kantudjævning
+de: Kantenglättung
+fr: Anticrénelage
+vi: Khử răng cưa
+zh: 抗锯齿
+ja: アンチエイリアス
+ko: 안티앨리어싱
+
+Scenery detail
+da: Detaljer i landskabet
+de: Landschaftsdetails
+fr: Détails du décor
+vi: Chi tiết cảnh vật
+zh: 场景细节
+ja: 景色の細かさ
+ko: 배경 세부 묘사
+
+Particles
+da: Partikler
+de: Partikel
+fr: Particules
+vi: Hiệu ứng hạt
+zh: 粒子效果
+ja: パーティクル
+ko: 입자 효과
+
+V-sync
+da: V-sync
+de: V-Sync
+fr: V-sync
+vi: V-sync
+zh: 垂直同步
+ja: 垂直同期
+ko: 수직 동기화
+
+Hold 120 FPS
+da: Hold 120 FPS
+de: 120 FPS halten
+fr: Maintenir 120 FPS
+vi: Giữ 120 FPS
+zh: 保持 120 FPS
+ja: 120 FPSを維持
+ko: 120 FPS 유지
+
+Show FPS
+da: Vis FPS
+de: FPS anzeigen
+fr: Afficher les FPS
+vi: Hiện FPS
+zh: 显示 FPS
+ja: FPSを表示
+ko: FPS 표시
+
+Sound volume
+da: Lydstyrke
+de: Lautstärke
+fr: Volume des sons
+vi: Âm lượng hiệu ứng
+zh: 音效音量
+ja: 効果音の音量
+ko: 효과음 크기
+
+Music volume
+da: Musikstyrke
+de: Musiklautstärke
+fr: Volume de la musique
+vi: Âm lượng nhạc
+zh: 音乐音量
+ja: 音楽の音量
+ko: 음악 크기
+
+Unlock all levels
+da: Lås alle baner op
+de: Alle Level freischalten
+fr: Débloquer tous les niveaux
+vi: Mở khóa mọi màn
+zh: 解锁所有关卡
+ja: 全レベルを解放
+ko: 모든 레벨 열기
+
+The graphics processor changes after a restart.
+da: Grafikprocessoren skifter efter en genstart.
+de: Der Grafikprozessor wechselt nach einem Neustart.
+fr: Le processeur graphique changera au redémarrage.
+vi: Bộ xử lý đồ họa sẽ đổi sau khi khởi động lại.
+zh: 重新启动后才会切换图形处理器。
+ja: グラフィックプロセッサは再起動後に切り替わります。
+ko: 그래픽 프로세서는 다시 시작하면 바뀝니다.
+
+Restart now
+da: Genstart nu
+de: Jetzt neu starten
+fr: Redémarrer
+vi: Khởi động lại
+zh: 立即重启
+ja: 今すぐ再起動
+ko: 지금 다시 시작
+
+Could not restart automatically. Please reopen the game.
+da: Spillet kunne ikke genstarte selv. Åbn det igen.
+de: Der automatische Neustart hat nicht geklappt. Bitte öffne das Spiel neu.
+fr: Le redémarrage automatique a échoué. Relance le jeu.
+vi: Không thể tự khởi động lại. Hãy mở lại trò chơi.
+zh: 无法自动重启，请重新打开游戏。
+ja: 自動で再起動できませんでした。ゲームを開き直してください。
+ko: 자동으로 다시 시작하지 못했어요. 게임을 다시 열어 주세요.
+
+Software rendering did not start last time, so the game switched back to automatic.
+da: Softwaregrafik startede ikke sidste gang, så spillet er skiftet tilbage til automatisk.
+de: Die Software-Grafik ist beim letzten Mal nicht gestartet, daher gilt wieder die Automatik.
+fr: Le rendu logiciel n’a pas démarré la dernière fois : le jeu est repassé en automatique.
+vi: Lần trước chế độ kết xuất bằng phần mềm không chạy được, nên trò chơi đã chuyển về tự động.
+zh: 上次软件渲染未能启动，游戏已切换回自动。
+ja: 前回ソフトウェア描画が起動しなかったため、自動に戻しました。
+ko: 지난번에 소프트웨어 렌더링이 시작되지 않아 자동으로 되돌렸어요.
+
+No CPU (software) renderer was found on this system, so a GPU is used.
+da: Der er ingen CPU-grafik (software) på dette system, så der bruges en GPU.
+de: Auf diesem System gibt es keine CPU-Grafik (Software), daher wird eine GPU benutzt.
+fr: Aucun rendu par CPU (logiciel) sur ce système : un GPU est utilisé.
+vi: Hệ thống này không có bộ kết xuất bằng CPU (phần mềm), nên trò chơi dùng GPU.
+zh: 此系统没有 CPU（软件）渲染器，因此使用 GPU。
+ja: このシステムにはCPU（ソフトウェア）描画がないため、GPUを使います。
+ko: 이 시스템에는 CPU(소프트웨어) 렌더러가 없어 GPU를 사용해요.
+
+On
+da: Til
+de: An
+fr: Oui
+vi: Bật
+zh: 开
+ja: オン
+ko: 켬
+
+Off
+da: Fra
+de: Aus
+fr: Non
+vi: Tắt
+zh: 关
+ja: オフ
+ko: 끔
+
+Native (window size)
+da: Vinduets størrelse
+de: Fenstergröße
+fr: Taille de la fenêtre
+vi: Theo kích thước cửa sổ
+zh: 原生（窗口大小）
+ja: ウィンドウに合わせる
+ko: 창 크기에 맞춤
+
+Windowed
+da: Vindue
+de: Fenster
+fr: Fenêtré
+vi: Cửa sổ
+zh: 窗口
+ja: ウィンドウ
+ko: 창 모드
+
+Borderless fullscreen
+da: Fuld skærm uden kant
+de: Vollbild ohne Rahmen
+fr: Plein écran sans bordure
+vi: Toàn màn hình không viền
+zh: 无边框全屏
+ja: ボーダーレス全画面
+ko: 테두리 없는 전체 화면
+
+Exclusive fullscreen
+da: Eksklusiv fuld skærm
+de: Exklusives Vollbild
+fr: Plein écran exclusif
+vi: Toàn màn hình độc quyền
+zh: 独占全屏
+ja: 排他的全画面
+ko: 독점 전체 화면
+
+Automatic
+da: Automatisk
+de: Automatisch
+fr: Automatique
+vi: Tự động
+zh: 自动
+ja: 自動
+ko: 자동
+
+GPU: high performance
+da: GPU: høj ydelse
+de: GPU: hohe Leistung
+fr: GPU : hautes performances
+vi: GPU: hiệu năng cao
+zh: GPU：高性能
+ja: GPU：高性能
+ko: GPU: 고성능
+
+GPU: power saving
+da: GPU: strømbesparende
+de: GPU: stromsparend
+fr: GPU : économie d’énergie
+vi: GPU: tiết kiệm điện
+zh: GPU：省电
+ja: GPU：省電力
+ko: GPU: 절전
+
+CPU (software rendering)
+da: CPU (softwaregrafik)
+de: CPU (Software-Grafik)
+fr: CPU (rendu logiciel)
+vi: CPU (kết xuất phần mềm)
+zh: CPU（软件渲染）
+ja: CPU（ソフトウェア描画）
+ko: CPU (소프트웨어 렌더링)
+
+Low
+da: Lav
+de: Niedrig
+fr: Bas
+vi: Thấp
+zh: 低
+ja: 低
+ko: 낮음
+
+Medium
+da: Mellem
+de: Mittel
+fr: Moyen
+vi: Vừa
+zh: 中
+ja: 中
+ko: 중간
+
+High
+da: Høj
+de: Hoch
+fr: Élevé
+vi: Cao
+zh: 高
+ja: 高
+ko: 높음
+
+Ultra
+da: Ultra
+de: Ultra
+fr: Ultra
+vi: Cực cao
+zh: 极高
+ja: 最高
+ko: 최고
+
+Custom
+da: Tilpasset
+de: Eigene Wahl
+fr: Personnalisé
+vi: Tùy chỉnh
+zh: 自定义
+ja: カスタム
+ko: 사용자 지정
+
+Low (1024)
+da: Lav (1024)
+de: Niedrig (1024)
+fr: Bas (1024)
+vi: Thấp (1024)
+zh: 低 (1024)
+ja: 低 (1024)
+ko: 낮음 (1024)
+
+High (2048)
+da: Høj (2048)
+de: Hoch (2048)
+fr: Élevé (2048)
+vi: Cao (2048)
+zh: 高 (2048)
+ja: 高 (2048)
+ko: 높음 (2048)
+
+Ultra (4096)
+da: Ultra (4096)
+de: Ultra (4096)
+fr: Ultra (4096)
+vi: Cực cao (4096)
+zh: 极高 (4096)
+ja: 最高 (4096)
+ko: 최고 (4096)
+
+Very far
+da: Meget langt væk
+de: Sehr weit weg
+fr: Très loin
+vi: Rất xa
+zh: 很远
+ja: とても遠い
+ko: 아주 멀리
+
+Far
+da: Langt væk
+de: Weit weg
+fr: Loin
+vi: Xa
+zh: 远
+ja: 遠い
+ko: 멀리
+
+zoom|Close
+da: Tæt på
+de: Nah
+fr: Près
+vi: Gần
+zh: 近
+ja: 近い
+ko: 가까이
+
+Very close
+da: Meget tæt på
+de: Sehr nah
+fr: Très près
+vi: Rất gần
+zh: 很近
+ja: とても近い
+ko: 아주 가까이
+
+I Pen
+da: I Pen
+de: I Stift
+fr: I Stylo
+vi: I Bút
+zh: I 画笔
+ja: I ペン
+ko: I 펜
+
+Release
+da: Tempo
+de: Tempo
+fr: Cadence
+vi: Tốc độ thả
+zh: 投放速度
+ja: 出る速さ
+ko: 나오는 속도
+
+Pause
+da: Pause
+de: Pause
+fr: Pause
+vi: Dừng
+zh: 暂停
+ja: 一時停止
+ko: 멈춤
+
+Fast
+da: Hurtigt
+de: Schnell
+fr: Rapide
+vi: Nhanh
+zh: 快进
+ja: はやく
+ko: 빠르게
+
+Normal
+da: Normal
+de: Normal
+fr: Normal
+vi: Thường
+zh: 正常
+ja: ふつう
+ko: 보통
+
+Burst all
+da: Spræng alle
+de: Alle sprengen
+fr: Tout exploser
+vi: Nổ hết
+zh: 全部爆破
+ja: 全員爆発
+ko: 모두 폭발
+
+Bursting
+da: Sprænger
+de: Es knallt
+fr: Ça explose
+vi: Đang nổ
+zh: 爆破中
+ja: 爆発中
+ko: 폭발 중
+
+Sure?
+da: Sikker?
+de: Sicher?
+fr: Sûr ?
+vi: Chắc chưa?
+zh: 确定？
+ja: 本当に？
+ko: 정말요?
+
+Hint
+da: Hjælp
+de: Tipp
+fr: Indice
+vi: Gợi ý
+zh: 提示
+ja: ヒント
+ko: 힌트
+
+Menu
+da: Menu
+de: Menü
+fr: Menu
+vi: Menu
+zh: 菜单
+ja: メニュー
+ko: 메뉴
+
+Out {0}   Home {1}/{2}   {3}
+da: Ude {0}   Hjemme {1}/{2}   {3}
+de: Draußen {0}   Daheim {1}/{2}   {3}
+fr: Dehors {0}   Rentrés {1}/{2}   {3}
+vi: Ngoài {0}   Về nhà {1}/{2}   {3}
+zh: 在外 {0}   到家 {1}/{2}   {3}
+ja: 外 {0}   帰宅 {1}/{2}   {3}
+ko: 밖 {0}   집 {1}/{2}   {3}
+
+Nothing to draw on there
+da: Der er intet at tegne på der
+de: Dort hält keine Tinte
+fr: Rien sur quoi dessiner ici
+vi: Chỗ đó không vẽ được
+zh: 那里没有可以画的地方
+ja: そこには描けません
+ko: 거기에는 그릴 수 없어요
+
+The bottle is empty
+da: Flasken er tom
+de: Die Flasche ist leer
+fr: La bouteille est vide
+vi: Lọ mực đã cạn
+zh: 墨水瓶空了
+ja: インクびんが空です
+ko: 잉크병이 비었어요
+
+Ink needs something to hold on to
+da: Blæk skal have noget at holde fast i
+de: Tinte braucht etwas, woran sie sich festhält
+fr: L’encre a besoin de s’accrocher à quelque chose
+vi: Mực cần có chỗ để bám vào
+zh: 墨水需要有东西可以附着
+ja: インクには支えが必要です
+ko: 잉크는 붙잡을 곳이 필요해요
+
+Save {0}
+da: Red {0}
+de: Rette {0}
+fr: Sauver {0}
+vi: Cứu {0}
+zh: 救出 {0}
+ja: 救出 {0}
+ko: 구하기 {0}
+
+Tools {0}/{1}
+da: Værktøj {0}/{1}
+de: Werkzeuge {0}/{1}
+fr: Outils {0}/{1}
+vi: Dụng cụ {0}/{1}
+zh: 工具 {0}/{1}
+ja: 道具 {0}/{1}
+ko: 도구 {0}/{1}
+
+No rewind
+da: Uden at spole
+de: Kein Zurück
+fr: Sans reculer
+vi: Không tua lại
+zh: 不倒回
+ja: 巻き戻しなし
+ko: 되감기 없이
+
+Time {0}/{1}
+da: Tid {0}/{1}
+de: Zeit {0}/{1}
+fr: Temps {0}/{1}
+vi: Giờ {0}/{1}
+zh: 时间 {0}/{1}
+ja: 時間 {0}/{1}
+ko: 시간 {0}/{1}
+
+You {0}   Ghost {1}
+da: Dig {0}   Genfærd {1}
+de: Du {0}   Geist {1}
+fr: Toi {0}   Fantôme {1}
+vi: Bạn {0}   Bóng ma {1}
+zh: 你 {0}   幽灵 {1}
+ja: あなた {0}   ゴースト {1}
+ko: 나 {0}   고스트 {1}
+
+{0} s faster than your ghost
+da: {0} s hurtigere end dit genfærd
+de: {0} s schneller als dein Geist
+fr: {0} s de mieux que ton fantôme
+vi: Nhanh hơn bóng ma {0} giây
+zh: 比你的幽灵快 {0} 秒
+ja: ゴーストより{0}秒速い
+ko: 고스트보다 {0}초 빨라요
+
+Neck and neck with your ghost
+da: Side om side med dit genfærd
+de: Kopf an Kopf mit deinem Geist
+fr: Au coude à coude avec ton fantôme
+vi: Ngang tài với bóng ma của bạn
+zh: 和你的幽灵不分上下
+ja: ゴーストと互角
+ko: 고스트와 막상막하
+
+{0} s behind your ghost
+da: {0} s efter dit genfærd
+de: {0} s hinter deinem Geist
+fr: {0} s de retard sur ton fantôme
+vi: Chậm hơn bóng ma {0} giây
+zh: 比你的幽灵慢 {0} 秒
+ja: ゴーストより{0}秒遅い
+ko: 고스트보다 {0}초 느려요
+
+Turning back the pages
+da: Bladrer tilbage
+de: Wir blättern zurück
+fr: On revient en arrière
+vi: Đang lật ngược trang
+zh: 正在往回翻页
+ja: ページを戻しています
+ko: 책장을 되넘기는 중
+
+Your clip is ready: {0}
+da: Dit klip er klar: {0}
+de: Dein Clip ist fertig: {0}
+fr: Ton clip est prêt : {0}
+vi: Đoạn phim đã xong: {0}
+zh: 短片已保存：{0}
+ja: 動画ができました：{0}
+ko: 영상이 준비됐어요: {0}
+
+The clip could not be saved: {0}
+da: Klippet kunne ikke gemmes: {0}
+de: Der Clip konnte nicht gespeichert werden: {0}
+fr: Le clip n’a pas pu être enregistré : {0}
+vi: Không lưu được đoạn phim: {0}
+zh: 无法保存短片：{0}
+ja: 動画を保存できませんでした：{0}
+ko: 영상을 저장하지 못했어요: {0}
+
+This browser cannot record clips.
+da: Denne browser kan ikke optage klip.
+de: Dieser Browser kann keine Clips aufnehmen.
+fr: Ce navigateur ne peut pas enregistrer de clips.
+vi: Trình duyệt này không quay phim được.
+zh: 此浏览器无法录制短片。
+ja: このブラウザでは録画できません。
+ko: 이 브라우저에서는 녹화할 수 없어요.
+
+The clip could not be recorded.
+da: Klippet kunne ikke optages.
+de: Der Clip konnte nicht aufgenommen werden.
+fr: Le clip n’a pas pu être enregistré.
+vi: Không quay được đoạn phim.
+zh: 无法录制短片。
+ja: 録画できませんでした。
+ko: 영상을 녹화하지 못했어요.
+
+Climb
+da: Klatr
+de: Klettern
+fr: Grimper
+vi: Leo
+zh: 攀爬
+ja: のぼる
+ko: 오르기
+
+Glide
+da: Svæv
+de: Gleiten
+fr: Planer
+vi: Lượn
+zh: 滑翔
+ja: 滑空
+ko: 활강
+
+Burst
+da: Spræng
+de: Sprengen
+fr: Exploser
+vi: Nổ
+zh: 爆破
+ja: 爆発
+ko: 폭발
+
+Block
+da: Bloker
+de: Blocken
+fr: Bloquer
+vi: Chặn
+zh: 阻挡
+ja: ブロック
+ko: 막기
+
+Stairs
+da: Trappe
+de: Treppe
+fr: Escalier
+vi: Bậc thang
+zh: 楼梯
+ja: 階段
+ko: 계단
+
+Bridge
+da: Bro
+de: Brücke
+fr: Pont
+vi: Cầu
+zh: 架桥
+ja: 橋
+ko: 다리
+
+Tunnel
+da: Tunnel
+de: Tunnel
+fr: Tunnel
+vi: Đào hầm
+zh: 隧道
+ja: トンネル
+ko: 터널
+
+Drill
+da: Bor
+de: Bohren
+fr: Forer
+vi: Khoan
+zh: 下钻
+ja: ドリル
+ko: 드릴
+
+Boost
+da: Løft
+de: Heben
+fr: Hisser
+vi: Nâng
+zh: 托举
+ja: 肩車
+ko: 목말
+
+Catch
+da: Grib
+de: Fangen
+fr: Rattraper
+vi: Đỡ
+zh: 接住
+ja: キャッチ
+ko: 받기
+
+Scales any wall. Lasts forever.
+da: Klatrer op ad enhver væg. Varer for evigt.
+de: Klettert jede Wand hoch. Hält für immer.
+fr: Escalade tous les murs. Pour toujours.
+vi: Leo được mọi bức tường. Có tác dụng mãi mãi.
+zh: 能爬上任何墙壁。永久有效。
+ja: どんな壁ものぼる。効果はずっと続く。
+ko: 어떤 벽이든 올라요. 계속 유지돼요.
+
+Opens a parachute, so any fall is safe. Lasts forever.
+da: Folder en faldskærm ud, så ethvert fald er sikkert. Varer for evigt.
+de: Öffnet einen Fallschirm, so ist jeder Sturz sicher. Hält für immer.
+fr: Ouvre un parachute : aucune chute n’est dangereuse. Pour toujours.
+vi: Mở dù nên rơi từ đâu cũng an toàn. Có tác dụng mãi mãi.
+zh: 打开降落伞，从多高落下都安全。永久有效。
+ja: パラシュートを開き、どんな高さから落ちても安全。効果はずっと続く。
+ko: 낙하산을 펴서 어디서 떨어져도 안전해요. 계속 유지돼요.
+
+Pops after 3 seconds and blasts the earth and rock around it.
+da: Springer efter 3 sekunder og sprænger jord og klippe omkring sig væk.
+de: Platzt nach 3 Sekunden und sprengt Erde und Fels ringsum weg.
+fr: Explose au bout de 3 secondes et pulvérise la terre et la roche autour.
+vi: Nổ sau 3 giây, phá đất và đá xung quanh.
+zh: 3 秒后爆炸，炸开周围的泥土和岩石。
+ja: 3秒後に爆発し、まわりの土と岩を吹き飛ばす。
+ko: 3초 뒤에 터지면서 주변의 흙과 바위를 날려요.
+
+Stands still and turns everyone around.
+da: Står stille og får alle til at vende om.
+de: Bleibt stehen und lässt alle umkehren.
+fr: Reste sur place et fait faire demi-tour à tout le monde.
+vi: Đứng yên và khiến mọi người quay lại.
+zh: 站着不动，让所有人掉头。
+ja: その場に立って、みんなを引き返させる。
+ko: 가만히 서서 모두를 돌려보내요.
+
+Builds 6 steps up and forward.
+da: Bygger 6 trin op og frem.
+de: Baut 6 Stufen nach vorn und oben.
+fr: Construit 6 marches vers le haut, droit devant.
+vi: Xây 6 bậc lên cao về phía trước.
+zh: 向前上方搭建 6 级台阶。
+ja: 前へ上へと6段の階段をつくる。
+ko: 앞으로 올라가는 계단 6칸을 만들어요.
+
+Lays 6 flat blocks ahead, even over lava and water.
+da: Lægger 6 flade blokke fremad, også over lava og vand.
+de: Legt 6 flache Steine nach vorn, auch über Lava und Wasser.
+fr: Pose 6 dalles devant lui, même au-dessus de la lave et de l’eau.
+vi: Lát 6 phiến phẳng về phía trước, kể cả trên dung nham và nước.
+zh: 向前铺 6 块平板，岩浆和水面上也可以。
+ja: 前へ平らに6枚の板をならべる。溶岩や水の上でも大丈夫。
+ko: 앞으로 평평한 블록 6개를 놓아요. 용암과 물 위에도 놓을 수 있어요.
+
+Digs straight ahead through earth.
+da: Graver lige frem gennem jord.
+de: Gräbt sich geradeaus durch die Erde.
+fr: Creuse la terre droit devant.
+vi: Đào thẳng về phía trước xuyên qua đất.
+zh: 在泥土中笔直向前挖。
+ja: 土の中をまっすぐ前へ掘る。
+ko: 흙을 뚫고 앞으로 곧장 파요.
+
+Drills straight down through earth.
+da: Borer lige ned gennem jord.
+de: Bohrt sich senkrecht durch die Erde.
+fr: Creuse la terre tout droit vers le bas.
+vi: Khoan thẳng xuống dưới xuyên qua đất.
+zh: 在泥土中笔直向下钻。
+ja: 土の中をまっすぐ下へ掘る。
+ko: 흙을 뚫고 아래로 곧장 파요.
+
+Helps everyone up a wall, 4 blocks high, until given other work.
+da: Hjælper alle op ad en væg på 4 blokke, indtil den får andet arbejde.
+de: Hilft allen eine 4 Blöcke hohe Wand hoch, bis es andere Arbeit bekommt.
+fr: Aide tout le monde à passer un mur de 4 blocs, jusqu’à ce qu’on lui donne un autre travail.
+vi: Giúp mọi người lên tường cao 4 khối, cho đến khi được giao việc khác.
+zh: 帮所有人登上 4 格高的墙，直到接到别的工作。
+ja: 高さ4ブロックの壁をのぼるみんなを手伝う。別の仕事をもらうまで続ける。
+ko: 다른 일을 받을 때까지 모두가 4칸 높이의 벽을 오르게 도와줘요.
+
+Holds a blanket, so anyone lands safely, until given other work.
+da: Holder et tæppe, så alle lander blødt, indtil den får andet arbejde.
+de: Hält eine Decke, damit alle weich landen, bis es andere Arbeit bekommt.
+fr: Tend une couverture pour que tout le monde atterrisse en douceur, jusqu’à ce qu’on lui donne un autre travail.
+vi: Căng tấm chăn để ai cũng tiếp đất an toàn, cho đến khi được giao việc khác.
+zh: 拉开毯子，让大家安全落地，直到接到别的工作。
+ja: 毛布を広げて、みんなを安全に受け止める。別の仕事をもらうまで続ける。
+ko: 다른 일을 받을 때까지 담요를 펼쳐 모두를 안전하게 받아 줘요.
+
+brave
+da: modig
+de: mutig
+fr: brave
+vi: dũng cảm
+zh: 勇敢
+ja: 勇敢
+ko: 용감함
+
+shy
+da: genert
+de: schüchtern
+fr: timide
+vi: nhút nhát
+zh: 害羞
+ja: 恥ずかしがり
+ko: 수줍음
+
+grumpy
+da: gnaven
+de: mürrisch
+fr: ronchon
+vi: cáu kỉnh
+zh: 爱抱怨
+ja: 怒りんぼ
+ko: 투덜이
+
+dreamy
+da: drømmende
+de: verträumt
+fr: tête en l’air
+vi: mơ mộng
+zh: 爱幻想
+ja: 夢見がち
+ko: 몽상가
+
+cheeky
+da: fræk
+de: frech
+fr: espiègle
+vi: tinh nghịch
+zh: 调皮
+ja: いたずら好き
+ko: 장난꾸러기
+
+tidy
+da: ordentlig
+de: ordentlich
+fr: impeccable
+vi: ngăn nắp
+zh: 爱整洁
+ja: きれい好き
+ko: 깔끔이
+
+On it!
+da: Klart!
+de: Bin dran!
+fr: J’y vais !
+vi: Để tôi!
+zh: 交给我！
+ja: まかせて！
+ko: 맡겨 줘!
+
+M-me?
+da: M-mig?
+de: I-ich?
+fr: M-moi ?
+vi: T-tôi á?
+zh: 我、我吗？
+ja: ぼ、ぼく？
+ko: 나, 나요?
+
+Fine.
+da: Okay så.
+de: Na gut.
+fr: Bon, d’accord.
+vi: Thôi được.
+zh: 行吧。
+ja: はいはい。
+ko: 알았어.
+
+Ooh, lovely.
+da: Åh, dejligt.
+de: Oh, wie schön.
+fr: Oh, joli.
+vi: Ồ, đẹp quá.
+zh: 哇，真好。
+ja: わあ、すてき。
+ko: 와, 멋지다.
+
+Watch this!
+da: Se lige her!
+de: Schaut mal her!
+fr: Regardez ça !
+vi: Xem này!
+zh: 看我的！
+ja: 見てて！
+ko: 이것 봐!
+
+By the book.
+da: Efter bogen.
+de: Streng nach Vorschrift.
+fr: Dans les règles.
+vi: Đúng quy trình.
+zh: 按规矩来。
+ja: 手順どおりに。
+ko: 규칙대로.
+
+For the crew!
+da: For holdet!
+de: Für die Truppe!
+fr: Pour l’équipe !
+vi: Vì cả đội!
+zh: 为了大家！
+ja: みんなのために！
+ko: 모두를 위해!
+
+Oh no. Oh no.
+da: Åh nej. Åh nej.
+de: Oh nein. Oh nein.
+fr: Oh non. Oh non.
+vi: Ôi không. Ôi không.
+zh: 不要啊，不要啊。
+ja: どうしよう、どうしよう。
+ko: 어떡해, 어떡해.
+
+Typical.
+da: Typisk.
+de: Typisch.
+fr: Typique.
+vi: Biết ngay mà.
+zh: 就知道会这样。
+ja: やっぱりね。
+ko: 그럼 그렇지.
+
+So sparkly...
+da: Hvor det glimter...
+de: Wie das funkelt...
+fr: Ça brille...
+vi: Lấp lánh quá...
+zh: 亮晶晶的……
+ja: きらきらしてる…
+ko: 반짝반짝해...
+
+Going out big!
+da: Det bliver stort!
+de: Das wird groß!
+fr: Un grand final !
+vi: Phải thật hoành tráng!
+zh: 来个大的！
+ja: 派手にいくよ！
+ko: 화려하게 간다!
+
+What a mess.
+da: Sikke et rod.
+de: So ein Durcheinander.
+fr: Quel désordre.
+vi: Bừa bộn quá.
+zh: 真是一团糟。
+ja: 散らかっちゃう。
+ko: 엉망이 되겠네.
+
+We made it!
+da: Vi klarede det!
+de: Geschafft!
+fr: On a réussi !
+vi: Tới nơi rồi!
+zh: 我们到了！
+ja: やったね！
+ko: 해냈다!
+
+Phew.
+da: Pyha.
+de: Puh.
+fr: Ouf.
+vi: Phù.
+zh: 呼。
+ja: ふう。
+ko: 휴.
+
+About time.
+da: Det var på tide.
+de: Wurde auch Zeit.
+fr: Pas trop tôt.
+vi: Mãi mới tới.
+zh: 总算到了。
+ja: やっとか。
+ko: 이제야 왔네.
+
+So pretty!
+da: Hvor er det smukt!
+de: Wie hübsch!
+fr: Que c’est beau !
+vi: Đẹp quá!
+zh: 真漂亮！
+ja: きれい！
+ko: 정말 예쁘다!
+
+Ta-da!
+da: Tada!
+de: Tadaa!
+fr: Et voilà !
+vi: Ta-da!
+zh: 锵锵！
+ja: じゃーん！
+ko: 짜잔!
+
+Right on time.
+da: Lige til tiden.
+de: Pünktlich wie immer.
+fr: Pile à l’heure.
+vi: Đúng giờ luôn.
+zh: 准时到达。
+ja: 時間ぴったり。
+ko: 딱 제시간이야.
+
+Faster!
+da: Hurtigere!
+de: Schneller!
+fr: Plus vite !
+vi: Nhanh nữa!
+zh: 再快点！
+ja: もっと速く！
+ko: 더 빨리!
+
+Is it safe?
+da: Er det sikkert?
+de: Ist das sicher?
+fr: C’est sûr ?
+vi: Có an toàn không?
+zh: 安全吗？
+ja: 大丈夫かな？
+ko: 안전한 거야?
+
+No seats?
+da: Ingen pladser?
+de: Keine Sitze?
+fr: Pas de sièges ?
+vi: Không có ghế à?
+zh: 没座位？
+ja: 席はないの？
+ko: 자리 없어?
+
+We're flying!
+da: Vi flyver!
+de: Wir fliegen!
+fr: On vole !
+vi: Mình đang bay!
+zh: 我们在飞！
+ja: 飛んでる！
+ko: 우리 날고 있어!
+
+Wheee!
+da: Juhuu!
+de: Juhuu!
+fr: Youpi !
+vi: Yeee!
+zh: 呜呼！
+ja: ひゃっほー！
+ko: 야호!
+
+Mind the gap.
+da: Pas på hullet.
+de: Vorsicht, Spalt.
+fr: Attention à la marche.
+vi: Coi chừng khe hở.
+zh: 小心空隙。
+ja: すき間に注意。
+ko: 틈새 조심.
+
+Keep up, {0}!
+da: Følg med, {0}!
+de: Komm mit, {0}!
+fr: On suit, {0} !
+vi: Theo kịp nhé, {0}!
+zh: 跟上，{0}！
+ja: {0}、おくれないで！
+ko: {0}, 잘 따라와!
+
+Nice view, {0}.
+da: Flot udsigt, {0}.
+de: Schöne Aussicht, {0}.
+fr: Belle vue, {0}.
+vi: Cảnh đẹp nhỉ, {0}.
+zh: 风景真好，{0}。
+ja: いい眺めだね、{0}。
+ko: 경치 좋다, {0}.
+
+Remember home, {0}?
+da: Kan du huske derhjemme, {0}?
+de: Weißt du noch, zu Hause, {0}?
+fr: Tu te souviens de chez nous, {0} ?
+vi: Còn nhớ nhà không, {0}?
+zh: 还记得家吗，{0}？
+ja: 家のこと覚えてる、{0}？
+ko: 집 기억나, {0}?
+
+After you, {0}.
+da: Efter dig, {0}.
+de: Nach dir, {0}.
+fr: Après toi, {0}.
+vi: Mời {0} đi trước.
+zh: 你先请，{0}。
+ja: お先にどうぞ、{0}。
+ko: 먼저 가, {0}.
+
+Run!
+da: Løb!
+de: Lauft!
+fr: Courez !
+vi: Chạy đi!
+zh: 快跑！
+ja: 逃げろ！
+ko: 도망쳐!
+
+Wait for me, {0}!
+da: Vent på mig, {0}!
+de: Warte auf mich, {0}!
+fr: Attends-moi, {0} !
+vi: Chờ với, {0}!
+zh: 等等我，{0}！
+ja: 待って、{0}！
+ko: 같이 가, {0}!
+
+Fresh ink!
+da: Frisk blæk!
+de: Frische Tinte!
+fr: De l’encre fraîche !
+vi: Mực mới!
+zh: 新鲜的墨水！
+ja: できたてのインク！
+ko: 새 잉크다!
+
+Aaaah!
+da: Aaaah!
+de: Aaaah!
+fr: Aaaah !
+vi: Aaaa!
+zh: 啊啊啊！
+ja: うわあああ！
+ko: 으아아!
+
+{0} and {1}
+da: {0} og {1}
+de: {0} und {1}
+fr: {0} et {1}
+vi: {0} và {1}
+zh: {0}和{1}
+ja: {0}と{1}
+ko: {0}, {1}
+
+{0}, {1} and {2} more
+da: {0}, {1} og {2} til
+de: {0}, {1} und {2} mehr
+fr: {0}, {1} et {2} de plus
+vi: {0}, {1} và {2} nữa
+zh: {0}、{1}等另外 {2} 个
+ja: {0}、{1}とあと{2}
+ko: {0}, {1} 외 {2}
+
+{0} turned to ink. Rewind to save them.
+da: Blev til blæk: {0}. Spol tilbage for at redde dem.
+de: Zu Tinte geworden: {0}. Dreh die Zeit zurück, um sie zu retten.
+fr: Changés en encre : {0}. Reviens en arrière pour les sauver.
+vi: {0} đã hóa thành mực. Tua lại để cứu họ.
+zh: {0}化成了墨水。倒回时间去救他们吧。
+ja: {0}がインクになりました。巻き戻して助けよう。
+ko: 잉크가 되었어요: {0}. 되감아서 구해 주세요.
+
+Everybody made it. Not one friend left behind.
+da: Alle klarede det. Ikke én ven blev efterladt.
+de: Alle haben es geschafft. Niemand blieb zurück.
+fr: Tout le monde est arrivé. Personne n’est resté derrière.
+vi: Tất cả đã về tới nơi. Không ai bị bỏ lại.
+zh: 大家都到了，一个朋友也没落下。
+ja: 全員たどり着きました。仲間はひとりも欠けていません。
+ko: 모두 도착했어요. 남겨진 친구는 없어요.
+
+{0} turned to ink for the others.
+da: Blev til blæk for de andre: {0}.
+de: Für die anderen zu Tinte geworden: {0}.
+fr: Changés en encre pour les autres : {0}.
+vi: {0} đã hóa thành mực vì mọi người.
+zh: {0}为了大家化成了墨水。
+ja: {0}がみんなのためにインクになりました。
+ko: 친구들을 위해 잉크가 되었어요: {0}.
+
+{0} joined your crew of {1}.
+da: Nye på dit hold på {1}: {0}.
+de: Neu in deiner {1}er-Truppe: {0}.
+fr: Ton équipe de {1} accueille {0}.
+vi: {0} đã gia nhập đội {1} thành viên của bạn.
+zh: {0}加入了你的队伍，现在共 {1} 个成员。
+ja: {0}がクルーに加わり、全部で{1}になりました。
+ko: 새 팀원: {0}. 이제 모두 {1}명이에요.
+
+New in the wardrobe: {0}.
+da: Nyt i garderoben: {0}.
+de: Neu im Kleiderschrank: {0}.
+fr: Du nouveau dans la garde-robe : {0}.
+vi: Mới trong tủ đồ: {0}.
+zh: 衣橱新品：{0}。
+ja: ワードローブに新着：{0}。
+ko: 옷장에 새로 들어왔어요: {0}.
+
+{0} has now seen {1} cities with you.
+da: {0} har nu set {1} byer sammen med dig.
+de: {0} hat mit dir jetzt {1} Städte gesehen.
+fr: {0} a maintenant vu {1} villes avec toi.
+vi: {0} đã cùng bạn đi qua {1} thành phố.
+zh: {0}已经和你一起看过 {1} 座城市。
+ja: {0}はあなたと{1}つの街を見てきました。
+ko: {0}: 지금까지 함께 본 도시가 {1}곳이에요.
+
+ · friend of {0}
+da:  · ven med {0}
+de:  · befreundet mit {0}
+fr:  · copain de {0}
+vi:  · bạn của {0}
+zh:  · {0}的朋友
+ja:  · {0}の友だち
+ko:  · {0}의 친구
+
+ · {0} cities
+da:  · {0} byer
+de:  · {0} Städte
+fr:  · {0} villes
+vi:  · {0} thành phố
+zh:  · {0} 座城市
+ja:  · {0}つの街
+ko:  · 도시 {0}곳
+
+, 
+da: , 
+de: , 
+fr: , 
+vi: , 
+zh: 、
+ja: 、
+ko: , 
+
+Nobody yet. Every zemming you bring home joins your crew, and travels on with you to the next city.
+da: Ingen endnu. Hver zemming, du får hjem, kommer med på holdet og rejser med dig til næste by.
+de: Noch niemand. Jeder Zemming, den du nach Hause bringst, kommt in deine Truppe und reist mit dir in die nächste Stadt.
+fr: Personne pour l’instant. Chaque Zemming ramené à la maison rejoint ton équipe et voyage avec toi vers la ville suivante.
+vi: Chưa có ai. Mỗi Zemming bạn đưa về nhà sẽ vào đội và cùng bạn đi tới thành phố tiếp theo.
+zh: 还没有成员。你带回家的每个 Zemming 都会加入队伍，和你一起前往下一座城市。
+ja: まだ誰もいません。家まで導いたZemmingはクルーに加わり、次の街へいっしょに旅をします。
+ko: 아직 아무도 없어요. 집으로 데려온 Zemming은 모두 팀에 들어와 다음 도시로 함께 떠나요.
+
+{0} of {1} have joined
+da: {0} af {1} er med
+de: {0} von {1} sind dabei
+fr: {0} sur {1} ont rejoint l’équipe
+vi: Đã có {0}/{1} thành viên
+zh: 已加入 {0}/{1}
+ja: {1}中{0}が参加
+ko: {1} 중 {0} 합류
+
+{0}, from {1}
+da: {0}, fra {1}
+de: {0}, aus {1}
+fr: {0}, {1}
+vi: {0}, từ {1}
+zh: {0}，来自{1}
+ja: {0}、{1}出身
+ko: {0}, {1} 출신
+
+Page {0} of {1}
+da: Side {0} af {1}
+de: Seite {0} von {1}
+fr: Page {0} sur {1}
+vi: Trang {0}/{1}
+zh: 第 {0}/{1} 页
+ja: {0}/{1}ページ
+ko: {0}/{1}쪽
+
+Not forgotten: {0}.
+da: Ikke glemt: {0}.
+de: Unvergessen: {0}.
+fr: On ne les oublie pas : {0}.
+vi: Mãi nhớ: {0}.
+zh: 永不忘记：{0}。
+ja: 忘れないよ：{0}。
+ko: 잊지 않을게요: {0}.
+
+Not forgotten: {0} and {1} more.
+da: Ikke glemt: {0} og {1} til.
+de: Unvergessen: {0} und {1} mehr.
+fr: On ne les oublie pas : {0} et {1} de plus.
+vi: Mãi nhớ: {0} và {1} nữa.
+zh: 永不忘记：{0}和另外 {1} 个伙伴。
+ja: 忘れないよ：{0}とあと{1}。
+ko: 잊지 않을게요: {0} 외 {1}.
+
+From {0}, friend of {1}. Always {2}.
+da: Fra {0}, ven med {1}. Altid {2}.
+de: Aus {0}, befreundet mit {1}. Immer {2}.
+fr: Ville : {0}. Meilleur copain : {1}. Caractère : {2}.
+vi: Đến từ {0}, bạn của {1}. Luôn {2}.
+zh: 来自{0}，{1}的朋友。性格：{2}。
+ja: {0}出身、{1}の友だち。性格：{2}。
+ko: {0} 출신, {1}의 친구. 성격: {2}.
+
+From {0}. Always {1}.
+da: Fra {0}. Altid {1}.
+de: Aus {0}. Immer {1}.
+fr: Ville : {0}. Caractère : {1}.
+vi: Đến từ {0}. Luôn {1}.
+zh: 来自{0}。性格：{1}。
+ja: {0}出身。性格：{1}。
+ko: {0} 출신. 성격: {1}.
+
+Got home in {0}.
+da: Kom hjem i {0}.
+de: Heimgekommen in {0}.
+fr: Retour à la maison : {0}.
+vi: Đã về nhà ở {0}.
+zh: 到家的城市：{0}。
+ja: 帰れた街：{0}。
+ko: 집에 도착한 도시: {0}.
+
+As the city does
+da: Som byen gør
+de: Wie in der Stadt üblich
+fr: Comme la ville
+vi: Theo thành phố
+zh: 跟随城市
+ja: 街に合わせる
+ko: 도시에 맞춤
+
+Outfit
+da: Tøj
+de: Outfit
+fr: Tenue
+vi: Trang phục
+zh: 服装
+ja: 服
+ko: 옷
+
+Hat
+da: Hat
+de: Hut
+fr: Chapeau
+vi: Mũ
+zh: 帽子
+ja: 帽子
+ko: 모자
+
+Dance
+da: Dans
+de: Tanz
+fr: Danse
+vi: Điệu nhảy
+zh: 舞蹈
+ja: ダンス
+ko: 춤
+
+Goes with the outfit
+da: Passer til tøjet
+de: Passend zum Outfit
+fr: Assorti à la tenue
+vi: Hợp với trang phục
+zh: 搭配服装
+ja: 服に合わせる
+ko: 옷에 맞춤
+
+No hat
+da: Ingen hat
+de: Kein Hut
+fr: Sans chapeau
+vi: Không đội mũ
+zh: 不戴帽子
+ja: 帽子なし
+ko: 모자 없음
+
+{0}: {1} to pick from
+da: {0}: {1} at vælge imellem
+de: {0}: {1} zur Auswahl
+fr: {0} : {1} au choix
+vi: {0}: có {1} để chọn
+zh: {0}：{1} 种可选
+ja: {0}：{1}種類から選べる
+ko: {0}: {1}개 중 선택
+
+Those you dress travel first, and keep it on at Christmas too.
+da: Dem, du klæder på, rejser først og beholder tøjet på, også til jul.
+de: Wen du einkleidest, der reist zuerst und behält alles auch an Weihnachten an.
+fr: Ceux que tu habilles voyagent en premier et gardent leur tenue même à Noël.
+vi: Ai được bạn mặc đồ sẽ đi trước, và vẫn mặc nguyên cả dịp Giáng sinh.
+zh: 你打扮过的成员会最先出发，圣诞节也会一直穿着。
+ja: 着せ替えたメンバーは先頭で旅をし、クリスマスもその服のままです。
+ko: 꾸며 준 팀원이 먼저 떠나고, 크리스마스에도 그대로 입어요.
+
+The same for everyone
+da: Det samme til alle
+de: Das Gleiche für alle
+fr: Pareil pour tout le monde
+vi: Cả đội như nhau
+zh: 全员统一
+ja: 全員おそろい
+ko: 모두 똑같이
+
+The wardrobe
+da: Garderoben
+de: Der Kleiderschrank
+fr: La garde-robe
+vi: Tủ đồ
+zh: 衣橱
+ja: ワードローブ
+ko: 옷장
+
+Outfits, hats and dances from nine cities wait here for your crew.
+da: Tøj, hatte og danse fra ni byer venter her på dit hold.
+de: Outfits, Hüte und Tänze aus neun Städten warten hier auf deine Truppe.
+fr: Des tenues, des chapeaux et des danses de neuf villes attendent ton équipe ici.
+vi: Trang phục, mũ và điệu nhảy từ chín thành phố đang chờ đội của bạn.
+zh: 九座城市的服装、帽子和舞蹈，都在这里等着你的队伍。
+ja: 9つの街の服、帽子、ダンスがクルーを待っています。
+ko: 아홉 도시의 옷과 모자, 춤이 여러분의 팀을 기다려요.
+
+Collection
+da: Samling
+de: Sammlung
+fr: Collection
+vi: Bộ sưu tập
+zh: 收藏
+ja: コレクション
+ko: 컬렉션
+
+{0} of {1} won
+da: {0} af {1} vundet
+de: {0} von {1} gewonnen
+fr: {0} sur {1} gagnés
+vi: Đã nhận {0}/{1}
+zh: 已获得 {0}/{1}
+ja: {1}中{0}獲得
+ko: {1}개 중 {0}개 획득
+
+{0} of {1} won, {2} new
+da: {0} af {1} vundet, {2} nyt
+de: {0} von {1} gewonnen, {2} neu
+fr: {0} sur {1} gagnés (nouveau : {2})
+vi: Đã nhận {0}/{1}, {2} mới
+zh: 已获得 {0}/{1}，{2} 件新品
+ja: {1}中{0}獲得、新着{2}
+ko: {1}개 중 {0}개 획득, 새 항목 {2}
+
+Next: {0}. {1} in {2}.
+da: Næste: {0}. {1} i {2}.
+de: Als Nächstes: {0}. {1} in {2}.
+fr: Ensuite : {0}. {1} ({2}).
+vi: Tiếp theo: {0}. {1} ở {2}.
+zh: 下一件：{0}。{2}：{1}。
+ja: 次は{0}。{2}で{1}。
+ko: 다음: {0}. {2}: {1}.
+
+Pick something you have won to put it on.
+da: Vælg noget, du har vundet, for at tage det på.
+de: Wähle etwas Gewonnenes, um es anzuziehen.
+fr: Choisis quelque chose que tu as gagné pour le porter.
+vi: Chọn món bạn đã nhận để mặc.
+zh: 选一件已获得的物品穿上。
+ja: 獲得したものを選ぶと身につけます。
+ko: 획득한 것을 골라 입혀 보세요.
+
+Bring somebody home first, then dress them up here.
+da: Få først nogen hjem, og klæd dem så på her.
+de: Bring erst jemanden nach Hause, dann kannst du ihn hier einkleiden.
+fr: Ramène d’abord quelqu’un à la maison, puis habille-le ici.
+vi: Hãy đưa ai đó về nhà trước, rồi mặc đồ cho họ ở đây.
+zh: 先带一个伙伴回家，再来这里打扮。
+ja: まず誰かを家まで導いてから、ここで着せ替えよう。
+ko: 먼저 누군가를 집으로 데려온 뒤 여기서 꾸며 주세요.
+
+Outfit and hat
+da: Tøj og hat
+de: Outfit und Hut
+fr: Tenue et chapeau
+vi: Trang phục và mũ
+zh: 服装和帽子
+ja: 服と帽子
+ko: 옷과 모자
+
+New! {0}
+da: Nyt! {0}
+de: Neu! {0}
+fr: Nouveau ! {0}
+vi: Mới! {0}
+zh: 新！{0}
+ja: 新着！{0}
+ko: 새것! {0}
+
+Finish a level
+da: Klar en bane
+de: Schaffe ein Level
+fr: Termine un niveau
+vi: Hoàn thành một màn
+zh: 完成一个关卡
+ja: 1レベルをクリア
+ko: 레벨 1개 끝내기
+
+Finish {0} levels
+da: Klar {0} baner
+de: Schaffe {0} Level
+fr: Termine {0} niveaux
+vi: Hoàn thành {0} màn
+zh: 完成 {0} 个关卡
+ja: {0}レベルをクリア
+ko: 레벨 {0}개 끝내기
+
+Finish the landmark
+da: Klar vartegnet
+de: Schaffe das Wahrzeichen
+fr: Termine le monument
+vi: Hoàn thành màn danh thắng
+zh: 完成地标关卡
+ja: 名所をクリア
+ko: 명소 레벨 끝내기
+
+Finish every level
+da: Klar alle baner
+de: Schaffe alle Level
+fr: Termine tous les niveaux
+vi: Hoàn thành mọi màn
+zh: 完成所有关卡
+ja: 全レベルをクリア
+ko: 모든 레벨 끝내기
+
+Finish {0}
+da: Klar {0}
+de: Schaffe {0}
+fr: Termine {0}
+vi: Hoàn thành {0}
+zh: 完成{0}
+ja: {0}をクリア
+ko: {0} 끝내기
+
+Sailor
+da: Sømand
+de: Matrose
+fr: Marinière
+vi: Thủy thủ
+zh: 水手服
+ja: 水兵服
+ko: 선원복
+
+Alsace dress
+da: Alsacekjole
+de: Elsässer Tracht
+fr: Robe alsacienne
+vi: Váy Alsace
+zh: 阿尔萨斯裙
+ja: アルザスのドレス
+ko: 알자스 드레스
+
+Red beret
+da: Rød baret
+de: Rote Baskenmütze
+fr: Béret rouge
+vi: Mũ nồi đỏ
+zh: 红色贝雷帽
+ja: 赤いベレー帽
+ko: 빨간 베레모
+
+Great black bow
+da: Stor sort sløjfe
+de: Große schwarze Schleife
+fr: Grand nœud noir
+vi: Nơ đen lớn
+zh: 黑色大蝴蝶结
+ja: 大きな黒いリボン
+ko: 커다란 검은 리본
+
+Tower beret
+da: Tårnbaret
+de: Turm-Baskenmütze
+fr: Béret tour Eiffel
+vi: Mũ nồi tháp Eiffel
+zh: 铁塔贝雷帽
+ja: 塔のベレー帽
+ko: 에펠탑 베레모
+
+Liberty cap
+da: Frihedshue
+de: Freiheitsmütze
+fr: Bonnet phrygien
+vi: Mũ tự do
+zh: 自由帽
+ja: 自由の帽子
+ko: 자유의 모자
+
+Can-can
+da: Cancan
+de: Cancan
+fr: Cancan
+vi: Can-can
+zh: 康康舞
+ja: カンカン
+ko: 캉캉
+
+Royal guard
+da: Kongelig garder
+de: Königliche Garde
+fr: Garde royale
+vi: Vệ binh hoàng gia
+zh: 皇家卫兵
+ja: 近衛兵
+ko: 왕실 근위병
+
+Pearly queen
+da: Perledronning
+de: Perlenkönigin
+fr: Reine des perles
+vi: Nữ hoàng ngọc trai
+zh: 珍珠女王
+ja: パーリークイーン
+ko: 진주 여왕
+
+Bearskin
+da: Bjørneskindshue
+de: Bärenfellmütze
+fr: Bonnet à poils
+vi: Mũ lông gấu
+zh: 熊皮帽
+ja: 熊毛帽
+ko: 곰털 모자
+
+Feather hat
+da: Fjerhat
+de: Federhut
+fr: Chapeau à plumes
+vi: Mũ lông vũ
+zh: 羽毛帽
+ja: 羽根の帽子
+ko: 깃털 모자
+
+Double-decker
+da: Dobbeltdækker
+de: Doppeldecker
+fr: Bus à impériale
+vi: Xe buýt hai tầng
+zh: 双层巴士
+ja: 2階建てバス
+ko: 이층 버스
+
+Rocket hat
+da: Rakethat
+de: Raketenhut
+fr: Chapeau fusée
+vi: Mũ pháo hoa
+zh: 火箭帽
+ja: ロケット帽
+ko: 로켓 모자
+
+Knees-up
+da: Knees-up
+de: Knees-up
+fr: Knees-up
+vi: Knees-up
+zh: 高抬腿舞
+ja: ニーズアップ
+ko: 니즈업
+
+Centurion
+da: Centurion
+de: Zenturio
+fr: Centurion
+vi: Bách phu trưởng
+zh: 百夫长
+ja: 百人隊長
+ko: 백인대장
+
+Ciociara
+da: Ciociara
+de: Ciociara
+fr: Ciociara
+vi: Ciociara
+zh: 乔恰拉民俗装
+ja: チョチャーラ
+ko: 초차라 전통 옷
+
+Crested helmet
+da: Hjelm med fjerbusk
+de: Helm mit Federbusch
+fr: Casque à panache
+vi: Mũ giáp có mào
+zh: 羽冠头盔
+ja: 飾り付きかぶと
+ko: 깃 장식 투구
+
+Headcloth
+da: Hovedtørklæde
+de: Kopftuch
+fr: Coiffe
+vi: Khăn trùm đầu
+zh: 头巾
+ja: 頭巾
+ko: 머릿수건
+
+Dropped gelato
+da: Tabt gelato
+de: Gefallenes Eis
+fr: Glace renversée
+vi: Kem gelato rơi
+zh: 掉落的冰淇淋
+ja: 落ちたジェラート
+ko: 떨어진 젤라토
+
+Beach parasol
+da: Strandparasol
+de: Sonnenschirm
+fr: Parasol de plage
+vi: Dù bãi biển
+zh: 沙滩伞
+ja: ビーチパラソル
+ko: 비치 파라솔
+
+Tarantella
+da: Tarantella
+de: Tarantella
+fr: Tarentelle
+vi: Tarantella
+zh: 塔兰泰拉舞
+ja: タランテラ
+ko: 타란텔라
+
+Red waistcoat
+da: Rød vest
+de: Rote Weste
+fr: Gilet rouge
+vi: Áo gi lê đỏ
+zh: 红马甲
+ja: 赤いベスト
+ko: 빨간 조끼
+
+Shawl and apron
+da: Sjal og forklæde
+de: Schultertuch und Schürze
+fr: Châle et tablier
+vi: Khăn choàng và tạp dề
+zh: 披肩和围裙
+ja: ショールとエプロン
+ko: 숄과 앞치마
+
+Knitted cap
+da: Strikhue
+de: Strickmütze
+fr: Bonnet tricoté
+vi: Mũ len
+zh: 针织帽
+ja: ニット帽
+ko: 털모자
+
+Bonnet
+da: Kyse
+de: Haube
+fr: Coiffe à rubans
+vi: Mũ vải
+zh: 系带软帽
+ja: ボンネット
+ko: 보닛
+
+Proud swan
+da: Stolt svane
+de: Stolzer Schwan
+fr: Cygne fier
+vi: Thiên nga kiêu hãnh
+zh: 骄傲的天鹅
+ja: 誇り高い白鳥
+ko: 당당한 백조
+
+Crown of candles
+da: Luciakrone
+de: Lichterkrone
+fr: Couronne de bougies
+vi: Vương miện nến
+zh: 蜡烛花冠
+ja: ろうそくの冠
+ko: 촛불 왕관
+
+Harbour reel
+da: Havnereel
+de: Hafentanz
+fr: Ronde du port
+vi: Điệu nhảy bến cảng
+zh: 港口里尔舞
+ja: 港のリール
+ko: 항구의 릴 춤
+
+Festival coat
+da: Festivaljakke
+de: Festjacke
+fr: Veste de fête
+vi: Áo khoác lễ hội
+zh: 祭典外褂
+ja: 祭りのはっぴ
+ko: 축제 겉옷
+
+Kimono
+da: Kimono
+de: Kimono
+fr: Kimono
+vi: Kimono
+zh: 和服
+ja: 着物
+ko: 기모노
+
+Festival headband
+da: Festivalpandebånd
+de: Fest-Stirnband
+fr: Bandeau de fête
+vi: Khăn buộc đầu lễ hội
+zh: 祭典头带
+ja: 祭りのはちまき
+ko: 축제 머리띠
+
+Hair flowers
+da: Hårblomster
+de: Haarblumen
+fr: Fleurs de cheveux
+vi: Hoa cài tóc
+zh: 发花
+ja: 髪飾りの花
+ko: 머리 꽃
+
+Lucky cat
+da: Lykkekat
+de: Glückskatze
+fr: Chat porte-bonheur
+vi: Mèo thần tài
+zh: 招财猫
+ja: 招き猫
+ko: 복고양이
+
+Cherry blossom
+da: Kirsebærblomst
+de: Kirschblüte
+fr: Fleurs de cerisier
+vi: Hoa anh đào
+zh: 樱花
+ja: 桜
+ko: 벚꽃
+
+Bon dance
+da: Bon-dans
+de: Bon-Tanz
+fr: Danse du Bon
+vi: Múa Bon
+zh: 盂兰盆舞
+ja: 盆踊り
+ko: 본오도리
+
+Scholar's hanbok
+da: Lærds hanbok
+de: Gelehrten-Hanbok
+fr: Hanbok de lettré
+vi: Hanbok nho sinh
+zh: 书生韩服
+ja: 学者の韓服
+ko: 선비 한복
+
+Rainbow hanbok
+da: Regnbuehanbok
+de: Regenbogen-Hanbok
+fr: Hanbok arc-en-ciel
+vi: Hanbok cầu vồng
+zh: 彩虹韩服
+ja: 虹色の韓服
+ko: 색동 한복
+
+Horsehair hat
+da: Hestehårshat
+de: Rosshaarhut
+fr: Chapeau de crin
+vi: Mũ lông ngựa
+zh: 马尾帽
+ja: 馬の毛の帽子
+ko: 갓
+
+Jewelled cap
+da: Juvelbesat hue
+de: Juwelenkappe
+fr: Coiffe à bijoux
+vi: Mũ đính ngọc
+zh: 宝石小冠
+ja: 宝石の帽子
+ko: 족두리
+
+Tiger cub
+da: Tigerunge
+de: Tigerbaby
+fr: Bébé tigre
+vi: Hổ con
+zh: 小老虎
+ja: 子トラ
+ko: 아기 호랑이
+
+Moon rabbit
+da: Månekanin
+de: Mondhase
+fr: Lapin de lune
+vi: Thỏ ngọc
+zh: 月兔
+ja: 月のうさぎ
+ko: 달토끼
+
+Fan dance
+da: Viftedans
+de: Fächertanz
+fr: Danse des éventails
+vi: Múa quạt
+zh: 扇子舞
+ja: 扇の舞
+ko: 부채춤
+
+Bazaar vest
+da: Basarvest
+de: Basarweste
+fr: Gilet du bazar
+vi: Áo gi lê chợ Bazaar
+zh: 集市马甲
+ja: バザールのベスト
+ko: 바자르 조끼
+
+Caftan
+da: Kaftan
+de: Kaftan
+fr: Caftan
+vi: Áo caftan
+zh: 卡夫坦长袍
+ja: カフタン
+ko: 카프탄
+
+Fez
+da: Fez
+de: Fes
+fr: Fez
+vi: Mũ fez
+zh: 菲斯帽
+ja: フェズ帽
+ko: 페즈
+
+Veiled cap
+da: Hue med slør
+de: Kappe mit Schleier
+fr: Coiffe à voile
+vi: Mũ có mạng che
+zh: 面纱小帽
+ja: ベール付き帽子
+ko: 베일 모자
+
+Glass of tea
+da: Glas te
+de: Glas Tee
+fr: Verre de thé
+vi: Ly trà
+zh: 一杯红茶
+ja: グラスのお茶
+ko: 유리잔 홍차
+
+Giant tulip
+da: Kæmpetulipan
+de: Riesentulpe
+fr: Tulipe géante
+vi: Hoa tulip khổng lồ
+zh: 巨型郁金香
+ja: 巨大チューリップ
+ko: 거대 튤립
+
+Halay
+da: Halay
+de: Halay
+fr: Halay
+vi: Halay
+zh: 哈莱舞
+ja: ハライ
+ko: 할라이
+
+Tang jacket
+da: Tangjakke
+de: Tang-Jacke
+fr: Veste Tang
+vi: Áo Đường
+zh: 唐装
+ja: 唐装
+ko: 당나라풍 재킷
+
+Qipao
+da: Qipao
+de: Qipao
+fr: Qipao
+vi: Sườn xám
+zh: 旗袍
+ja: チャイナドレス
+ko: 치파오
+
+Melon cap
+da: Melonkalot
+de: Melonenkappe
+fr: Calotte melon
+vi: Mũ quả dưa
+zh: 瓜皮帽
+ja: 瓜皮帽
+ko: 과피모
+
+Peony buns
+da: Pæonknolde
+de: Pfingstrosen-Dutts
+fr: Chignons pivoine
+vi: Búi tóc mẫu đơn
+zh: 牡丹发髻
+ja: 牡丹のお団子
+ko: 모란 만두머리
+
+Sleepy panda
+da: Søvnig panda
+de: Schläfriger Panda
+fr: Panda endormi
+vi: Gấu trúc buồn ngủ
+zh: 瞌睡熊猫
+ja: ねむいパンダ
+ko: 졸린 판다
+
+Dragon boat
+da: Dragebåd
+de: Drachenboot
+fr: Bateau-dragon
+vi: Thuyền rồng
+zh: 龙舟
+ja: ドラゴンボート
+ko: 용선
+
+Ribbon dance
+da: Bånddans
+de: Bändertanz
+fr: Danse du ruban
+vi: Múa lụa
+zh: 彩带舞
+ja: リボンの舞
+ko: 리본 춤
+
+Blue ao dai
+da: Blå ao dai
+de: Blauer Ao Dai
+fr: Ao dai bleu
+vi: Áo dài xanh
+zh: 蓝色奥黛
+ja: 青いアオザイ
+ko: 파란 아오자이
+
+Yellow ao dai
+da: Gul ao dai
+de: Gelber Ao Dai
+fr: Ao dai jaune
+vi: Áo dài vàng
+zh: 黄色奥黛
+ja: 黄色いアオザイ
+ko: 노란 아오자이
+
+Silk turban
+da: Silketurban
+de: Seidenturban
+fr: Turban de soie
+vi: Khăn đóng
+zh: 丝绸头巾
+ja: 絹のターバン
+ko: 비단 터번
+
+Non la
+da: Non la
+de: Non La
+fr: Non la
+vi: Nón lá
+zh: 越南斗笠
+ja: ノンラー
+ko: 논라
+
+Lake turtle
+da: Søskildpadde
+de: Seeschildkröte
+fr: Tortue du lac
+vi: Rùa Hồ Gươm
+zh: 湖中老龟
+ja: 湖の亀
+ko: 호수 거북
+
+Kumquat tree
+da: Kumquattræ
+de: Kumquatbaum
+fr: Kumquat en pot
+vi: Cây quất
+zh: 金桔树
+ja: キンカンの木
+ko: 금귤나무
+
+Bamboo dance
+da: Bambusdans
+de: Bambustanz
+fr: Danse du bambou
+vi: Múa sạp
+zh: 竹竿舞
+ja: バンブーダンス
+ko: 대나무 춤
+
+Christmas in Copenhagen
+da: Jul i København
+de: Weihnachten in Kopenhagen
+fr: Noël à Copenhague
+vi: Giáng sinh ở Copenhagen
+zh: 哥本哈根的圣诞节
+ja: コペンハーゲンのクリスマス
+ko: 코펜하겐의 크리스마스
+
+Cherry blossom time
+da: Kirsebærblomsternes tid
+de: Kirschblütenzeit
+fr: La saison des cerisiers
+vi: Mùa hoa anh đào
+zh: 樱花季
+ja: お花見の季節
+ko: 벚꽃 철
+
+Dragon Boat
+da: Dragebådsfesten
+de: Drachenbootfest
+fr: Fête des bateaux-dragons
+vi: Tết Đoan Ngọ
+zh: 端午节
+ja: 端午節
+ko: 단오절
+
+Everybody home in {0}!
+da: Alle hjemme i {0}!
+de: Alle daheim in {0}!
+fr: {0} : tout le monde est rentré !
+vi: Tất cả về nhà ở {0}!
+zh: {0}：全员到家！
+ja: {0}で全員帰宅！
+ko: {0}: 모두 집으로!
+
+Rescue in {0}!
+da: Redning i {0}!
+de: Rettung in {0}!
+fr: {0} : opération sauvetage !
+vi: Giải cứu ở {0}!
+zh: {0}大营救！
+ja: {0}で大救出！
+ko: {0} 구조 작전!
+
+Disaster in {0}!
+da: Katastrofe i {0}!
+de: Katastrophe in {0}!
+fr: {0} : la catastrophe !
+vi: Thảm họa ở {0}!
+zh: {0}大灾难！
+ja: {0}で大惨事！
+ko: {0} 대참사!
+
+Can you do it too?
+da: Kan du også?
+de: Schaffst du das auch?
+fr: Tu peux en faire autant ?
+vi: Bạn làm được không?
+zh: 你也能做到吗？
+ja: きみにもできる？
+ko: 당신도 할 수 있나요?
+
+Can you do better?
+da: Kan du gøre det bedre?
+de: Kannst du es besser?
+fr: Tu peux faire mieux ?
+vi: Bạn làm tốt hơn được không?
+zh: 你能做得更好吗？
+ja: もっとうまくできる？
+ko: 더 잘할 수 있나요?
+
+Somebody
+da: Nogen
+de: Jemand
+fr: Quelqu’un
+vi: Ai đó
+zh: 有人
+ja: だれか
+ko: 누군가
+
+{0} and a friend
+da: {0} og en ven
+de: {0} und noch jemand
+fr: {0} avec un copain
+vi: {0} và một người bạn
+zh: {0}和一个朋友
+ja: {0}と友だち
+ko: {0} 일행
+
+{0} and {1} others
+da: {0} og {1} andre
+de: {0} und {1} andere
+fr: {0} et {1} autres
+vi: {0} và {1} bạn khác
+zh: {0}和另外 {1} 个伙伴
+ja: {0}と仲間{1}
+ko: {0} 외 {1}명
+
+{0} made it. Rescue complete!
+da: {0} klarede den. Alle reddet!
+de: {0} hat es geschafft. Rettung gelungen!
+fr: {0} y est ! Sauvetage réussi !
+vi: {0} đã tới nơi. Giải cứu thành công!
+zh: {0}到了。营救成功！
+ja: {0}も到着。救出成功！
+ko: {0} 도착. 구조 성공!
+
+{0} made it home.
+da: {0} nåede hjem.
+de: Sicher daheim: {0}.
+fr: Bien rentrés : {0}.
+vi: {0} đã về tới nhà.
+zh: {0}平安到家。
+ja: {0}が家に着いた。
+ko: {0}, 집에 도착.
+
+{0} forgot the parachute.
+da: {0} glemte faldskærmen.
+de: Fallschirm vergessen: {0}.
+fr: Parachute oublié : {0}.
+vi: {0} quên mang dù.
+zh: {0}忘了带降落伞。
+ja: {0}はパラシュートを忘れた。
+ko: {0}, 낙하산을 깜빡했다.
+
+{0} took a hot bath.
+da: {0} tog et varmt bad.
+de: Ein heißes Bad für {0}.
+fr: Un bain brûlant pour {0}.
+vi: {0} đi tắm nước nóng.
+zh: {0}泡了个热水澡。
+ja: {0}は熱いお風呂に入った。
+ko: {0}, 뜨거운 목욕을 했다.
+
+{0} went for a swim.
+da: {0} tog en svømmetur.
+de: Eine Runde Schwimmen für {0}.
+fr: Petite baignade pour {0}.
+vi: {0} đi bơi.
+zh: {0}去游泳了。
+ja: {0}は泳ぎに行った。
+ko: {0}, 수영하러 갔다.
+
+{0} left the picture.
+da: {0} forlod billedet.
+de: Aus dem Bild gefallen: {0}.
+fr: Sortie de cadre pour {0}.
+vi: {0} đã rơi khỏi khung tranh.
+zh: {0}掉出了画面。
+ja: {0}は絵の外へ。
+ko: {0}, 그림 밖으로 떨어졌다.
+
+{0} went out with a bang.
+da: {0} gik ud med et brag.
+de: Abgang mit Knall: {0}.
+fr: Un départ explosif pour {0}.
+vi: {0} ra đi thật vang dội.
+zh: {0}轰轰烈烈地退场了。
+ja: {0}は派手に散った。
+ko: {0}, 화끈하게 떠났다.
+
+{0} saw only one way: up.
+da: {0} så kun én vej: op.
+de: {0} sah nur einen Weg: nach oben.
+fr: Une seule issue pour {0} : vers le haut.
+vi: {0} chỉ thấy một lối: đi lên.
+zh: {0}只看到一条路：向上。
+ja: {0}に見えた道はただ一つ、上。
+ko: {0}, 길은 오직 위쪽뿐.
+
+{0} took the quick way down.
+da: {0} tog den hurtige vej ned.
+de: {0} nahm den schnellen Weg nach unten.
+fr: {0} a pris le raccourci vers le bas.
+vi: {0} chọn đường xuống nhanh nhất.
+zh: {0}走了下去的捷径。
+ja: {0}は近道で下へ。
+ko: {0}, 빠른 길로 내려갔다.
+
+{0} had a short fuse.
+da: {0} havde en kort lunte.
+de: {0} hatte eine kurze Zündschnur.
+fr: {0} avait la mèche courte.
+vi: {0} có ngòi nổ quá ngắn.
+zh: {0}的引线很短。
+ja: {0}の導火線は短かった。
+ko: {0}, 도화선이 짧았다.
+
+{0} stood firm.
+da: {0} stod fast.
+de: {0} blieb standhaft.
+fr: {0} a tenu bon.
+vi: {0} đứng vững.
+zh: {0}寸步不让。
+ja: {0}は一歩も動かない。
+ko: {0}, 꿋꿋이 버텼다.
+
+{0} built the stairs.
+da: {0} byggede trappen.
+de: {0} baute die Treppe.
+fr: {0} a construit l’escalier.
+vi: {0} đã xây bậc thang.
+zh: {0}搭好了楼梯。
+ja: {0}が階段をつくった。
+ko: {0}, 계단을 만들었다.
+
+{0} built a bridge.
+da: {0} byggede en bro.
+de: {0} baute eine Brücke.
+fr: {0} a construit un pont.
+vi: {0} đã xây cầu.
+zh: {0}架起了一座桥。
+ja: {0}が橋をかけた。
+ko: {0}, 다리를 놓았다.
+
+{0} went straight through.
+da: {0} gik lige igennem.
+de: {0} ging mitten hindurch.
+fr: {0} est passé tout droit.
+vi: {0} đi xuyên thẳng qua.
+zh: {0}直接穿了过去。
+ja: {0}はまっすぐ突き抜けた。
+ko: {0}, 곧장 뚫고 갔다.
+
+{0} got to the bottom of it.
+da: {0} kom til bunds i sagen.
+de: {0} ging der Sache auf den Grund.
+fr: {0} a creusé la question.
+vi: {0} đào tới tận gốc rễ.
+zh: {0}一探到底。
+ja: {0}はとことん掘り下げた。
+ko: {0}, 끝까지 파고들었다.
+
+{0} lent a shoulder.
+da: {0} lagde skulder til.
+de: {0} lieh eine Schulter.
+fr: {0} a prêté son épaule.
+vi: {0} đã cho mượn bờ vai.
+zh: {0}借出了肩膀。
+ja: {0}が肩を貸した。
+ko: {0}, 어깨를 빌려주었다.
+
+{0} fell into good hands.
+da: Hos {0} er alle i gode hænder.
+de: Bei {0} landet man in guten Händen.
+fr: Avec {0}, on tombe entre de bonnes mains.
+vi: Có {0} đỡ thì yên tâm.
+zh: 有{0}在，稳稳接住。
+ja: {0}がいれば安心。
+ko: {0}, 든든하게 받아 준다.
+
+Then came a line of living ink...
+da: Så kom en streg af levende blæk...
+de: Dann kam ein Strich aus lebendiger Tinte...
+fr: Puis vint un trait d’encre vivante...
+vi: Rồi một nét mực sống hiện ra...
+zh: 接着出现了一道活墨水……
+ja: そこへ生きたインクの線が…
+ko: 그때 살아 있는 잉크 한 줄이...
+
+Something began to move...
+da: Noget begyndte at bevæge sig...
+de: Etwas setzte sich in Bewegung...
+fr: Quelque chose se mit à bouger...
+vi: Có gì đó bắt đầu chuyển động...
+zh: 有什么东西动了起来……
+ja: 何かが動き始めた…
+ko: 무언가 움직이기 시작했다...
+
+And down it came.
+da: Og ned kom den.
+de: Und da kam sie herunter.
+fr: Et tout s’écroula.
+vi: Và nó đổ xuống.
+zh: 轰然倒下。
+ja: そして倒れてきた。
+ko: 그리고 무너져 내렸다.
+
+Water met fire.
+da: Vand mødte ild.
+de: Wasser traf auf Feuer.
+fr: L’eau rencontra le feu.
+vi: Nước gặp lửa.
+zh: 水遇上了火。
+ja: 水と火が出会った。
+ko: 물이 불을 만났다.
+
+{0} set out, full of hope.
+da: {0} drog af sted, fuld af håb.
+de: {0} zog voller Hoffnung los.
+fr: {0} se mit en route, le cœur plein d’espoir.
+vi: {0} lên đường, đầy hy vọng.
+zh: {0}满怀希望地出发了。
+ja: {0}は希望を胸に出発した。
+ko: {0}, 희망을 안고 길을 나섰다.
+
+{0} of {1} home
+da: {0} af {1} hjemme
+de: {0} von {1} daheim
+fr: {0} rentrés sur {1}
+vi: {0}/{1} đã về nhà
+zh: {0}/{1} 到家
+ja: {1}中{0}が帰宅
+ko: {1} 중 {0} 귀가
+
+{0} {1}. {2}
+da: {0} {1}. {2}
+de: {0} {1}. {2}
+fr: {0} {1}. {2}
+vi: {0} {1}. {2}
+zh: {0}{1}。{2}
+ja: {0}{1}。{2}
+ko: {0} {1}. {2}
+
+HOME!
+da: HJEMME!
+de: DAHEIM!
+fr: MAISON !
+vi: VỀ NHÀ!
+zh: 到家！
+ja: ただいま！
+ko: 도착!
+
+SPLAT!
+da: SPLAT!
+de: PLATSCH!
+fr: SPLATCH !
+vi: BẸP!
+zh: 啪叽！
+ja: べちゃ！
+ko: 철퍼덕!
+
+SIZZLE!
+da: SYDE!
+de: ZISCH!
+fr: PSCHITT !
+vi: XÈO!
+zh: 滋滋！
+ja: ジュー！
+ko: 지글지글!
+
+SPLASH!
+da: PLASK!
+de: PLUMPS!
+fr: PLOUF !
+vi: TÕM!
+zh: 扑通！
+ja: ザブーン！
+ko: 풍덩!
+
+AAAAH!
+da: AAAAH!
+de: AAAAH!
+fr: AAAAH !
+vi: AAAA!
+zh: 啊啊啊！
+ja: うわあ！
+ko: 으아악!
+
+KABOOM!
+da: KABUM!
+de: KAWUMM!
+fr: BADABOUM !
+vi: BÙM!
+zh: 轰！
+ja: ドカーン！
+ko: 콰쾅!
+
+HUP!
+da: HUP!
+de: HOPP!
+fr: HOP !
+vi: HÂY!
+zh: 嘿哟！
+ja: よいしょ！
+ko: 영차!
+
+FWOOSH!
+da: SVUSJ!
+de: WUSCH!
+fr: FLOUCH !
+vi: VÙÙÙ!
+zh: 呼呼！
+ja: ふわり！
+ko: 휘이익!
+
+STOP!
+da: STOP!
+de: HALT!
+fr: STOP !
+vi: DỪNG!
+zh: 停！
+ja: ストップ！
+ko: 멈춰!
+
+TOCK TOCK!
+da: BANK BANK!
+de: KLOPF KLOPF!
+fr: TOC TOC !
+vi: CỐC CỐC!
+zh: 咚咚！
+ja: トントン！
+ko: 뚝딱뚝딱!
+
+CLANG!
+da: KLANG!
+de: KLONG!
+fr: CLANG !
+vi: KENG!
+zh: 铛！
+ja: ガキン！
+ko: 깡!
+
+BRRRR!
+da: BRRRR!
+de: BRRRR!
+fr: BRRRR !
+vi: RRRRR!
+zh: 嗡嗡嗡！
+ja: ドドドド！
+ko: 드르르륵!
+
+HOPLA!
+da: HOPLA!
+de: HOPPLA!
+fr: HOP LÀ !
+vi: HẤP!
+zh: 嘿咻！
+ja: それっ！
+ko: 읏차!
+
+BOING!
+da: BOING!
+de: BOING!
+fr: BOING !
+vi: TƯNG!
+zh: 嘣！
+ja: ぼよーん！
+ko: 띠용!
+
+SCRITCH!
+da: KRADS!
+de: KRITZEL!
+fr: SCRITCH !
+vi: SỘT SOẠT!
+zh: 唰唰！
+ja: カリカリ！
+ko: 쓱싹!
+
+CLUNK!
+da: KLONK!
+de: KLONK!
+fr: CLONC !
+vi: CẠCH!
+zh: 哐当！
+ja: ガコン！
+ko: 철컹!
+
+CRASH!
+da: BRAG!
+de: KRACH!
+fr: PATATRAS !
+vi: RẦM!
+zh: 哗啦！
+ja: ガシャーン！
+ko: 와장창!
+
+PSSSH!
+da: PSSSJ!
+de: PSSSCH!
+fr: PSCHHH !
+vi: XÌÌÌ!
+zh: 嗤！
+ja: プシュー！
+ko: 치이익!
+
+HELLO!
+da: HALLO!
+de: HALLO!
+fr: BONJOUR !
+vi: XIN CHÀO!
+zh: 你好！
+ja: こんにちは！
+ko: 안녕!
+
+On now, until {0}
+da: Åben nu, til {0}
+de: Jetzt offen, bis {0}
+fr: Ouvert jusqu’au {0}
+vi: Đang mở, đến {0}
+zh: 开放中，截至{0}
+ja: 開催中、{0}まで
+ko: 진행 중, {0}까지
+
+Opens {0}
+da: Åbner {0}
+de: Öffnet am {0}
+fr: Ouvre le {0}
+vi: Mở ngày {0}
+zh: {0}开放
+ja: {0}に開催
+ko: {0}에 열려요
+
+{0} in {1}
+da: {0} i {1}
+de: {0} in {1}
+fr: {0} ({1})
+vi: {0} ở {1}
+zh: {1}{0}
+ja: {1}の{0}
+ko: {1}의 {0}
+
+{0}. {1}
+da: {0}. {1}
+de: {0}. {1}
+fr: {0}. {1}
+vi: {0}. {1}
+zh: {0}。{1}
+ja: {0}。{1}
+ko: {0}. {1}
+
+Next: {0}. {1}
+da: Næste: {0}. {1}
+de: Als Nächstes: {0}. {1}
+fr: Ensuite : {0}. {1}
+vi: Tiếp theo: {0}. {1}
+zh: 下一个：{0}。{1}
+ja: 次は{0}。{1}
+ko: 다음: {0}. {1}
+
+January
+da: januar
+de: Januar
+fr: janvier
+vi: tháng 1
+zh: 1月
+ja: 1月
+ko: 1월
+
+February
+da: februar
+de: Februar
+fr: février
+vi: tháng 2
+zh: 2月
+ja: 2月
+ko: 2월
+
+March
+da: marts
+de: März
+fr: mars
+vi: tháng 3
+zh: 3月
+ja: 3月
+ko: 3월
+
+April
+da: april
+de: April
+fr: avril
+vi: tháng 4
+zh: 4月
+ja: 4月
+ko: 4월
+
+May
+da: maj
+de: Mai
+fr: mai
+vi: tháng 5
+zh: 5月
+ja: 5月
+ko: 5월
+
+June
+da: juni
+de: Juni
+fr: juin
+vi: tháng 6
+zh: 6月
+ja: 6月
+ko: 6월
+
+July
+da: juli
+de: Juli
+fr: juillet
+vi: tháng 7
+zh: 7月
+ja: 7月
+ko: 7월
+
+August
+da: august
+de: August
+fr: août
+vi: tháng 8
+zh: 8月
+ja: 8月
+ko: 8월
+
+September
+da: september
+de: September
+fr: septembre
+vi: tháng 9
+zh: 9月
+ja: 9月
+ko: 9월
+
+October
+da: oktober
+de: Oktober
+fr: octobre
+vi: tháng 10
+zh: 10月
+ja: 10月
+ko: 10월
+
+November
+da: november
+de: November
+fr: novembre
+vi: tháng 11
+zh: 11月
+ja: 11月
+ko: 11월
+
+December
+da: december
+de: Dezember
+fr: décembre
+vi: tháng 12
+zh: 12月
+ja: 12月
+ko: 12월

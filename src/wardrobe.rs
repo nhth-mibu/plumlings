@@ -1,5 +1,6 @@
 //! What a crew can win: outfits, hats and dances from every city, and how each is won.
 
+use crate::lang::{say, tr};
 use crate::look::{city_of, CITIES};
 use crate::settings::Progress;
 use zemmings_core::{CLASSIC, EVENTS, PER_WORLD};
@@ -116,13 +117,19 @@ impl Item {
 
     pub fn how_to(&self) -> String {
         match self.how {
-            How::Levels(1) => "Finish a level".into(),
-            How::Levels(n) => format!("Finish {n} levels"),
-            How::Landmark => "Finish the landmark".into(),
-            How::Whole => "Finish every level".into(),
-            How::Festival => format!("Finish {}", SHELVES[self.city].festival),
+            How::Levels(1) => tr("Finish a level").into(),
+            How::Levels(n) => say("Finish {0} levels", &[&n]),
+            How::Landmark => tr("Finish the landmark").into(),
+            How::Whole => tr("Finish every level").into(),
+            How::Festival => say("Finish {0}", &[&tr(SHELVES[self.city].festival)]),
         }
     }
+}
+
+/// The names of everything in here, for the check that all of them are translated.
+#[cfg(test)]
+pub fn words() -> Vec<&'static str> {
+    all().chain((0..CITIES.len()).flat_map(own_hats)).map(|i| i.name).chain(SHELVES.iter().map(|s| s.festival)).collect()
 }
 
 /// What can be put on right now, in the order of the cities.

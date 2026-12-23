@@ -1,0 +1,971 @@
+Meadow Isles
+da: Engøerne
+de: Wieseninseln
+fr: Îles des prés
+vi: Quần đảo Đồng Cỏ
+zh: 草原群岛
+ja: 草原の島々
+ko: 초원 섬
+
+Frost Glacier
+da: Frostgletsjeren
+de: Frostgletscher
+fr: Glacier givré
+vi: Sông Băng Giá
+zh: 冰霜冰川
+ja: 凍てつく氷河
+ko: 서리 빙하
+
+Ember Peaks
+da: Glødetinderne
+de: Glutgipfel
+fr: Pics de braise
+vi: Đỉnh Tàn Lửa
+zh: 余烬山峰
+ja: 残り火の峰
+ko: 불씨 봉우리
+
+Paris
+da: Paris
+de: Paris
+fr: Paris
+vi: Paris
+zh: 巴黎
+ja: パリ
+ko: 파리
+
+London
+da: London
+de: London
+fr: Londres
+vi: London
+zh: 伦敦
+ja: ロンドン
+ko: 런던
+
+Rome
+da: Rom
+de: Rom
+fr: Rome
+vi: Rome
+zh: 罗马
+ja: ローマ
+ko: 로마
+
+Copenhagen
+da: København
+de: Kopenhagen
+fr: Copenhague
+vi: Copenhagen
+zh: 哥本哈根
+ja: コペンハーゲン
+ko: 코펜하겐
+
+Tokyo
+da: Tokyo
+de: Tokio
+fr: Tokyo
+vi: Tokyo
+zh: 东京
+ja: 東京
+ko: 도쿄
+
+Seoul
+da: Seoul
+de: Seoul
+fr: Séoul
+vi: Seoul
+zh: 首尔
+ja: ソウル
+ko: 서울
+
+Istanbul
+da: Istanbul
+de: Istanbul
+fr: Istanbul
+vi: Istanbul
+zh: 伊斯坦布尔
+ja: イスタンブール
+ko: 이스탄불
+
+Shanghai
+da: Shanghai
+de: Shanghai
+fr: Shanghai
+vi: Thượng Hải
+zh: 上海
+ja: 上海
+ko: 상하이
+
+Hanoi
+da: Hanoi
+de: Hanoi
+fr: Hanoï
+vi: Hà Nội
+zh: 河内
+ja: ハノイ
+ko: 하노이
+
+First Steps
+da: De første skridt
+de: Erste Schritte
+fr: Premiers pas
+vi: Những bước đầu tiên
+zh: 第一步
+ja: はじめの一歩
+ko: 첫걸음
+
+Just watch them walk. Zemmings love the glowing gate.
+da: Bare se dem gå. Zemminger elsker den lysende port.
+de: Schau ihnen einfach beim Laufen zu. Zemmings lieben das leuchtende Tor.
+fr: Regarde-les marcher. Les Zemmings adorent le portail lumineux.
+vi: Cứ nhìn họ đi thôi. Zemming rất thích cánh cổng phát sáng.
+zh: 看着他们走就好。Zemmings 最喜欢发光的大门。
+ja: 歩くのを見ているだけで大丈夫。Zemmingsは光る門が大好き。
+ko: 걷는 모습을 지켜보세요. Zemmings는 빛나는 문을 정말 좋아해요.
+
+Mind the Gap
+da: Pas på hullet
+de: Vorsicht, Lücke
+fr: Attention au vide
+vi: Coi chừng khoảng trống
+zh: 小心缺口
+ja: すき間に注意
+ko: 틈을 조심해
+
+Click Bridge, then click a walker right at the water's edge.
+da: Klik på Bro, og klik så på en zemming helt ude ved vandkanten.
+de: Klicke auf Brücke und dann auf einen Zemming direkt am Ufer.
+fr: Clique sur Pont, puis sur un marcheur juste au bord de l’eau.
+vi: Nhấp vào Cầu, rồi nhấp vào một Zemming ngay sát mép nước.
+zh: 点击“架桥”，再点击刚走到水边的小人。
+ja: 「橋」をクリックし、水ぎわに来たZemmingをクリックしよう。
+ko: '다리'를 누른 다음, 물가에 막 다다른 Zemming을 누르세요.
+
+Look Up
+da: Se op
+de: Schau nach oben
+fr: Lève les yeux
+vi: Nhìn lên
+zh: 抬头看
+ja: 上を見て
+ko: 위를 봐
+
+The gate is above their heads. Let them turn at the wall, then build Stairs on the way back.
+da: Porten er over deres hoveder. Lad dem vende ved muren, og byg så en Trappe på vej tilbage.
+de: Das Tor ist über ihren Köpfen. Lass sie an der Mauer umkehren und baue auf dem Rückweg eine Treppe.
+fr: Le portail est au-dessus de leurs têtes. Laisse-les faire demi-tour au mur, puis construis un Escalier au retour.
+vi: Cánh cổng ở phía trên đầu họ. Để họ quay lại ở bức tường, rồi xây Bậc thang trên đường về.
+zh: 大门在他们头顶上。让他们在墙边掉头，回来的路上再搭“楼梯”。
+ja: 門は頭の上。壁で折り返させて、帰り道に「階段」をつくろう。
+ko: 문은 머리 위에 있어요. 벽에서 돌아서게 한 다음, 돌아오는 길에 '계단'을 만드세요.
+
+Leap of Faith
+da: Springet
+de: Sprung ins Vertrauen
+fr: Le grand saut
+vi: Cú nhảy niềm tin
+zh: 信念之跃
+ja: 勇気のジャンプ
+ko: 믿음의 도약
+
+That drop is too deep. Give gliders a parachute.
+da: Faldet er for dybt. Giv dem en faldskærm med Svæv.
+de: Da geht es zu tief hinunter. Gib ihnen mit Gleiten einen Fallschirm.
+fr: La chute est trop haute. Donne-leur un parachute avec Planer.
+vi: Chỗ đó sâu quá. Dùng Lượn để cho họ dù.
+zh: 落差太大了。用“滑翔”给他们降落伞。
+ja: ここは高すぎる。「滑空」でパラシュートを渡そう。
+ko: 너무 깊은 낭떠러지예요. '활강'으로 낙하산을 주세요.
+
+The Key Climber
+da: Klatreren med nøglen
+de: Der Schlüsselkletterer
+fr: Le grimpeur clé
+vi: Người leo then chốt
+zh: 关键的攀爬者
+ja: カギをにぎる登り手
+ko: 열쇠를 쥔 등반가
+
+One climber is enough: over the tower, past the lever, and the door opens for everyone.
+da: Én klatrer er nok: over tårnet, forbi håndtaget, og så går døren op for alle.
+de: Ein Kletterer reicht: über den Turm, am Hebel vorbei, und die Tür öffnet sich für alle.
+fr: Un seul grimpeur suffit : par-dessus la tour, il passe le levier, et la porte s’ouvre pour tous.
+vi: Một người leo là đủ: vượt qua tháp, đi qua cần gạt, và cửa sẽ mở cho tất cả.
+zh: 一个攀爬者就够了：翻过高塔，经过拉杆，门就会为大家打开。
+ja: のぼる役は1人で十分。塔を越えてレバーを通れば、みんなのために扉が開く。
+ko: 오르는 건 한 명이면 충분해요. 탑을 넘어 레버를 지나면 모두에게 문이 열려요.
+
+Dig Deep
+da: Grav dybt
+de: Grabe tief
+fr: Creuse profond
+vi: Đào sâu
+zh: 深深挖下去
+ja: 深く掘れ
+ko: 깊이 파라
+
+The gate is in the cave below. Drill down, but not above the water.
+da: Porten er i hulen nedenunder. Bor nedad, men ikke over vandet.
+de: Das Tor ist in der Höhle darunter. Bohre nach unten, aber nicht über dem Wasser.
+fr: Le portail est dans la grotte en dessous. Creuse vers le bas, mais pas au-dessus de l’eau.
+vi: Cánh cổng ở trong hang bên dưới. Khoan xuống, nhưng đừng khoan ngay trên mặt nước.
+zh: 大门在下面的洞穴里。向下钻，但不要在水的上方。
+ja: 門は下の洞くつにある。下へ掘ろう。ただし水の真上はだめ。
+ko: 문은 아래 동굴에 있어요. 아래로 파되, 물 위에서는 파지 마세요.
+
+Both Ways
+da: Begge veje
+de: In beide Richtungen
+fr: Dans les deux sens
+vi: Cả hai phía
+zh: 左右两边
+ja: 右も左も
+ko: 양쪽 모두
+
+Steel on the right, earth on the left. Tunnel through, then bridge the brook.
+da: Stål til højre, jord til venstre. Grav en tunnel, og slå så bro over bækken.
+de: Rechts Stahl, links Erde. Grabe einen Tunnel und baue dann eine Brücke über den Bach.
+fr: De l’acier à droite, de la terre à gauche. Creuse un tunnel, puis construis un pont sur le ruisseau.
+vi: Bên phải là thép, bên trái là đất. Đào hầm xuyên qua, rồi bắc cầu qua suối.
+zh: 右边是钢，左边是土。挖隧道穿过去，再在小溪上架桥。
+ja: 右は鋼、左は土。トンネルを抜けたら、小川に橋をかけよう。
+ko: 오른쪽은 강철, 왼쪽은 흙이에요. 터널을 뚫고 시내에 다리를 놓으세요.
+
+Cliff Edge
+da: Klippekanten
+de: Am Abgrund
+fr: Au bord du vide
+vi: Mép vực
+zh: 悬崖边
+ja: がけっぷち
+ko: 벼랑 끝
+
+Block them before the cliff. Then build up to the gate behind them.
+da: Stop dem før klippekanten. Byg så op til porten bag dem.
+de: Halte sie vor dem Abgrund auf. Baue dann zum Tor hinter ihnen hoch.
+fr: Bloque-les avant la falaise. Puis construis jusqu’au portail derrière eux.
+vi: Chặn họ trước vách đá. Rồi xây lên cánh cổng phía sau họ.
+zh: 在悬崖前挡住他们，再向身后的大门搭上去。
+ja: がけの手前で止めよう。それから後ろの門まで階段をつくろう。
+ko: 절벽 앞에서 막으세요. 그런 다음 뒤쪽 문까지 계단을 쌓으세요.
+
+Pop the Wall
+da: Spræng muren
+de: Weg mit der Wand
+fr: Fais sauter le mur
+vi: Cho nổ tường
+zh: 炸开墙壁
+ja: 壁を吹き飛ばせ
+ko: 벽을 날려라
+
+Block next to the wall, then Burst the blocker. Mind the stream behind it.
+da: Bloker lige ved muren, og Spræng så den, der blokerer. Pas på bækken bagved.
+de: Blocke direkt an der Wand und sprenge dann den Blocker. Vorsicht, dahinter ist ein Bach.
+fr: Bloque juste à côté du mur, puis fais exploser le bloqueur. Attention au ruisseau derrière.
+vi: Chặn ngay cạnh tường, rồi cho người chặn Nổ. Coi chừng con suối phía sau.
+zh: 在墙边“阻挡”，再让阻挡者“爆破”。小心墙后的溪流。
+ja: 壁のすぐ横で「ブロック」し、そのZemmingを「爆発」させよう。後ろの小川に注意。
+ko: 벽 바로 옆에서 막은 다음, 막고 있는 Zemming을 폭발시키세요. 뒤쪽 시냇물을 조심하세요.
+
+Meadow Finale
+da: Finale på engen
+de: Wiesenfinale
+fr: Final dans la prairie
+vi: Chung kết đồng cỏ
+zh: 草原终章
+ja: 草原のフィナーレ
+ko: 초원의 피날레
+
+Send a climber ahead to build the way and pull the lever. The crowd waits behind the door.
+da: Send en klatrer i forvejen til at bygge vejen og trække i håndtaget. Resten venter bag døren.
+de: Schick einen Kletterer voraus, der den Weg baut und den Hebel zieht. Die Menge wartet hinter der Tür.
+fr: Envoie un grimpeur en avant pour construire le chemin et tirer le levier. La foule attend derrière la porte.
+vi: Cho một người leo đi trước để xây đường và kéo cần gạt. Cả đám chờ sau cánh cửa.
+zh: 派一个攀爬者先去开路并拉下拉杆。其他人在门后等着。
+ja: のぼれるZemmingを先に行かせ、道をつくってレバーを引かせよう。みんなは扉の後ろで待つ。
+ko: 오르는 Zemming을 먼저 보내 길을 만들고 레버를 당기게 하세요. 나머지는 문 뒤에서 기다려요.
+
+Hot Springs
+da: Varme kilder
+de: Heiße Quellen
+fr: Sources chaudes
+vi: Suối nước nóng
+zh: 温泉
+ja: 温泉
+ko: 온천
+
+The springs boil over on the beat. Raise the release rate, so everyone runs through in one pack.
+da: Kilderne koger over i fast takt. Sæt tempoet op, så alle løber igennem i én flok.
+de: Die Quellen kochen im Takt über. Erhöhe das Tempo, damit alle in einer Gruppe durchlaufen.
+fr: Les sources débordent en rythme. Augmente la cadence pour que tout le monde passe d’un seul bloc.
+vi: Suối phun trào theo nhịp. Tăng tốc độ thả để mọi người chạy qua thành một nhóm.
+zh: 温泉按节奏喷发。调高投放速度，让大家挤成一团冲过去。
+ja: 温泉はリズムよく噴き出す。出る速さを上げて、ひとかたまりで駆け抜けよう。
+ko: 온천은 박자에 맞춰 솟구쳐요. 나오는 속도를 높여 한 무리로 달려 지나가게 하세요.
+
+Switchback
+da: Hårnålesving
+de: Zickzack
+fr: En lacets
+vi: Đường gấp khúc
+zh: 之字路
+ja: つづら折り
+ko: 지그재그 길
+
+Three floors, and the way turns on each one. Steel cannot be drilled.
+da: Tre etager, og vejen vender på hver af dem. Stål kan man ikke bore i.
+de: Drei Etagen, und auf jeder wechselt die Richtung. Stahl lässt sich nicht durchbohren.
+fr: Trois étages, et on change de sens à chacun. L’acier ne se perce pas.
+vi: Ba tầng, và mỗi tầng lại đổi hướng. Thép thì không khoan được.
+zh: 共三层，每一层都要转向。钢是钻不动的。
+ja: 3つの階で、進む向きが毎回変わる。鋼は掘れない。
+ko: 세 층이 있고 층마다 방향이 바뀌어요. 강철은 뚫을 수 없어요.
+
+The Slow Door
+da: Den langsomme dør
+de: Die träge Tür
+fr: La porte lente
+vi: Cánh cửa chậm
+zh: 慢吞吞的门
+ja: のんびり扉
+ko: 느린 문
+
+The lever lies on the hill, and the door falls shut again after five seconds. Gather everyone in front of it first.
+da: Håndtaget er på bakken, og døren falder i igen efter fem sekunder. Saml alle foran den først.
+de: Der Hebel liegt auf dem Hügel, und die Tür fällt nach fünf Sekunden wieder zu. Sammle erst alle davor.
+fr: Le levier est sur la colline, et la porte se referme au bout de cinq secondes. Rassemble d’abord tout le monde devant.
+vi: Cần gạt ở trên đồi, và cửa sẽ đóng lại sau năm giây. Hãy tập hợp mọi người trước cửa đã.
+zh: 拉杆在山坡上，门五秒后会再次关上。先让大家在门前集合。
+ja: レバーは丘の上。扉は5秒でまた閉まる。先に全員を扉の前に集めよう。
+ko: 레버는 언덕 위에 있고, 문은 5초 뒤 다시 닫혀요. 먼저 모두를 문 앞에 모으세요.
+
+Hard Rock
+da: Hård klippe
+de: Harter Fels
+fr: Dur comme la roche
+vi: Đá cứng
+zh: 坚硬的岩石
+ja: かたい岩
+ko: 단단한 바위
+
+Nobody can dig through rock. The digger waits there until a friend gives everything to clear the way.
+da: Ingen kan grave gennem klippe. Graveren venter dér, til en ven giver alt for at rydde vejen.
+de: Durch Fels kann niemand graben. Der Gräber wartet dort, bis ein Freund alles gibt, um den Weg frei zu machen.
+fr: Personne ne peut creuser la roche. Le creuseur attend là qu’un ami donne tout pour ouvrir la voie.
+vi: Không ai đào xuyên đá được. Người đào sẽ chờ ở đó cho đến khi một người bạn hy sinh để mở đường.
+zh: 没人能挖穿岩石。挖掘者会在那里等着，直到有朋友舍身开路。
+ja: 岩は誰にも掘れない。掘る役はそこで待つ。仲間がすべてをかけて道を開くまで。
+ko: 바위는 아무도 못 파요. 땅을 파던 Zemming은 친구가 온몸을 바쳐 길을 열 때까지 기다려요.
+
+Leg Up
+da: En hjælpende hånd op
+de: Räuberleiter
+fr: La courte échelle
+vi: Giúp nhau trèo lên
+zh: 搭把手
+ja: 肩を貸して
+ko: 어깨를 빌려줘
+
+Two cliffs, one door. Somebody holds the plate down, and two others lend their shoulders.
+da: To klipper, én dør. Én holder pladen nede, og to andre lægger skuldre til.
+de: Zwei Klippen, eine Tür. Einer hält die Platte unten, und zwei andere leihen ihre Schultern.
+fr: Deux falaises, une porte. Quelqu’un reste sur la dalle, et deux autres prêtent leurs épaules.
+vi: Hai vách đá, một cánh cửa. Một người giữ tấm bàn đạp, hai người khác cho mượn vai.
+zh: 两道悬崖，一扇门。一个踩住踏板，另外两个借出肩膀。
+ja: がけが2つ、扉が1つ。1人が床板を踏み続け、2人が肩を貸す。
+ko: 절벽 두 개, 문 하나. 한 명은 발판을 밟고 있고, 다른 둘은 어깨를 빌려줘요.
+
+Soft Landing
+da: Blød landing
+de: Weiche Landung
+fr: Atterrissage en douceur
+vi: Hạ cánh êm ái
+zh: 软着陆
+ja: ふんわり着地
+ko: 사뿐한 착지
+
+It is a long way down, twice. Whoever lands first can catch the others, and lend a shoulder after that.
+da: Der er langt ned, to gange. Den, der lander først, kan gribe de andre og bagefter lægge skulder til.
+de: Es geht zweimal tief hinunter. Wer zuerst landet, kann die anderen fangen und danach eine Schulter leihen.
+fr: La chute est longue, deux fois de suite. Le premier arrivé en bas peut rattraper les autres, puis prêter son épaule.
+vi: Đường xuống rất sâu, tới hai lần. Ai xuống trước có thể đỡ những người khác, rồi cho mượn vai.
+zh: 要从很高的地方落下两次。先落地的可以接住其他人，之后再借出肩膀。
+ja: 長い落下が2回ある。最初に下りたZemmingがみんなを受け止め、そのあと肩を貸そう。
+ko: 깊은 낭떠러지가 두 번 나와요. 먼저 내려간 Zemming이 다른 친구들을 받아 주고, 그다음 어깨를 빌려줄 수 있어요.
+
+Do Not Touch
+da: Rør ikke
+de: Nicht berühren
+fr: Ne pas toucher
+vi: Cấm chạm vào
+zh: 请勿触碰
+ja: さわるな
+ko: 만지지 마시오
+
+That lever opens the reservoir over their heads. Find a way past it.
+da: Håndtaget åbner vandreservoiret over deres hoveder. Find en vej udenom.
+de: Dieser Hebel öffnet das Wasserbecken über ihren Köpfen. Finde einen Weg daran vorbei.
+fr: Ce levier ouvre le réservoir au-dessus de leurs têtes. Trouve un moyen de l’éviter.
+vi: Cần gạt đó mở bể nước ngay trên đầu họ. Hãy tìm cách đi vòng qua nó.
+zh: 那根拉杆会打开他们头顶的水库。想办法绕过去。
+ja: あのレバーは頭上の貯水池を開けてしまう。さわらずに通る方法を探そう。
+ko: 저 레버는 머리 위의 저수지를 열어요. 피해 갈 길을 찾으세요.
+
+Timber
+da: Pas på, den vælter
+de: Achtung, Baum fällt
+fr: Attention, ça tombe
+vi: Coi chừng đổ
+zh: 要倒了
+ja: 倒れるぞ
+ko: 넘어간다
+
+The pillar would make a bridge, if someone knocked it over from the far side.
+da: Søjlen kunne blive en bro, hvis nogen væltede den fra den anden side.
+de: Der Pfeiler gäbe eine Brücke ab, wenn ihn jemand von der anderen Seite umstoßen würde.
+fr: Le pilier ferait un bon pont, si quelqu’un le renversait depuis l’autre côté.
+vi: Cây cột có thể thành cầu, nếu ai đó làm đổ nó từ phía bên kia.
+zh: 如果有人从另一边把柱子推倒，它就能当桥用。
+ja: 向こう側から倒せれば、柱は橋になる。
+ko: 누군가 건너편에서 기둥을 쓰러뜨리면 다리가 될 거예요.
+
+The Ferryman
+da: Færgemanden
+de: Der Fährmann
+fr: Le passeur
+vi: Người lái đò
+zh: 摆渡人
+ja: 渡し守
+ko: 뱃사공
+
+The ferry only runs while somebody works the winch. And there is a rock in the channel.
+da: Færgen sejler kun, mens nogen arbejder ved spillet. Og der ligger en klippe i sejlrenden.
+de: Die Fähre fährt nur, solange jemand die Winde dreht. Und in der Fahrrinne liegt ein Fels.
+fr: Le bac n’avance que si quelqu’un tourne le treuil. Et un rocher bloque le chenal.
+vi: Phà chỉ chạy khi có người quay tời. Và có một tảng đá trong luồng nước.
+zh: 只有有人转动绞盘时渡船才会走。航道里还有一块岩石。
+ja: 渡し船は誰かがウインチを回している間だけ動く。しかも水路には岩がある。
+ko: 나룻배는 누군가 윈치를 돌리는 동안에만 움직여요. 게다가 물길에 바위가 있어요.
+
+The Stagecoach
+da: Diligencen
+de: Die Postkutsche
+fr: La diligence
+vi: Cỗ xe ngựa
+zh: 驿站马车
+ja: 駅馬車
+ko: 역마차
+
+The coach carries them through the icy ford. Those on the upper floor clear the road and hold the door.
+da: Vognen kører dem gennem det iskolde vadested. De ovenpå rydder vejen og holder døren.
+de: Die Kutsche bringt sie durch die eisige Furt. Die im oberen Stock räumen die Straße frei und halten die Tür auf.
+fr: La diligence leur fait passer le gué glacé. Ceux de l’étage dégagent la route et tiennent la porte.
+vi: Xe chở họ qua khúc sông băng giá. Những người ở tầng trên dọn đường và giữ cửa.
+zh: 马车载他们穿过冰冷的浅滩。楼上的伙伴负责清路和顶住门。
+ja: 馬車が凍てつく浅瀬を渡してくれる。上の階の仲間は道を開け、扉を押さえよう。
+ko: 마차가 얼음장 같은 여울을 건네줘요. 위층에 있는 친구들은 길을 치우고 문을 잡아 줘요.
+
+Hot Steps
+da: Varme fødder
+de: Heiße Sohlen
+fr: Ça chauffe
+vi: Bước chân nóng bỏng
+zh: 烫脚的路
+ja: 熱い足もと
+ko: 뜨거운 발걸음
+
+Two lava pools, two fire vents. Hold the crowd until the road is ready, then pick your moment.
+da: To lavasøer, to ildhuller. Hold flokken tilbage, til vejen er klar, og vælg så dit øjeblik.
+de: Zwei Lavabecken, zwei Feuerschlote. Halte die Menge zurück, bis der Weg fertig ist, und wähle dann den richtigen Moment.
+fr: Deux bassins de lave, deux bouches de feu. Retiens la foule jusqu’à ce que la route soit prête, puis choisis ton moment.
+vi: Hai hồ dung nham, hai lỗ phun lửa. Giữ đám đông lại cho đến khi đường xong, rồi chọn đúng thời điểm.
+zh: 两个岩浆池，两个喷火口。先拦住大家，等路铺好，再抓准时机。
+ja: 溶岩の池が2つ、火の噴き出し口が2つ。道ができるまで待たせて、タイミングを選ぼう。
+ko: 용암 웅덩이 둘, 불구멍 둘. 길이 준비될 때까지 붙잡아 두었다가 때를 노리세요.
+
+Quench
+da: Sluk ilden
+de: Gelöscht
+fr: Extinction des feux
+vi: Dập lửa
+zh: 熄火
+ja: 火を消せ
+ko: 불 끄기
+
+Water turns lava to rock. The lever is on the ledge behind them, and nobody should stand in the way.
+da: Vand gør lava til klippe. Håndtaget er på afsatsen bag dem, og ingen må stå i vejen.
+de: Wasser macht Lava zu Fels. Der Hebel ist auf dem Vorsprung hinter ihnen, und niemand sollte im Weg stehen.
+fr: L’eau change la lave en roche. Le levier est sur la corniche derrière eux, et personne ne doit rester sur le passage.
+vi: Nước biến dung nham thành đá. Cần gạt ở trên gờ đá phía sau họ, và đừng để ai đứng cản đường nước.
+zh: 水能把岩浆变成岩石。拉杆在他们身后的岩架上，别让任何人挡在水路上。
+ja: 水は溶岩を岩に変える。レバーは後ろの岩だなの上。水の通り道に誰も立たせないで。
+ko: 물은 용암을 바위로 바꿔요. 레버는 뒤쪽 바위 턱에 있고, 물길에는 아무도 서 있으면 안 돼요.
+
+Hold the Door
+da: Hold døren
+de: Halt die Tür auf
+fr: Tiens la porte
+vi: Giữ cửa
+zh: 顶住门
+ja: 扉を押さえて
+ko: 문 좀 잡아 줘
+
+Lift a friend up to the plate. Then see what else the one below can do.
+da: Løft en ven op til pladen. Se så, hvad den dernede ellers kan.
+de: Hebe einen Freund zur Platte hoch. Dann schau, was der untere noch tun kann.
+fr: Hisse un ami jusqu’à la dalle. Puis vois ce que celui d’en bas peut faire d’autre.
+vi: Nâng một người bạn lên tấm bàn đạp. Rồi xem người bên dưới còn làm được gì.
+zh: 把一个朋友托到踏板上，再看看下面那个还能做什么。
+ja: 仲間を床板まで持ち上げよう。下に残ったZemmingにも、まだできることがある。
+ko: 친구를 발판까지 올려 주세요. 그런 다음 아래에 남은 Zemming이 또 무엇을 할 수 있는지 보세요.
+
+The Drawbridge
+da: Vindebroen
+de: Die Zugbrücke
+fr: Le pont-levis
+vi: Cầu kéo
+zh: 吊桥
+ja: 跳ね橋
+ko: 도개교
+
+The bridge keeps its own time. Hold them close to the edge, and send them as it comes down.
+da: Broen følger sin egen tid. Hold dem tæt på kanten, og send dem af sted, når den går ned.
+de: Die Brücke hat ihren eigenen Takt. Halte sie nah am Rand und schick sie los, wenn sie herunterkommt.
+fr: Le pont suit son propre rythme. Garde-les près du bord, et envoie-les quand il descend.
+vi: Cây cầu có nhịp riêng. Giữ họ sát mép, và cho đi khi cầu hạ xuống.
+zh: 吊桥有自己的节奏。让大家在边缘等着，桥一落下就出发。
+ja: 橋は自分のリズムで動く。ふちの近くで待たせて、下りてきたら送り出そう。
+ko: 다리는 제 박자대로 움직여요. 가장자리 가까이에 붙잡아 두었다가 내려올 때 보내세요.
+
+The Coal Cart
+da: Kulvognen
+de: Der Kohlewagen
+fr: Le wagonnet de charbon
+vi: Xe chở than
+zh: 运煤车
+ja: 石炭トロッコ
+ko: 석탄 수레
+
+A rock lies on the rails, and at the end of the line it is a long way down. Two friends can fix that.
+da: Der ligger en klippe på skinnerne, og for enden af banen er der langt ned. To venner kan klare det.
+de: Auf den Schienen liegt ein Fels, und am Ende der Strecke geht es tief hinunter. Zwei Freunde können das richten.
+fr: Un rocher bloque les rails, et au bout de la ligne, la chute est longue. Deux amis peuvent arranger ça.
+vi: Có tảng đá trên đường ray, và cuối đường là vực sâu. Hai người bạn có thể lo việc đó.
+zh: 铁轨上有块岩石，线路尽头又是高高的落差。两个朋友就能解决。
+ja: 線路には岩があり、終点の先は深い落とし穴。2人の仲間がいれば何とかなる。
+ko: 선로에는 바위가 있고, 선로 끝은 깊은 낭떠러지예요. 친구 둘이면 해결할 수 있어요.
+
+Boulder Run
+da: Kampestenen ruller
+de: Der Felsbrocken rollt
+fr: Gare au rocher
+vi: Tảng đá lăn
+zh: 滚石之路
+ja: 大岩が転がる
+ko: 바위가 굴러온다
+
+The boulder clears the road, and everyone on it. Keep the crowd upstairs until it has passed.
+da: Kampestenen rydder vejen, og alle på den. Hold flokken ovenpå, til den er forbi.
+de: Der Felsbrocken räumt die Straße frei, samt allen, die darauf stehen. Lass die Menge oben, bis er vorbei ist.
+fr: Le rocher dégage la route, et tous ceux qui s’y trouvent. Garde la foule en haut jusqu’à ce qu’il soit passé.
+vi: Tảng đá dọn sạch đường, và cả những ai đứng trên đó. Giữ đám đông ở tầng trên cho đến khi nó lăn qua.
+zh: 巨石会扫清道路，也会扫掉路上所有人。让大家留在上层，等它滚过去。
+ja: 大岩は道も、道の上のみんなも片づけてしまう。通り過ぎるまで上の階で待たせよう。
+ko: 바위는 길을 치우지만 길 위의 모두도 치워 버려요. 지나갈 때까지 위층에 있게 하세요.
+
+Chain Gang
+da: Holdarbejde
+de: Hand in Hand
+fr: Travail à la chaîne
+vi: Phối hợp dây chuyền
+zh: 接力合作
+ja: 息を合わせて
+ko: 릴레이 작업
+
+A digger, someone to blow up the rock, and a blanket at the bottom of the shaft. In that order.
+da: En, der graver, en, der sprænger klippen, og et tæppe i bunden af skakten. I den rækkefølge.
+de: Ein Gräber, jemand, der den Fels sprengt, und eine Decke unten im Schacht. In dieser Reihenfolge.
+fr: Un creuseur, quelqu’un pour faire sauter la roche, et une couverture au fond du puits. Dans cet ordre.
+vi: Một người đào, một người phá đá, và một tấm chăn dưới đáy hố. Theo đúng thứ tự đó.
+zh: 一个负责挖，一个炸开岩石，再在竖井底部拉开毯子。就按这个顺序。
+ja: 掘る役、岩を爆破する役、そして縦穴の底の毛布。この順番で。
+ko: 땅을 파는 Zemming, 바위를 폭파할 Zemming, 그리고 구덩이 바닥의 담요. 이 순서대로예요.
+
+The Fire Boat
+da: Ildbåden
+de: Das Feuerboot
+fr: Le bateau de feu
+vi: Con thuyền lửa
+zh: 火焰船
+ja: 炎の船
+ko: 불의 배
+
+The winch stands on the far bank. One scout can get there by the high road; everyone else has to wait for the boat.
+da: Spillet står på den anden bred. Én spejder kan nå derover ad den høje vej; alle andre må vente på båden.
+de: Die Winde steht am anderen Ufer. Ein Kundschafter kommt über den oberen Weg dorthin; alle anderen müssen auf das Boot warten.
+fr: Le treuil est sur l’autre rive. Un éclaireur peut y aller par le chemin du haut ; les autres doivent attendre le bateau.
+vi: Chiếc tời ở bờ bên kia. Một trinh sát có thể tới đó bằng đường cao; những người khác phải chờ thuyền.
+zh: 绞盘在对岸。一个侦察兵可以走高处的路过去，其他人得等船。
+ja: ウインチは向こう岸。偵察役1人なら上の道で行ける。ほかのみんなは船を待とう。
+ko: 윈치는 건너편 강가에 있어요. 정찰병 하나는 높은 길로 갈 수 있고, 나머지는 배를 기다려야 해요.
+
+Volcano Heart
+da: Vulkanens hjerte
+de: Herz des Vulkans
+fr: Le cœur du volcan
+vi: Trái tim núi lửa
+zh: 火山之心
+ja: 火山の心臓
+ko: 화산의 심장
+
+The lever is far away and the door is quick. Leave one friend to gather the crowd right in front of it.
+da: Håndtaget er langt væk, og døren er hurtig. Lad én ven blive og samle flokken lige foran den.
+de: Der Hebel ist weit weg, und die Tür ist schnell. Lass einen Freund die Menge direkt davor sammeln.
+fr: Le levier est loin et la porte est rapide. Laisse un ami rassembler la foule juste devant.
+vi: Cần gạt ở xa và cửa đóng rất nhanh. Để một người bạn ở lại tập hợp đám đông ngay trước cửa.
+zh: 拉杆很远，门关得很快。留一个朋友把大家集合在门前。
+ja: レバーは遠く、扉はすぐ閉まる。仲間を1人残して、扉のすぐ前にみんなを集めよう。
+ko: 레버는 멀리 있고 문은 금방 닫혀요. 친구 하나를 남겨 문 바로 앞에 모두를 모으세요.
+
+All Together
+da: Alle sammen
+de: Alle zusammen
+fr: Tous ensemble
+vi: Tất cả cùng nhau
+zh: 齐心协力
+ja: みんなで力を合わせて
+ko: 모두 함께
+
+Diggers, blasters, a blanket, a boat and strong shoulders. Nobody gets home alone.
+da: Gravere, sprængere, et tæppe, en båd og stærke skuldre. Ingen kommer hjem alene.
+de: Gräber, Sprenger, eine Decke, ein Boot und starke Schultern. Niemand kommt allein nach Hause.
+fr: Des creuseurs, des artificiers, une couverture, un bateau et des épaules solides. Personne ne rentre seul.
+vi: Người đào, người phá đá, một tấm chăn, một con thuyền và những bờ vai vững chắc. Không ai về nhà một mình.
+zh: 挖掘者、爆破者、毯子、小船和结实的肩膀。没有人能独自回家。
+ja: 掘る役、爆破役、毛布、船、そしてたくましい肩。ひとりで帰れる者はいない。
+ko: 파는 친구, 폭파하는 친구, 담요, 배, 튼튼한 어깨. 혼자서는 아무도 집에 갈 수 없어요.
+
+Iron Lady
+da: Jerndamen
+de: Die Eiserne Dame
+fr: La Dame de fer
+vi: Bà đầm thép
+zh: 铁娘子
+ja: 鉄の貴婦人
+ko: 철의 여인
+
+Draw a line over the Seine with your pen. Then tap the lift when it is full. More work waits at the top.
+da: Tegn en streg over Seinen med din pen. Tryk så på elevatoren, når den er fuld. Der venter mere arbejde øverst oppe.
+de: Zeichne mit dem Stift eine Linie über die Seine. Tippe dann den Aufzug an, wenn er voll ist. Oben wartet noch mehr Arbeit.
+fr: Trace une ligne au-dessus de la Seine avec ton stylo. Touche ensuite l’ascenseur quand il est plein. Il reste du travail en haut.
+vi: Dùng bút vẽ một đường qua sông Seine. Rồi chạm vào thang máy khi đã đầy. Trên đỉnh còn việc phải làm.
+zh: 用画笔在塞纳河上画一条线。电梯坐满后点一下它。塔顶还有更多工作。
+ja: ペンでセーヌ川に線を引こう。エレベーターがいっぱいになったらタップ。上でもまだ仕事が待っている。
+ko: 펜으로 센강 위에 선을 그으세요. 승강기가 가득 차면 누르세요. 꼭대기에는 할 일이 더 있어요.
+
+Big Ben's Hands
+da: Big Bens visere
+de: Die Zeiger von Big Ben
+fr: Les aiguilles de Big Ben
+vi: Kim đồng hồ Big Ben
+zh: 大本钟的指针
+ja: ビッグ・ベンの針
+ko: 빅벤의 시곗바늘
+
+Tap the hands of the clock. Level hands make a bridge. Then find a climber for the gatehouse.
+da: Tryk på urets visere. Vandrette visere bliver til en bro. Find så en klatrer til portbygningen.
+de: Tippe die Zeiger der Uhr an. Waagerechte Zeiger werden zur Brücke. Finde dann einen Kletterer für das Torhaus.
+fr: Touche les aiguilles de l’horloge. À l’horizontale, elles font un pont. Trouve ensuite un grimpeur pour le corps de garde.
+vi: Chạm vào kim đồng hồ. Kim nằm ngang sẽ thành cầu. Rồi tìm một người leo qua nhà cổng.
+zh: 点击大钟的指针。指针放平就成了桥。然后找一个攀爬者翻过门楼。
+ja: 時計の針をタップ。水平になった針は橋になる。それから門番小屋をのぼる役を選ぼう。
+ko: 시곗바늘을 누르세요. 수평이 되면 다리가 돼요. 그런 다음 문루를 오를 Zemming을 고르세요.
+
+The Emperor's Column
+da: Kejserens søjle
+de: Die Säule des Kaisers
+fr: La colonne de l’empereur
+vi: Cột của hoàng đế
+zh: 皇帝的石柱
+ja: 皇帝の円柱
+ko: 황제의 기둥
+
+A blast at its foot topples the column. Which way should it fall?
+da: En eksplosion ved foden vælter søjlen. Hvilken vej skal den falde?
+de: Eine Explosion am Fuß bringt die Säule zu Fall. In welche Richtung soll sie stürzen?
+fr: Une explosion à son pied fait tomber la colonne. De quel côté doit-elle tomber ?
+vi: Một vụ nổ ở chân sẽ làm đổ cây cột. Nên cho nó đổ về phía nào?
+zh: 在柱脚爆破就能让石柱倒下。该让它倒向哪边？
+ja: 根元で爆発させると円柱が倒れる。どちらへ倒すべき？
+ko: 밑동에서 폭발하면 기둥이 쓰러져요. 어느 쪽으로 쓰러져야 할까요?
+
+The Opening Bridge
+da: Broen, der åbner sig
+de: Die Klappbrücke
+fr: Le pont qui s’ouvre
+vi: Cây cầu mở
+zh: 开合的桥
+ja: 開く橋
+ko: 열리는 다리
+
+The harbour bridge opens for every ship. Send them over fast, and draw a rope up the quay. Stay together for the hot spring.
+da: Havnebroen åbner for hvert skib. Send dem hurtigt over, og tegn et reb op ad kajen. Hold sammen ved den varme kilde.
+de: Die Hafenbrücke öffnet sich für jedes Schiff. Schick sie schnell hinüber und zeichne ein Seil die Kaimauer hoch. Bleibt bei der heißen Quelle zusammen.
+fr: Le pont du port s’ouvre pour chaque bateau. Fais-les passer vite, et dessine une corde le long du quai. Restez groupés pour la source chaude.
+vi: Cầu cảng mở cho mọi con tàu. Cho họ qua thật nhanh, và vẽ dây thừng lên bến. Đi sát nhau khi qua suối nước nóng.
+zh: 港口的桥会为每艘船打开。让大家快速过桥，再画一根绳子爬上码头。经过温泉时要聚在一起。
+ja: 港の橋は船が来るたびに開く。すばやく渡らせ、岸壁にロープを描こう。温泉ではひとかたまりで。
+ko: 항구 다리는 배가 올 때마다 열려요. 빨리 건너보내고, 부두 위로 밧줄을 그리세요. 온천에서는 뭉쳐 다니세요.
+
+Bullet Train, Falling Snow
+da: Lyntog og sneskred
+de: Schnellzug, fallender Schnee
+fr: Train rapide et neige qui tombe
+vi: Tàu siêu tốc, tuyết rơi
+zh: 新干线与落雪
+ja: 新幹線と雪崩
+ko: 고속열차와 눈사태
+
+Ride the train. Then set off an avalanche to fill the crevasse.
+da: Tag toget. Udløs så en lavine, der fylder gletsjerspalten.
+de: Fahrt mit dem Zug. Löse dann eine Lawine aus, die die Gletscherspalte füllt.
+fr: Prenez le train. Puis déclenche une avalanche pour combler la crevasse.
+vi: Đi tàu. Rồi tạo một trận tuyết lở để lấp khe nứt.
+zh: 坐上列车，再引发雪崩填平冰缝。
+ja: 列車に乗ろう。それから雪崩を起こして、氷の裂け目を埋めよう。
+ko: 열차를 타세요. 그런 다음 눈사태를 일으켜 갈라진 틈을 메우세요.
+
+Cable Car to Namsan
+da: Svævebanen til Namsan
+de: Seilbahn zum Namsan
+fr: Le téléphérique du Namsan
+vi: Cáp treo lên Namsan
+zh: 南山缆车
+ja: 南山ケーブルカー
+ko: 남산 케이블카
+
+Tap the cable car. On the far side, hang a rope to get down.
+da: Tryk på svævebanen. Hæng et reb på den anden side for at komme ned.
+de: Tippe die Seilbahn an. Häng auf der anderen Seite ein Seil auf, um hinunterzukommen.
+fr: Touche le téléphérique. De l’autre côté, accroche une corde pour descendre.
+vi: Chạm vào cáp treo. Ở phía bên kia, treo một sợi dây để xuống.
+zh: 点击缆车。到了对面，挂一根绳子下去。
+ja: ケーブルカーをタップ。向こう側ではロープを垂らして下りよう。
+ko: 케이블카를 누르세요. 건너편에서는 밧줄을 드리워 내려가세요.
+
+Hezarfen's Flight
+da: Hezarfens flyvetur
+de: Hezarfens Flug
+fr: Le vol de Hezarfen
+vi: Chuyến bay của Hezarfen
+zh: 赫扎芬的飞行
+ja: ヘザルフェンの飛行
+ko: 헤자르펜의 비행
+
+The wind over the Bosphorus carries anyone who can glide.
+da: Vinden over Bosporus bærer enhver, der kan svæve.
+de: Der Wind über dem Bosporus trägt jeden, der gleiten kann.
+fr: Le vent du Bosphore porte tous ceux qui savent planer.
+vi: Gió trên eo Bosphorus nâng bất cứ ai biết lượn.
+zh: 博斯普鲁斯海峡上的风，会托起每一个会滑翔的人。
+ja: ボスポラス海峡の風は、滑空できる者をみな運んでくれる。
+ko: 보스포루스 해협의 바람은 활강할 줄 아는 누구든 실어 날라요.
+
+The Runaway Pearl
+da: Perlen på flugt
+de: Die entlaufene Perle
+fr: La perle en fuite
+vi: Viên ngọc bỏ chạy
+zh: 失控的明珠
+ja: 逃げ出した真珠
+ko: 달아난 진주
+
+Tap the pearl. It rolls through walls, and over anyone in its way.
+da: Tryk på perlen. Den ruller gennem mure og hen over alle, der står i vejen.
+de: Tippe die Perle an. Sie rollt durch Mauern und über jeden, der im Weg steht.
+fr: Touche la perle. Elle roule à travers les murs, et sur tous ceux qui sont devant.
+vi: Chạm vào viên ngọc. Nó lăn xuyên tường, và lăn qua bất cứ ai cản đường.
+zh: 点击明珠。它会滚穿墙壁，也会碾过挡路的人。
+ja: 真珠をタップ。壁を突き破り、行く手にいる者の上も転がっていく。
+ko: 진주를 누르세요. 벽을 뚫고 굴러가고, 길을 막는 누구든 깔고 지나가요.
+
+The Turtle of Sword Lake
+da: Skildpadden i Sværdsøen
+de: Die Schildkröte vom Schwertsee
+fr: La tortue du lac de l’Épée
+vi: Rùa Hồ Gươm
+zh: 还剑湖的神龟
+ja: 還剣湖の亀
+ko: 환검호의 거북
+
+Water turns lava to rock. The old turtle knows the rest of the way. The last door shuts after ten seconds, so gather first.
+da: Vand gør lava til klippe. Den gamle skildpadde kender resten af vejen. Den sidste dør lukker efter ti sekunder, så saml jer først.
+de: Wasser macht Lava zu Fels. Die alte Schildkröte kennt den restlichen Weg. Die letzte Tür schließt nach zehn Sekunden, also sammelt euch vorher.
+fr: L’eau change la lave en roche. La vieille tortue connaît la suite du chemin. La dernière porte se ferme au bout de dix secondes : rassemblez-vous d’abord.
+vi: Nước biến dung nham thành đá. Cụ rùa biết đoạn đường còn lại. Cánh cửa cuối đóng sau mười giây, nên hãy tập hợp trước.
+zh: 水能把岩浆变成岩石。老神龟知道剩下的路。最后一扇门十秒后关闭，所以要先集合。
+ja: 水は溶岩を岩に変える。その先の道は年老いた亀が知っている。最後の扉は10秒で閉まるので、先に集まろう。
+ko: 물은 용암을 바위로 바꿔요. 나머지 길은 늙은 거북이 알아요. 마지막 문은 10초 뒤 닫히니 먼저 모이세요.
+
+Fire over the Seine
+da: Ild over Seinen
+de: Feuer über der Seine
+fr: Feu sur la Seine
+vi: Lửa trên sông Seine
+zh: 塞纳河上的烟火
+ja: セーヌの花火
+ko: 센강의 불꽃
+
+Fountains of sparks bar the quay. A balloon lands whenever you send it, so choose the moment.
+da: Fontæner af gnister spærrer kajen. En ballon lander, når du sender den, så vælg øjeblikket.
+de: Funkenfontänen versperren den Kai. Ein Ballon landet, wann immer du ihn schickst, also wähle den Moment.
+fr: Des fontaines d’étincelles barrent le quai. La montgolfière part quand tu veux : choisis le bon moment.
+vi: Những vòi tia lửa chắn bến sông. Khinh khí cầu hạ xuống khi bạn cho đi, nên hãy chọn đúng lúc.
+zh: 火花喷泉挡住了码头。热气球由你决定何时出发，所以要选好时机。
+ja: 火花の噴水が岸辺をふさいでいる。気球は送り出したときに下りるので、タイミングを選ぼう。
+ko: 불꽃 분수가 강변을 막고 있어요. 열기구는 보내는 때에 내려앉으니 순간을 잘 고르세요.
+
+Remember, Remember
+da: Husk den femte november
+de: Denkt an den Fünften
+fr: Souviens-toi du 5 novembre
+vi: Hãy nhớ lấy, nhớ lấy
+zh: 牢记十一月五日
+ja: 忘れるな、11月5日
+ko: 11월 5일을 기억하라
+
+Nobody walks through the bonfire. But there are cellars under the street, and somebody left a wall in the way.
+da: Ingen går gennem bålet. Men der er kældre under gaden, og nogen har efterladt en mur i vejen.
+de: Niemand geht durch das große Feuer. Aber unter der Straße gibt es Keller, und jemand hat eine Mauer im Weg stehen lassen.
+fr: Personne ne traverse le feu de joie. Mais il y a des caves sous la rue, et quelqu’un a laissé un mur en travers.
+vi: Không ai đi xuyên đống lửa được. Nhưng dưới phố có hầm, và ai đó đã để một bức tường chắn lối.
+zh: 没人能穿过篝火。不过街道下面有地窖，只是有人在路上留了一堵墙。
+ja: かがり火の中は通れない。でも通りの下には地下室があり、誰かが壁を残していった。
+ko: 모닥불 속으로는 아무도 못 지나가요. 하지만 길 아래에 지하실이 있고, 누군가 벽을 남겨 두었어요.
+
+Melon Day
+da: Melondagen
+de: Melonentag
+fr: Le jour de la pastèque
+vi: Ngày dưa hấu
+zh: 西瓜日
+ja: スイカの日
+ko: 수박의 날
+
+The great melon clears the road and plugs the fountain. It needs a road of its own first.
+da: Den store melon rydder vejen og propper springvandet til. Men først skal den selv have en vej.
+de: Die große Melone räumt die Straße frei und verstopft den Brunnen. Erst braucht sie selbst einen Weg.
+fr: La grande pastèque dégage la route et bouche la fontaine. Il lui faut d’abord sa propre route.
+vi: Quả dưa khổng lồ dọn đường và bịt đài phun nước. Nhưng trước hết nó cần một con đường riêng.
+zh: 大西瓜会清开道路，还能堵住喷泉。不过得先给它铺条路。
+ja: 大きなスイカが道を開き、噴水に栓をする。でもまずはスイカの通る道が必要。
+ko: 커다란 수박이 길을 치우고 분수를 막아요. 하지만 먼저 수박이 굴러갈 길이 필요해요.
+
+Down the Chimney
+da: Ned gennem skorstenen
+de: Durch den Schornstein
+fr: Par la cheminée
+vi: Chui xuống ống khói
+zh: 钻下烟囱
+ja: 煙突から入ろう
+ko: 굴뚝으로 쏙
+
+The door is locked, but the chimney is open. It is a long way down without a rope.
+da: Døren er låst, men skorstenen er åben. Der er langt ned uden et reb.
+de: Die Tür ist verschlossen, aber der Schornstein ist offen. Ohne Seil geht es tief hinunter.
+fr: La porte est fermée à clé, mais la cheminée est ouverte. Sans corde, la chute est longue.
+vi: Cửa khóa, nhưng ống khói thì mở. Không có dây thì đường xuống rất sâu.
+zh: 门锁着，但烟囱是开的。没有绳子的话，落差可不小。
+ja: 扉には鍵がかかっているが、煙突は開いている。ロープなしで下りるには高すぎる。
+ko: 문은 잠겼지만 굴뚝은 열려 있어요. 밧줄 없이는 너무 깊어요.
+
+Petal Wind
+da: Blomstervind
+de: Blütenwind
+fr: Le vent des pétales
+vi: Gió cánh hoa
+zh: 花瓣之风
+ja: 花吹雪
+ko: 꽃잎 바람
+
+The petals show where the wind blows: down below it goes the other way, and up past the pagoda.
+da: Kronbladene viser, hvor vinden blæser: Dernede går den den anden vej og op forbi pagoden.
+de: Die Blütenblätter zeigen, wohin der Wind weht: Unten geht er in die andere Richtung und an der Pagode vorbei nach oben.
+fr: Les pétales montrent le vent : en bas, il souffle dans l’autre sens, puis monte le long de la pagode.
+vi: Cánh hoa cho biết hướng gió: bên dưới gió thổi ngược lại, rồi thổi lên qua ngôi chùa.
+zh: 花瓣会告诉你风向：下面的风往反方向吹，再沿着宝塔向上。
+ja: 花びらが風の向きを教えてくれる。下では逆向きに吹き、塔のそばで上へのぼる。
+ko: 꽃잎이 바람의 방향을 알려 줘요. 아래쪽은 반대로 불고, 탑을 지나 위로 올라가요.
+
+Harvest Moon
+da: Høstmåne
+de: Erntemond
+fr: La lune des moissons
+vi: Trăng rằm mùa gặt
+zh: 中秋满月
+ja: 中秋の名月
+ko: 한가위 보름달
+
+Rice fills a ditch nicely. Send them back to the granary lever, and hold everyone until it has poured.
+da: Ris fylder fint en grøft. Send dem tilbage til kornlagerets håndtag, og hold alle tilbage, til risen er hældt ud.
+de: Reis füllt einen Graben ganz gut. Schick sie zurück zum Hebel am Kornspeicher und halte alle auf, bis er herausgelaufen ist.
+fr: Le riz comble bien un fossé. Renvoie-les au levier du grenier, et retiens tout le monde jusqu’à ce qu’il ait coulé.
+vi: Gạo lấp hào rất tốt. Cho họ quay lại cần gạt ở kho thóc, và giữ mọi người cho đến khi gạo đổ xong.
+zh: 大米正好能填平沟渠。让他们回去拉粮仓的拉杆，并拦住大家，直到米倒完。
+ja: お米は溝をうまく埋めてくれる。米倉のレバーまで戻らせ、流れ終わるまで全員を待たせよう。
+ko: 쌀은 도랑을 메우기에 딱 좋아요. 곳간 레버로 되돌려 보내고, 쌀이 다 쏟아질 때까지 모두를 붙잡아 두세요.
+
+Tulip Terraces
+da: Tulipanterrasserne
+de: Tulpenterrassen
+fr: Les terrasses de tulipes
+vi: Ruộng bậc thang tulip
+zh: 郁金香梯田
+ja: チューリップの段々畑
+ko: 튤립 계단밭
+
+Four terraces, and one tool that fits each. Count before you build.
+da: Fire terrasser, og ét værktøj, der passer til hver. Tæl, før du bygger.
+de: Vier Terrassen, und zu jeder passt ein Werkzeug. Zähle, bevor du baust.
+fr: Quatre terrasses, et un outil pour chacune. Compte avant de construire.
+vi: Bốn bậc ruộng, mỗi bậc hợp với một dụng cụ. Hãy đếm trước khi xây.
+zh: 四层梯田，每层都有一样合适的工具。动手前先数一数。
+ja: 段は4つ、それぞれにぴったりの道具が1つ。つくる前に数えよう。
+ko: 네 단의 밭에 저마다 맞는 도구가 하나씩 있어요. 만들기 전에 세어 보세요.
+
+Dragon Boats
+da: Dragebådene
+de: Drachenboote
+fr: Bateaux-dragons
+vi: Những chiếc thuyền rồng
+zh: 赛龙舟
+ja: ドラゴンボートの競漕
+ko: 용선 경주
+
+Two boats, one island, and the drums will not wait. Everyone has to be quick.
+da: To både, én ø, og trommerne venter ikke. Alle skal være hurtige.
+de: Zwei Boote, eine Insel, und die Trommeln warten nicht. Alle müssen schnell sein.
+fr: Deux bateaux, une île, et les tambours n’attendent pas. Tout le monde doit faire vite.
+vi: Hai con thuyền, một hòn đảo, và tiếng trống không chờ ai. Mọi người phải thật nhanh.
+zh: 两条船，一座岛，鼓声可不等人。大家都得快。
+ja: 船は2そう、島は1つ、太鼓は待ってくれない。みんな急いで。
+ko: 배 두 척, 섬 하나. 북소리는 기다려 주지 않아요. 모두 서둘러야 해요.
+
+The New Year Pole
+da: Nytårsstangen
+de: Der Neujahrsbaum
+fr: Le mât du Nouvel An
+vi: Cây nêu ngày Tết
+zh: 新年长竿
+ja: 新年の竹ざお
+ko: 새해 장대
+
+Roll the drum, and the tall pole comes down across the lake. Nobody should stand in between.
+da: Rul tromlen, så falder den høje stang ned over søen. Ingen må stå imellem.
+de: Rolle die Trommel, dann fällt die hohe Stange über den See. Niemand sollte dazwischen stehen.
+fr: Fais rouler le tambour, et le grand mât tombe en travers du lac. Personne ne doit se trouver entre les deux.
+vi: Lăn chiếc trống, và cây nêu cao sẽ đổ ngang qua hồ. Đừng để ai đứng ở giữa.
+zh: 滚动大鼓，高高的竹竿就会倒下横跨湖面。别让人站在中间。
+ja: 太鼓を転がすと、高い竹ざおが湖の上に倒れる。間に誰も立たせないで。
+ko: 북을 굴리면 높은 장대가 호수를 가로질러 쓰러져요. 그 사이에 아무도 서 있으면 안 돼요.

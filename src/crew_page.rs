@@ -1,6 +1,7 @@
 //! "My crew": everybody who got home so far, what they wear and dance, and the collection of
 //! everything there is to win.
 
+use crate::lang::{fit, say, tr};
 use crate::crew::{full_crew, Crew, Member};
 use crate::figure::{animate_dancers, costume, dress, Dancer, Wear, SCALE};
 use crate::game::{CamRig, Game, Kit};
@@ -195,7 +196,7 @@ fn row(gap: f32) -> Node {
 }
 
 fn cities(m: &Member) -> String {
-    m.cities.iter().map(|c| CITIES[*c].name).collect::<Vec<_>>().join(", ")
+    m.cities.iter().map(|c| tr(CITIES[*c].name)).collect::<Vec<_>>().join(tr(", "))
 }
 
 pub fn build(commands: &mut Commands, b: &B, crew: &Crew, p: &Progress, settings: &Settings, page: &CrewPage) {
@@ -218,13 +219,14 @@ fn roll_call(q: &mut ChildSpawnerCommands, b: &B, crew: &Crew, page: &CrewPage) 
     if list.is_empty() {
         q.spawn(b.text("Nobody yet. Every zemming you bring home joins your crew, and travels on with you to the next city.", 20.0, PLUM));
     } else {
-        q.spawn(b.text(format!("{} of {} have joined", list.len(), full_crew().max(list.len())), 18.0, FAINT));
+        q.spawn(b.text(say("{0} of {1} have joined", &[&list.len(), &full_crew().max(list.len())]), 18.0, FAINT));
     }
     q.spawn(Node { flex_wrap: FlexWrap::Wrap, column_gap: Val::Px(8.0), row_gap: Val::Px(7.0), margin: UiRect::vertical(Val::Px(6.0)), ..row(0.0) }).with_children(|g| {
         for (i, m) in list.iter().skip(page.page * PAGE).take(PAGE) {
             inked(g, Action::Crew(Act::Who(*i)), Val::Px(170.0), 48.0, if *i == page.who { ACCENT } else { PAPER }, |c| {
                 c.spawn(b.text(m.name.clone(), 19.0, BLACK));
-                c.spawn(b.text(format!("{}, from {}", m.nature.word(), CITIES[m.from].name), 12.5, PLUM));
+                let line = say("{0}, from {1}", &[&m.nature.word(), &tr(CITIES[m.from].name)]);
+                c.spawn(b.text(line.as_str(), fit(&line, 12.5, 158.0), PLUM));
             });
         }
     });
@@ -232,14 +234,18 @@ fn roll_call(q: &mut ChildSpawnerCommands, b: &B, crew: &Crew, page: &CrewPage) 
     if pages > 1 {
         q.spawn(row(8.0)).with_children(|r| {
             arrow(r, b, "<", Act::Page(-1));
-            r.spawn(b.text(format!("Page {} of {pages}", page.page + 1), 17.0, PLUM));
+            r.spawn(b.text(say("Page {0} of {1}", &[&(page.page + 1), &pages]), 17.0, PLUM));
             arrow(r, b, ">", Act::Page(1));
         });
     }
     if !crew.lost.is_empty() {
         let last: Vec<&str> = crew.lost.iter().rev().take(3).map(|s| s.as_str()).collect();
-        let more = if crew.lost.len() > 3 { format!(" and {} more", crew.lost.len() - 3) } else { String::new() };
-        q.spawn(b.text(format!("Not forgotten: {}{more}.", last.join(", ")), 15.0, FAINT));
+        let last = last.join(tr(", "));
+        let line = match crew.lost.len() {
+            0..=3 => say("Not forgotten: {0}.", &[&last]),
+            n => say("Not forgotten: {0} and {1} more.", &[&last, &(n - 3)]),
+        };
+        q.spawn(b.text(line, 15.0, FAINT));
     }
     inked(q, Action::CloseCrew, Val::Percent(100.0), 46.0, PALE, |c| {
         worded(c, b, Icon::Back, "Back", 20.0);
@@ -255,23 +261,27 @@ fn arrow(r: &mut ChildSpawnerCommands, b: &B, label: &str, a: Act) {
 fn portrait(q: &mut ChildSpawnerCommands, b: &B, crew: &Crew, p: &Progress, settings: &Settings, page: &CrewPage) {
     if let Some(m) = crew.members.get(page.who).filter(|m| m.joined()) {
         q.spawn(b.text(m.name.clone(), 40.0, BLACK));
-        let friend = crew.members.get(m.friend).filter(|f| f.joined()).map(|f| format!(", friend of {}", f.name)).unwrap_or_default();
-        q.spawn(b.text(format!("From {}{friend}. Always {}.", CITIES[m.from].name, m.nature.word()), 18.0, PLUM));
-        q.spawn(b.text(format!("Got home in {}.", cities(m)), 16.0, FAINT));
-        let usual = if settings.christmas && !m.dressed() { "Christmas" } else { "As the city does" };
-        for (label, kind) in [("Outfit", Kind::Outfit), ("Hat", Kind::Hat), ("Dance", Kind::Dance)] {
+        let (from, always) = (tr(CITIES[m.from].name), m.nature.word());
+        let line = match crew.members.get(m.friend).filter(|f| f.joined()) {
+            Some(f) => say("From {0}, friend of {1}. Always {2}.", &[&from, &f.name, &always]),
+            None => say("From {0}. Always {1}.", &[&from, &always]),
+        };
+        q.spawn(b.text(line, 18.0, PLUM));
+        q.spawn(b.text(say("Got home in {0}.", &[&cities(m)]), 16.0, FAINT));
+        let usual = if settings.christmas && !m.dressed() { tr("Christmas") } else { tr("As the city does") };
+        for (label, kind) in [(tr("Outfit"), Kind::Outfit), (tr("Hat"), Kind::Hat), (tr("Dance"), Kind::Dance)] {
             let list = choices(p, kind);
             let value = match (field(m, kind), kind) {
-                (None, Kind::Hat) => "Goes with the outfit",
+                (None, Kind::Hat) => tr("Goes with the outfit"),
                 (None, Kind::Outfit) => usual,
-                (None, Kind::Dance) => "As the city does",
-                (Some(k), _) => list.iter().find(|i| i.key == k.as_str()).map_or("No hat", |i| i.name),
+                (None, Kind::Dance) => tr("As the city does"),
+                (Some(k), _) => list.iter().find(|i| i.key == k.as_str()).map_or(tr("No hat"), |i| tr(i.name)),
             };
             q.spawn(Node { margin: UiRect::top(Val::Px(6.0)), ..row(8.0) }).with_children(|r| {
                 arrow(r, b, "<", Act::Turn(kind, -1));
                 r.spawn(Node { flex_direction: FlexDirection::Column, align_items: AlignItems::Center, ..default() }).with_children(|c| {
-                    c.spawn(b.text(format!("{label}: {} to pick from", list.len()), 13.0, FAINT));
-                    c.spawn(b.text(value, 21.0, BLACK));
+                    c.spawn(b.text(say("{0}: {1} to pick from", &[&label, &list.len()]), 13.0, FAINT));
+                    c.spawn(b.text(value, fit(value, 21.0, 262.0), BLACK));
                 });
                 arrow(r, b, ">", Act::Turn(kind, 1));
             });
@@ -289,13 +299,12 @@ fn portrait(q: &mut ChildSpawnerCommands, b: &B, crew: &Crew, p: &Progress, sett
     let fresh = crew.new.len();
     inked(q, Action::Crew(Act::Collection), Val::Percent(100.0), 54.0, ACCENT, |c| {
         worded(c, b, Icon::Shirt, "Collection", 20.0);
-        let new = if fresh > 0 { format!(", {fresh} new") } else { String::new() };
-        c.spawn(b.text(format!("{have} of {every} won{new}"), 14.0, PLUM));
+        c.spawn(b.text(if fresh > 0 { say("{0} of {1} won, {2} new", &[&have, &every, &fresh]) } else { say("{0} of {1} won", &[&have, &every]) }, 14.0, PLUM));
     });
     // The nearest things to win.
     let next: Vec<Item> = all().filter(|i| i.exists(p) && !i.won(p) && i.city <= first_open_city(p)).take(2).collect();
     for i in next {
-        q.spawn(b.text(format!("Next: {}. {} in {}.", i.name, i.how_to(), CITIES[i.city].name), 14.0, PLUM));
+        q.spawn(b.text(say("Next: {0}. {1} in {2}.", &[&tr(i.name), &i.how_to(), &tr(CITIES[i.city].name)]), 14.0, PLUM));
     }
 }
 
@@ -309,7 +318,7 @@ fn collection(r: &mut ChildSpawnerCommands, b: &B, crew: &Crew, p: &Progress) {
         q.spawn(row(10.0)).with_children(|r| {
             r.spawn(b.text("Collection", 34.0, BLACK));
             let who = crew.joined().next().is_some();
-            r.spawn(b.text(if who { "Pick something you have won to put it on." } else { "Bring somebody home first, then dress them up here." }, 17.0, PLUM));
+            r.spawn(b.text(if who { tr("Pick something you have won to put it on.") } else { tr("Bring somebody home first, then dress them up here.") }, 17.0, PLUM));
             inked(r, Action::Crew(Act::Collection), Val::Px(130.0), 40.0, PALE, |c| {
                 worded(c, b, Icon::Cross, "Close", 19.0);
             });
@@ -323,16 +332,16 @@ fn collection(r: &mut ChildSpawnerCommands, b: &B, crew: &Crew, p: &Progress) {
                     let won = item.won(p);
                     let new = crew.new.iter().any(|k| k == item.key);
                     inked(r, Action::Crew(Act::Pick(city, i)), Val::Px(200.0), 56.0, if won { WARM } else { PALE }, |c| {
-                        c.spawn(b.text(item.name, 17.0, if won { BLACK } else { FAINT }));
+                        c.spawn(b.text(item.name, fit(item.name, 17.0, 184.0), if won { BLACK } else { FAINT }));
                         let what = match item.kind {
-                            Kind::Outfit => "Outfit and hat",
-                            Kind::Hat => "Hat",
-                            Kind::Dance => "Dance",
+                            Kind::Outfit => tr("Outfit and hat"),
+                            Kind::Hat => tr("Hat"),
+                            Kind::Dance => tr("Dance"),
                         };
                         match (won, new) {
-                            (true, true) => c.spawn(b.text(format!("New! {what}"), 13.0, RED)),
+                            (true, true) => c.spawn(b.text(say("New! {0}", &[&what]), 13.0, RED)),
                             (true, false) => c.spawn(b.text(what, 13.0, PLUM)),
-                            _ => c.spawn(b.text(item.how_to(), 13.0, FAINT)),
+                            _ => c.spawn(b.text(item.how_to(), fit(&item.how_to(), 13.0, 184.0), FAINT)),
                         };
                     });
                 }
