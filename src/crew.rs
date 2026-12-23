@@ -1,6 +1,7 @@
 //! Who the zemmings are: names, natures and friendships that travel from level to level,
 //! what they feel about what happens to them, and what they shout about it.
 
+use crate::lang::{say, shown, tr, width};
 use crate::figure::SCALE;
 use crate::game::{Game, MainCam, Play, RenderView, VisPos};
 use crate::look::CITIES;
@@ -10,7 +11,7 @@ use crate::wardrobe;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use zemmings_core::{Death, Event, Skill, State, MAX_SAFE_FALL};
 
 pub struct CrewPlugin;
@@ -37,22 +38,49 @@ impl Nature {
     const ALL: [Nature; 6] = [Nature::Brave, Nature::Shy, Nature::Grumpy, Nature::Dreamy, Nature::Cheeky, Nature::Tidy];
 
     pub fn word(self) -> &'static str {
-        ["brave", "shy", "grumpy", "dreamy", "cheeky", "tidy"][self as usize]
+        self.line(0)
     }
-    /// Given a job.
+    /// What it says when given a job.
     fn job(self) -> &'static str {
-        ["On it!", "M-me?", "Fine.", "Ooh, lovely.", "Watch this!", "By the book."][self as usize]
+        self.line(1)
     }
     /// Asked to burst.
     fn fuse(self) -> &'static str {
-        ["For the crew!", "Oh no. Oh no.", "Typical.", "So sparkly...", "Going out big!", "What a mess."][self as usize]
+        self.line(2)
     }
     fn home(self) -> &'static str {
-        ["We made it!", "Phew.", "About time.", "So pretty!", "Ta-da!", "Right on time."][self as usize]
+        self.line(3)
     }
     fn ride(self) -> &'static str {
-        ["Faster!", "Is it safe?", "No seats?", "We're flying!", "Wheee!", "Mind the gap."][self as usize]
+        self.line(4)
     }
+    fn line(self, what: usize) -> &'static str {
+        tr(LINES[what][self as usize])
+    }
+}
+
+/// How each nature is called, and what it says: about a job, before a burst, at home and on a ride.
+#[rustfmt::skip]
+const LINES: [[&str; 6]; 5] = [
+    ["brave", "shy", "grumpy", "dreamy", "cheeky", "tidy"],
+    ["On it!", "M-me?", "Fine.", "Ooh, lovely.", "Watch this!", "By the book."],
+    ["For the crew!", "Oh no. Oh no.", "Typical.", "So sparkly...", "Going out big!", "What a mess."],
+    ["We made it!", "Phew.", "About time.", "So pretty!", "Ta-da!", "Right on time."],
+    ["Faster!", "Is it safe?", "No seats?", "We're flying!", "Wheee!", "Mind the gap."],
+];
+
+/// Two friends on their way.
+const CHAT: [&str; 4] = ["Keep up, {0}!", "Nice view, {0}.", "Remember home, {0}?", "After you, {0}."];
+
+/// The fixed texts in here, for the check that all of them are translated.
+#[cfg(test)]
+pub fn words() -> Vec<&'static str> {
+    LINES.iter().flatten().chain(&CHAT).copied().collect()
+}
+
+#[cfg(test)]
+pub fn names() -> impl Iterator<Item = &'static str> {
+    everyone()
 }
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
@@ -113,11 +141,14 @@ const NAMES: [[&str; 10]; 9] = [
     ["Bruno", "Chiara", "Enzo", "Livia", "Nino", "Ornella", "Tullio", "Pia", "Aldo", "Fiamma"],
     ["Freja", "Aksel", "Ida", "Viggo", "Karla", "Bertil", "Signe", "Otto", "Liva", "Rasmus"],
     ["Haru", "Yuki", "Sora", "Kenji", "Hana", "Riku", "Momo", "Taro", "Aoi", "Nori"],
-    ["Minjun", "Jiwoo", "Haneul", "Sora", "Dohyun", "Bora", "Yuna", "Taeho", "Narae", "Jin"],
+    ["Minjun", "Jiwoo", "Haneul", "Seoyeon", "Dohyun", "Bora", "Yuna", "Taeho", "Narae", "Jin"],
     ["Elif", "Kerem", "Defne", "Cem", "Leyla", "Emre", "Nazan", "Tarik", "Ayla", "Deniz"],
     ["Mei", "Bao", "Lan", "Jun", "Xiu", "Feng", "Lili", "Chen", "Ning", "Tao"],
     ["Linh", "Minh", "Thu", "Khoa", "Mai", "Quang", "Ngoc", "Duc", "Hoa", "Binh"],
 ];
+
+/// How many lost friends the crew remembers by name.
+const MOURNED: usize = 200;
 
 /// Every name there is, without doubles.
 fn everyone() -> impl Iterator<Item = &'static str> {
@@ -134,13 +165,31 @@ impl Crew {
     fn load() -> Crew {
         let mut c: Crew = read_json(&path("crew.json")).unwrap_or_default();
         c.seed = c.seed.max(77);
+        c.tidy();
+        c
+    }
+
+    /// Mends what an old or damaged file got wrong.
+    fn tidy(&mut self) {
+        let c = self;
+        c.members.truncate(full_crew());
+        if c.members.len() % 2 == 1 {
+            let m = c.recruit(0, c.members.len() - 1);
+            c.members.push(m);
+        }
+        let skip = c.lost.len().saturating_sub(MOURNED);
+        c.lost.drain(..skip);
+        for list in [&mut c.known, &mut c.new] {
+            let mut seen = HashSet::new();
+            list.retain(|k| seen.insert(k.clone()));
+        }
         // Friends are always neighbours, whatever an old or damaged file says.
         for (i, m) in c.members.iter_mut().enumerate() {
             m.friend = i ^ 1;
-            m.cities.retain(|c| *c < CITIES.len());
+            let mut seen = HashSet::new();
+            m.cities.retain(|c| *c < CITIES.len() && seen.insert(*c));
             m.from = m.from.min(CITIES.len() - 1);
         }
-        c
     }
 
     fn roll(&mut self, n: usize) -> usize {
@@ -180,10 +229,10 @@ impl Crew {
         let places = n.div_ceil(2);
         // With an odd number the last friend stays behind, so the strangers go one place earlier.
         let at = if new { (n / 2).saturating_sub(1) } else { places };
-        let rest = pairs.split_off(pairs.len().min(at));
-        self.members = pairs.into_iter().chain(rest).flatten().collect();
+        self.members = pairs.into_iter().flatten().collect();
         let known = self.members.len();
-        while self.members.len() < n.next_multiple_of(2) || (new && self.members.len() < known + 2 && self.names_left() > 0) {
+        // Always in pairs, even when the names run out.
+        while self.members.len() < n.next_multiple_of(2) || (new && self.members.len() < known + 2 && self.names_left() > 0) || self.members.len() % 2 == 1 {
             let i = self.members.len();
             let m = self.recruit(city, i ^ 1);
             self.members.push(m);
@@ -309,7 +358,7 @@ fn feel(
                         for (k, o) in near(w.x, w.y, 5, *id).enumerate() {
                             moods.set(o, Mood::Scared, 3.0);
                             if k == 0 {
-                                said.push((o, "Run!".into(), false));
+                                said.push((o, tr("Run!").into(), false));
                             }
                         }
                     }
@@ -334,7 +383,7 @@ fn feel(
                 if let Some(w) = sim.walkers.get(m.friend).filter(|f| f.active()) {
                     moods.set(f, Mood::Glad, 2.0);
                     if w.state == State::Walking && id % 3 == 0 {
-                        said.push((f, format!("Wait for me, {}!", m.name), false));
+                        said.push((f, say("Wait for me, {0}!", &[&m.name]), false));
                     }
                 }
             }
@@ -347,7 +396,7 @@ fn feel(
                 let Some(c) = sim.strokes.get(*i).and_then(|s| s.cells.first()) else { continue };
                 if let Some(o) = near(c.0, c.1, 9, u32::MAX).next() {
                     moods.set(o, Mood::Glad, 1.5);
-                    said.push((o, "Fresh ink!".into(), false));
+                    said.push((o, tr("Fresh ink!").into(), false));
                 }
             }
             _ => {}
@@ -359,7 +408,7 @@ fn feel(
             said.push((w.id, m.nature.home().into(), false));
         }
         if w.state == State::Falling && w.fall == MAX_SAFE_FALL + 1 && !w.glider {
-            said.push((w.id, "Aaaah!".into(), true));
+            said.push((w.id, tr("Aaaah!").into(), true));
         }
         if w.riding && moods.of(w.id).is_none() {
             moods.set(w.id, Mood::Glad, 2.5);
@@ -377,8 +426,7 @@ fn feel(
         });
         if let Some(w) = pair {
             let name = crew.get(w.id).and_then(|m| crew.members.get(m.friend)).map_or("", |f| f.name.as_str());
-            let lines = [format!("Keep up, {name}!"), format!("Nice view, {name}."), format!("Remember home, {name}?"), format!("After you, {name}.")];
-            said.push((w.id, lines[(sim.tick as usize / 7) % 4].clone(), false));
+            said.push((w.id, say(CHAT[(sim.tick as usize / 7) % 4], &[&name]), false));
         }
     }
     let mut showing = bubbles.iter().len();
@@ -509,14 +557,14 @@ fn take_stock(mut crew: ResMut<Crew>, game: Res<Game>, progress: Res<Progress>, 
     let list = |v: &[String]| match v {
         [] => String::new(),
         [a] => a.clone(),
-        [a, b] => format!("{a} and {b}"),
-        [a, b, rest @ ..] => format!("{a}, {b} and {} more", rest.len()),
+        [a, b] => say("{0} and {1}", &[a, b]),
+        [a, b, rest @ ..] => say("{0}, {1} and {2} more", &[a, b, &rest.len()]),
     };
     let names: Vec<String> = gone.iter().filter_map(|i| Some(crew.members.get(*i)?.name.clone())).collect();
     if !game.sim.success() {
         // Nothing is final until the level is won.
         if !names.is_empty() {
-            crew.report.push(format!("{} turned to ink. Rewind to save them.", list(&names)));
+            crew.report.push(say("{0} turned to ink. Rewind to save them.", &[&list(&names)]));
         }
         return;
     }
@@ -537,25 +585,29 @@ fn take_stock(mut crew: ResMut<Crew>, game: Res<Game>, progress: Res<Progress>, 
         }
     }
     if names.is_empty() {
-        crew.report.push("Everybody made it. Not one friend left behind.".into());
+        crew.report.push(tr("Everybody made it. Not one friend left behind.").into());
     } else {
-        crew.report.push(format!("{} turned to ink for the others.", list(&names)));
+        crew.report.push(say("{0} turned to ink for the others.", &[&list(&names)]));
     }
     if !new.is_empty() {
         let size = crew.joined().count();
-        crew.report.push(format!("{} joined your crew of {size}.", list(&new)));
+        crew.report.push(say("{0} joined your crew of {1}.", &[&list(&new), &size]));
     }
-    let won: Vec<String> = crew.unpack(&progress).iter().map(|n| n.to_string()).collect();
+    let won: Vec<String> = crew.unpack(&progress).iter().map(|n| shown(n).to_string()).collect();
     if !won.is_empty() {
-        crew.report.push(format!("New in the wardrobe: {}.", list(&won)));
+        crew.report.push(say("New in the wardrobe: {0}.", &[&list(&won)]));
     }
     let old = crew.members.iter().max_by_key(|m| m.cities.len()).filter(|m| m.cities.len() > 1);
     if let Some(m) = old.filter(|_| new.is_empty() && won.is_empty()) {
-        let line = format!("{} has now seen {} cities with you.", m.name, m.cities.len());
+        let line = say("{0} has now seen {1} cities with you.", &[&m.name, &m.cities.len()]);
         crew.report.push(line);
     }
     crew.lost.extend(names);
-    crew.save();
+    let skip = crew.lost.len().saturating_sub(MOURNED);
+    crew.lost.drain(..skip);
+    if !game.autoplaying() {
+        crew.save();
+    }
 }
 
 #[derive(Component)]
@@ -606,17 +658,17 @@ fn name_tag(
     };
     let mut line = format!("{}, {}", m.name, m.nature.word());
     if let Some(f) = crew.members.get(m.friend).filter(|_| m.friend < game.sim.level.count as usize) {
-        line += &format!(" · friend of {}", f.name);
+        line += &say(" · friend of {0}", &[&f.name]);
     }
     if m.cities.len() > 1 {
-        line += &format!(" · {} cities", m.cities.len());
+        line += &say(" · {0} cities", &[&m.cities.len()]);
     }
     if let Some(mut t) = kids.first().and_then(|k| texts.get_mut(*k).ok()) {
         if t.0 != line {
             t.0 = line.clone();
         }
     }
-    n.left = Val::Px(p.x - line.chars().count() as f32 * 3.9);
+    n.left = Val::Px(p.x - width(&line) * 8.0);
     n.top = Val::Px(p.y + 4.0);
     v.set_if_neq(Visibility::Visible);
 }
@@ -663,6 +715,32 @@ mod tests {
         }
         assert!(c.members.len() <= full_crew() + 1);
         assert!(c.members.iter().filter(|m| m.name == "Pip").count() <= 1);
+    }
+
+    /// Friends stay friends when only one name is left.
+    #[test]
+    fn friends_stay_in_pairs_to_the_last_name() {
+        assert_eq!(full_crew(), NAMES.len() * NAMES[0].len(), "a name is there twice");
+        let mut c = Crew { seed: 5, ..default() };
+        c.line_up(full_crew(), 0, false);
+        rescue(&mut c, full_crew(), 0);
+        c.members.truncate(full_crew() - 2);
+        c.members[3].name = everyone().find(|n| !c.members.iter().any(|m| m.name == *n)).unwrap().into();
+        c.members[4].name = c.members[3].name.clone();
+        for i in 0..4 {
+            c.line_up(12, i, true);
+            friends_are_mutual(&c);
+        }
+    }
+
+    #[test]
+    fn damaged_crews_are_mended() {
+        let raw = r#"{"members":[{"name":"Hugo","nature":"Shy","from":99,"cities":[0,0,77],"friend":5}],"new":["a","a"]}"#;
+        let mut c: Crew = serde_json::from_str(raw).unwrap();
+        c.lost = vec!["Pia".into(); 5000];
+        c.tidy();
+        assert_eq!((c.members.len(), &c.members[0].cities[..], c.lost.len(), c.new.len()), (2, &[0][..], MOURNED, 1));
+        friends_are_mutual(&c);
     }
 
     #[test]

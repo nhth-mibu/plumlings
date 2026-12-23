@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 from PIL import Image, ImageChops, ImageFilter
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sky")
-TMP = tempfile.mkdtemp()
+TMP = os.path.join(tempfile.gettempdir(), "zemmings-cities")
 TAU = math.tau
 
 
@@ -1279,7 +1279,7 @@ def render(city, fast=False):
     r.image_settings.file_format = "PNG"
     p = os.path.join(TMP, city + ".png"); r.filepath = p
     bpy.ops.render.render(write_still=True)
-    dst = "/tmp/fast" if fast else OUT
+    dst = os.path.join(TMP, "fast") if fast else OUT
     os.makedirs(dst, exist_ok=True)
     halation(Image.open(p).convert("RGB")).save(os.path.join(dst, city + ".jpg"), quality=90, subsampling=0)
     if fast:
@@ -1300,6 +1300,10 @@ def render(city, fast=False):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     fast = "--fast" in sys.argv
-    for c in [a for a in sys.argv[1:] if a in SKIES] or list(SKIES):
+    os.makedirs(TMP, exist_ok=True)
+    wanted = [a for a in sys.argv[1:] if a != "--fast"]
+    if unknown := [a for a in wanted if a not in SKIES]:
+        sys.exit(f"unknown city: {', '.join(unknown)} (there are {', '.join(SKIES)})")
+    for c in wanted or list(SKIES):
         render(c, fast)
         print("done", c, flush=True)

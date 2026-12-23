@@ -201,7 +201,7 @@ impl Ghost {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::levels::all_levels;
+    use crate::levels::{all_levels, whole_game};
 
     fn solve(lv: &Level, rate: i32) -> Sim {
         let mut sim = Sim::new(lv);
@@ -219,9 +219,9 @@ mod tests {
 
     #[test]
     fn every_star_can_be_earned() {
-        for lv in all_levels().iter().flatten() {
+        for lv in whole_game().iter().flatten() {
             let g = goals(lv);
-            println!("{}-{} {g:?}", lv.world + 1, lv.index + 1);
+            println!("{}-{} {g:?}", lv.row() + 1, lv.index + 1);
             let got = RATES.iter().map(|r| g.earned(&solve(lv, *r), false)).fold(0, |a, b| a | b);
             assert_eq!(got, 7, "{}", lv.name);
             assert!(g.saved >= lv.need && g.saved <= lv.count);
@@ -240,7 +240,7 @@ mod tests {
 
     #[test]
     fn turning_back_time_costs_a_star_only_where_nothing_is_spare() {
-        for lv in all_levels().iter().flatten() {
+        for lv in whole_game().iter().flatten() {
             let (g, sim) = (goals(lv), solve(lv, 0));
             assert_eq!(g.earned(&sim, true) & 2 == 0, g.tools.is_none(), "{}", lv.name);
         }
@@ -249,7 +249,7 @@ mod tests {
     /// The ghost stands where the figures of its run stood, at every tick.
     #[test]
     fn ghosts_walk_the_recorded_way() {
-        for lv in all_levels().iter().flatten() {
+        for lv in whole_game().iter().flatten() {
             let run = Run::of(&solve(lv, 0));
             let ghost = Ghost::new(&run, lv).expect(&lv.name);
             assert_eq!(ghost.home.len() as u32, run.saved);

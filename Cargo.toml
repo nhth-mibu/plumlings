@@ -1,6 +1,6 @@
 [package]
 name = "zemmings"
-version = "0.4.1"
+version = "0.5.0"
 edition = "2021"
 license = "MIT"
 description = "Zemmings: a colorful 3D puzzle game about guiding a crowd of little walkers home."
@@ -15,6 +15,14 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "wasmbind"] }
 dirs = "6"
+sys-locale = { version = "0.3", features = ["js"] }
+
+# Left and right, by number, are the clearest way to say it for hands and feet.
+[lints.clippy]
+needless_range_loop = "allow"
+
+[dev-dependencies]
+ttf-parser = "0.25"
 
 [build-dependencies]
 half = "2"

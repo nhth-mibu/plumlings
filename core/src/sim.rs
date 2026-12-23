@@ -219,6 +219,10 @@ impl Walker {
     pub fn active(&self) -> bool {
         !matches!(self.state, State::Saved | State::Dead)
     }
+    /// How far along it is seen right after a tick.
+    fn seen_x(&self) -> f32 {
+        self.from.0 as f32 + (self.x - self.from.0) as f32 * self.progress(0.0)
+    }
     /// Progress of the current motion in [0,1], given the fraction of time since the last tick.
     pub fn progress(&self, alpha: f32) -> f32 {
         let p = self.period.max(1) as f32;
@@ -357,7 +361,7 @@ impl Sim {
     pub fn set_rate(&mut self, r: i32) {
         let min_rate = (self.level.rate as i32).clamp(1, 99);
         let r = r.clamp(min_rate, 99) as u32;
-        if r != self.rate {
+        if r != self.rate && !self.finished {
             self.rate = r;
             self.note(Input::Rate(r));
         }
@@ -384,6 +388,9 @@ impl Sim {
     }
 
     pub fn nuke(&mut self) {
+        if self.nuking || self.finished {
+            return;
+        }
         self.note(Input::Nuke);
         self.nuking = true;
         for w in self.walkers.iter_mut() {
@@ -448,7 +455,7 @@ impl Sim {
             .walkers
             .iter()
             // A blocker stands still for good, unless its fuse is burning.
-            .filter(|w| w.active() && (!(w.state == State::Blocking || w.helping()) || w.burst.is_some()))
+            .filter(|w| w.active() && (!self.settled(w) || w.burst.is_some()))
             .count();
         // A helper can still come along if there is other work to give.
         let hope = self.walkers.iter().enumerate().any(|(i, w)| w.helping() && Skill::ALL.iter().any(|s| self.frees(i, *s)));
@@ -457,6 +464,16 @@ impl Sim {
         {
             self.finished = true;
         }
+    }
+
+    /// Stands there for good: a blocker or a helper at its post, with ground under its feet.
+    fn settled(&self, w: &Walker) -> bool {
+        let there = match w.state {
+            State::Blocking | State::Catch => true,
+            State::Boost => w.count >= BOOST_SEARCH,
+            _ => false,
+        };
+        there && self.firm(w.x, w.y - 1)
     }
 
     fn update_walker(&mut self, i: usize) {
@@ -506,6 +523,7 @@ impl Sim {
             // Buried: digs its way up.
             w.y += 1;
             w.state = State::Walking;
+            w.back = None;
             wait(&mut w, WALK);
             self.walkers[i] = w;
             return;
@@ -541,10 +559,12 @@ impl Sim {
             }
             _ => {}
         }
+        // Only walkers stand in line.
+        w.lined &= w.state == State::Walking;
         self.walkers[i] = w;
     }
 
-    fn anchor_at(&self, x: i32, y: i32, me: u32) -> bool {
+    pub(crate) fn anchor_at(&self, x: i32, y: i32, me: u32) -> bool {
         self.walkers
             .iter()
             .any(|o| o.id != me && o.state == State::Blocking && o.x == x && o.y == y)
@@ -565,21 +585,25 @@ impl Sim {
 
     /// Whoever is about to brush past a new blocker goes back to its own side. A walker belongs to
     /// the cell it is stepping into, so it can be in the blocker's cell or beyond before it is seen
-    /// to pass.
-    fn stand_firm(&mut self, i: usize) {
-        let at = |w: &Walker| w.from.0 as f32 + (w.x - w.from.0) as f32 * w.progress(0.0);
+    /// to pass. `seen` is where the blocker was seen when it was told to stop.
+    fn stand_firm(&mut self, i: usize, seen: f32) {
         let b = &self.walkers[i];
-        let (id, x, y, seen) = (b.id, b.x, b.y, at(b));
+        let (id, x, y) = (b.id, b.x, b.y);
         for j in 0..self.walkers.len() {
             let w = &self.walkers[j];
-            let stepping = w.state == State::Walking && !w.lined && !w.riding && (w.x - w.from.0).abs() == 1;
-            let passing = (w.x - x) * w.dir >= 0 && (w.y - y).abs() <= 1 && (seen - at(w)) * w.dir as f32 > 0.0;
+            let stepping = w.state == State::Walking && !w.riding && (w.x - w.from.0).abs() <= 1;
+            let passing = (w.x - x) * w.dir >= 0 && (w.y - y).abs() <= 1 && (seen - w.seen_x()) * w.dir as f32 > 0.0;
             if w.id == id || !stepping || !passing || self.firm(w.from.0, w.from.1) {
                 continue;
             }
             let w = &mut self.walkers[j];
-            ((w.x, w.y), w.from) = (w.from, (w.x, w.y));
             w.dir = -w.dir;
+            w.lined = false;
+            if w.x == w.from.0 {
+                // Stands in the cell the blocker is still coming into.
+                continue;
+            }
+            ((w.x, w.y), w.from) = (w.from, (w.x, w.y));
             w.wait = w.period.saturating_sub(w.wait + 2);
         }
     }
@@ -614,24 +638,28 @@ impl Sim {
         self.act_fall(w);
     }
 
+    /// Comes down on something.
+    pub(crate) fn land(&mut self, w: &mut Walker) {
+        let far = w.fall > MAX_SAFE_FALL && !w.glider;
+        let caught = far && self.walkers.iter().any(|o| o.id != w.id && o.state == State::Catch && (o.x - w.x).abs() <= 1 && o.y == w.y);
+        if caught {
+            self.events.push(Event::Caught(w.id));
+        }
+        if far && !caught {
+            self.die(w, Death::Splat);
+        } else {
+            w.state = State::Walking;
+            if w.fall > 0 {
+                self.events.push(Event::Landed(w.id));
+            }
+            w.fall = 0;
+            wait(w, LAND);
+        }
+    }
+
     fn act_fall(&mut self, w: &mut Walker) {
         if self.firm(w.x, w.y - 1) {
-            let far = w.fall > MAX_SAFE_FALL && !w.glider;
-            let caught = far && self.walkers.iter().any(|o| o.id != w.id && o.state == State::Catch && (o.x - w.x).abs() <= 1 && o.y == w.y);
-            if caught {
-                self.events.push(Event::Caught(w.id));
-            }
-            if far && !caught {
-                self.die(w, Death::Splat);
-            } else {
-                w.state = State::Walking;
-                if w.fall > 0 {
-                    self.events.push(Event::Landed(w.id));
-                }
-                w.fall = 0;
-                wait(w, LAND);
-            }
-            return;
+            return self.land(w);
         }
         if w.glider && self.blown(w) {
             return self.check_cell(w);
@@ -710,7 +738,7 @@ impl Sim {
         }
         let wall = self.firm(nx, w.y) && (self.firm(nx, w.y + 1) || self.firm(w.x, w.y + 1));
         // Nobody jumps down a shaft onto the head of whoever is drilling it.
-        if !wall && self.walkers.iter().any(|o| o.drilling() && o.x == nx && o.y < w.y && (o.y..w.y).all(|y| !self.firm(nx, y))) {
+        if !wall && self.walkers.iter().any(|o| o.drilling() && o.x == nx && o.y < w.y && (o.y..=w.y).all(|y| !self.firm(nx, y))) {
             return None;
         }
         for o in self.walkers.iter().filter(|o| o.id != w.id && o.active() && o.dir == w.dir && !o.lined && o.burst.is_none()) {
@@ -788,7 +816,8 @@ impl Sim {
             // Far enough, but not on top of somebody who already lies there.
             let taken = self.walkers.iter().any(|o| o.id != w.id && o.state == State::Dodge && (o.x, o.y) == (w.x, w.y) && o.from == (o.x, o.y));
             let far = (w.x - bx) * dir;
-            let next = self.footing((w.x, w.y), dir).filter(|_| far < SAFE || (taken && far < 2 * SAFE));
+            let near = far < SAFE || (taken && far < 2 * SAFE);
+            let next = self.footing((w.x, w.y), dir).filter(|_| near);
             // Runs behind whoever runs ahead, not inside them.
             let behind = |c: (i32, i32)| {
                 self.walkers.iter().any(|o| {
@@ -798,7 +827,7 @@ impl Sim {
             };
             if next.is_some_and(behind) {
                 wait(w, 1);
-            } else if shaft && next.is_none() && self.hoist(w, dir).is_some() {
+            } else if shaft && near && next.is_none() && self.hoist(w, dir).is_some() {
                 w.y += 1;
                 wait(w, RUN);
             } else if let Some(next) = next {
@@ -887,6 +916,12 @@ impl Sim {
         if self.firm(nx, w.y + 1) {
             w.y += 1;
             wait(w, CLIMB);
+        } else if self.firm(nx, w.y) && self.anchor_at(nx, w.y + 1, w.id) {
+            // A blocker at the top turns climbers back, too.
+            w.dir = -w.dir;
+            w.state = State::Falling;
+            w.fall = 0;
+            wait(w, FALL);
         } else if self.firm(nx, w.y) {
             w.x = nx;
             w.y += 1;
@@ -900,12 +935,17 @@ impl Sim {
         self.check_cell(w);
     }
 
+    /// Where nobody may build, or the others could not get in or out.
+    fn doorway(&self, x: i32, y: i32) -> bool {
+        (x, y) == self.level.exit || (x, y) == self.level.entrance
+    }
+
     fn act_stairs(&mut self, w: &mut Walker) {
         if !self.firm(w.x, w.y - 1) {
             return self.start_fall(w);
         }
         let nx = w.x + w.dir;
-        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) || self.firm(nx, w.y + 1) || self.turned_back(w) {
+        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) || self.firm(nx, w.y + 1) || self.firm(w.x, w.y + 1) || self.doorway(nx, w.y) || self.turned_back(w) {
             w.state = State::Walking;
             return self.act_walk(w);
         }
@@ -923,7 +963,7 @@ impl Sim {
             return self.start_fall(w);
         }
         let nx = w.x + w.dir;
-        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) || self.turned_back(w) {
+        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) || self.doorway(nx, w.y - 1) || self.turned_back(w) {
             w.state = State::Walking;
             return self.act_walk(w);
         }
@@ -985,7 +1025,7 @@ impl Sim {
             w.y -= 1;
             wait(w, FALL);
             self.check_cell(w);
-        } else if b == Cell::Steel && w.y > 0 {
+        } else if b.solid() && w.y > 0 {
             w.state = State::Walking;
             wait(w, WALK);
         } else {
@@ -1011,11 +1051,12 @@ impl Sim {
 
     /// Whether this skill gives a helper other work, so that it moves on.
     fn frees(&self, i: usize, skill: Skill) -> bool {
-        self.can_assign(i, skill) && (skill.on_ground() || skill == Skill::Climb)
+        let stays = skill == Skill::Block || skill == Skill::Catch;
+        self.can_assign(i, skill) && !stays && (skill.on_ground() || skill == Skill::Climb)
     }
 
     pub fn can_assign(&self, i: usize, skill: Skill) -> bool {
-        if self.skills[skill.index()] == 0 {
+        if self.finished || self.skills[skill.index()] == 0 {
             return false;
         }
         let Some(w) = self.walkers.get(i) else {
@@ -1046,6 +1087,7 @@ impl Sim {
         self.note(Input::Give(i, skill));
         self.skills[skill.index()] -= 1;
         let w = &self.walkers[i];
+        let seen = w.seen_x();
         // Whoever lent a shoulder faces the wall: other work starts on the other side, unless it goes through.
         let ahead = self.get(w.x + w.dir, w.y);
         let turn = w.state == State::Boost && ahead.solid() && !matches!(skill, Skill::Climb | Skill::Glide | Skill::Burst | Skill::Drill) && !(skill == Skill::Tunnel && ahead.diggable());
@@ -1096,9 +1138,10 @@ impl Sim {
             }
             Skill::Catch => w.state = State::Catch,
         }
+        w.lined &= w.state == State::Walking;
         let id = w.id;
         if skill == Skill::Block {
-            self.stand_firm(i);
+            self.stand_firm(i, seen);
         }
         self.events.push(Event::Assigned { id, skill });
         true

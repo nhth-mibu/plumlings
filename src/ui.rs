@@ -1,5 +1,6 @@
 //! Menus, settings and the in-game HUD, built with Bevy UI.
 
+use crate::lang::{chosen, fit, say, shown, tr, width, Signs, LANGS};
 use crate::audio::{PlaySfx, Sfx};
 use crate::festival::{self, FESTIVALS};
 use crate::crew::Crew;
@@ -8,7 +9,7 @@ use crate::icons::{Icon, Icons};
 use crate::library::asset;
 use crate::look::{city_of, InkLines, CITIES};
 use crate::race::{clock, versus, Race};
-use crate::game::{hex, Game, LoadLevel};
+use crate::game::{hex, Game, Hand, LoadLevel, Play};
 use crate::settings::*;
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
 use bevy::prelude::*;
@@ -18,20 +19,20 @@ use zemmings_core::*;
 
 pub struct UiPlugin;
 
+/// Pressed buttons take effect before anything else in a frame.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Buttons;
+
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, setup_ui.after(crate::game::setup_scene))
             .add_systems(
                 Update,
                 (
-                    scale_ui,
-                    ink_view,
-                    button_actions,
-                    rebuild_ui,
-                    update_hud,
-                    button_hover,
-                )
-                    .chain(),
+                    (scale_ui, ink_view, button_actions).chain().in_set(Buttons).before(Play),
+                    // After the hand, so that a click on a button never lands on what lies behind it.
+                    (rebuild_ui, update_hud, button_hover).chain().after(Play).after(Hand),
+                ),
             );
     }
 }
@@ -50,6 +51,7 @@ pub enum Overlay {
     None,
     Pause,
     Settings,
+    Language,
     Results,
     Help,
     Story,
@@ -62,6 +64,8 @@ pub struct UiState {
     /// Story pages waiting to be read, and what comes after them.
     pub pages: std::collections::VecDeque<(String, String)>,
     pub after: Overlay,
+    /// What How to play was opened from.
+    help_from: Overlay,
     pub screen: Screen,
     pub overlay: Overlay,
     pub dirty: bool,
@@ -69,6 +73,10 @@ pub struct UiState {
     pub nuke_armed: f32,
     pub notice: String,
     pub processor_at_start: usize,
+    /// The window in interface units.
+    pub room: Vec2,
+    /// The last press was a finger, not the mouse.
+    pub touch: bool,
 }
 
 #[derive(Resource)]
@@ -112,6 +120,8 @@ pub enum Action {
     Crew(crew_page::Act),
     Play,
     OpenSettings,
+    OpenLanguage,
+    Speak(usize),
     OpenHelp,
     Quit,
     ToTitle,
@@ -184,6 +194,22 @@ pub fn skill_color(i: usize) -> Color {
     ][i])
 }
 
+impl UiState {
+    /// Back from settings, help or languages to where they were opened.
+    pub fn close(&mut self) {
+        let from = self.overlay;
+        self.overlay = match from {
+            Overlay::Help => self.help_from,
+            _ if self.screen == Screen::Play => Overlay::Pause,
+            _ => Overlay::None,
+        };
+        if from == Overlay::Settings {
+            self.notice.clear();
+        }
+        self.dirty = true;
+    }
+}
+
 fn setup_ui(
     mut commands: Commands,
     mut fonts: ResMut<Assets<Font>>,
@@ -206,6 +232,7 @@ fn setup_ui(
     commands.insert_resource(UiState {
         pages: Default::default(),
         after: Overlay::None,
+        help_from: Overlay::None,
         screen: Screen::Title,
         overlay: Overlay::None,
         dirty: true,
@@ -213,6 +240,8 @@ fn setup_ui(
         nuke_armed: 0.0,
         notice: String::new(),
         processor_at_start: settings.processor,
+        room: Vec2::new(1360.0, 760.0),
+        touch: false,
     });
 }
 
@@ -237,12 +266,26 @@ fn ink_view(
 fn scale_ui(
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
     mut scale: ResMut<UiScale>,
+    mut ui: ResMut<UiState>,
+    touches: Res<Touches>,
+    mouse: Res<ButtonInput<MouseButton>>,
 ) {
+    if touches.any_just_pressed() {
+        ui.touch = true;
+    } else if mouse.get_just_pressed().next().is_some() {
+        ui.touch = false;
+    }
     let Ok(w) = windows.single() else { return };
     // Works for phones, tablets and foldables in any posture: fit the tighter side.
     let s = (w.width() / 1360.0).min(w.height() / 760.0).clamp(0.4, 1.0);
     if (scale.0 - s).abs() > 0.01 {
         scale.0 = s;
+    }
+    let room = w.size() / s;
+    if room != ui.room {
+        ui.room = room;
+        // How to play and the settings are laid out for the shape of the screen.
+        ui.dirty |= matches!(ui.overlay, Overlay::Help | Overlay::Settings);
     }
 }
 
@@ -256,9 +299,10 @@ pub struct B<'a> {
 }
 
 impl B<'_> {
+    /// Shows a text in the player's language, if it is one that has a translation.
     pub fn text(&self, s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
         (
-            Text::new(s),
+            Text::new(shown(&s.into())),
             TextFont {
                 font: self.font.clone(),
                 font_size: size,
@@ -289,7 +333,7 @@ fn star_icon(star: &Handle<Image>, lit: bool, size: f32) -> impl Bundle {
     )
 }
 
-fn button(
+pub fn button(
     p: &mut ChildSpawnerCommands,
     b: &B,
     icon: Icon,
@@ -318,7 +362,27 @@ fn button(
     ))
     .with_children(|c| {
         c.spawn(b.icon(icon, 25.0, fg));
-        c.spawn(b.text(label, 22.0, fg));
+        c.spawn(b.text(label, fit(label, 22.0, width - 32.0 - 36.0), fg));
+    });
+}
+
+fn sign(p: &mut ChildSpawnerCommands, b: &B, name: &str, action: Action, on: bool) {
+    p.spawn((
+        Button,
+        action,
+        Node {
+            width: Val::Px(260.0),
+            height: Val::Px(62.0),
+            margin: UiRect::all(Val::Px(6.0)),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        BackgroundColor(if on { ACCENT } else { BTN }),
+        BorderRadius::all(Val::Px(14.0)),
+    ))
+    .with_children(|c| {
+        c.spawn(b.text(name, 26.0, if on { INK } else { LIGHT }));
     });
 }
 
@@ -380,15 +444,15 @@ fn rebuild_ui(
     adapter: Option<Res<RenderAdapterInfo>>,
     (server, icons): (Res<AssetServer>, Res<Icons>),
     (crew, crew_page, film): (Res<Crew>, Res<CrewPage>, Res<crate::film::Film>),
-    race: Res<Race>,
-    mut shown: Local<(usize, usize, bool)>,
+    (race, signs): (Res<Race>, Res<Signs>),
+    mut last: Local<(usize, usize, bool)>,
 ) {
     // A level can finish loading after the screen for it was built.
     let here = (game.world, game.index, game.demo);
-    if !ui.dirty && !settings.is_changed() && *shown == here {
+    if !ui.dirty && !settings.is_changed() && *last == here {
         return;
     }
-    *shown = here;
+    *last = here;
     ui.dirty = false;
     for e in roots.iter() {
         commands.entity(e).despawn();
@@ -417,15 +481,19 @@ fn rebuild_ui(
                             TextShadow::default(),
                         ));
                     });
+                if !ui.notice.is_empty() {
+                    p.spawn((b.text(ui.notice.clone(), 18.0, GOLD), TextShadow::default(), Node { margin: UiRect::bottom(Val::Px(14.0)), ..default() }));
+                }
                 panel(p, 380.0, |q| {
                     button(q, &b, Icon::Play, "Play", Action::Play, 300.0, true);
                     let crew_label = match crew.new.len() {
-                        0 => "My crew".to_string(),
-                        n => format!("My crew ({n} new)"),
+                        0 => tr("My crew").to_string(),
+                        n => say("My crew ({0} new)", &[&n]),
                     };
                     button(q, &b, Icon::Crew, &crew_label, Action::OpenCrew, 300.0, false);
                     button(q, &b, Icon::Help, "How to play", Action::OpenHelp, 300.0, false);
                     button(q, &b, Icon::Settings, "Settings", Action::OpenSettings, 300.0, false);
+                    button(q, &b, Icon::Globe, "Language", Action::OpenLanguage, 300.0, false);
                     if !WEB {
                         button(q, &b, Icon::Quit, "Quit", Action::Quit, 300.0, false);
                     }
@@ -482,18 +550,18 @@ fn rebuild_ui(
                             ))
                             .with_children(|c| {
                                 c.spawn(b.text(WORLD_NAMES[w], 32.0, Color::WHITE));
-                                let names: Vec<&str> = (0..3).map(|i| CITIES[w * 3 + i].name).collect();
+                                let names: Vec<&str> = (0..3).map(|i| tr(CITIES[w * 3 + i].name)).collect();
                                 c.spawn(b.text(names.join("  ·  "), 18.0, GOLD));
                                 let status = if open {
-                                    format!("{} of {PER_WORLD} complete", progress.completed_in(w))
+                                    say("{0} of {1} complete", &[&progress.completed_in(w), &PER_WORLD])
                                 } else {
-                                    "Locked: finish the previous world".into()
+                                    tr("Locked: finish the previous world").into()
                                 };
                                 c.spawn(b.text(status, 17.0, SOFT));
                                 if open {
                                     c.spawn(Node { align_items: AlignItems::Center, column_gap: Val::Px(6.0), ..default() }).with_children(|r| {
                                         r.spawn(star_icon(&race.star, true, 20.0));
-                                        r.spawn(b.text(format!("{} of {}", progress.stars_in(w), game.levels[w].len() * STARS), 17.0, GOLD));
+                                        r.spawn(b.text(say("{0} of {1}", &[&progress.stars_in(w), &(game.levels[w].len() * STARS)]), 17.0, GOLD));
                                     });
                                 }
                             });
@@ -530,7 +598,7 @@ fn rebuild_ui(
             let today = festival::today();
             let root = center_root(&mut commands, true);
             commands.entity(root).with_children(|p| {
-                p.spawn(b.text(if w == EVENTS { "City events" } else { WORLD_NAMES[w] }, 52.0, Color::WHITE));
+                p.spawn(b.text(if w == EVENTS { tr("City events") } else { WORLD_NAMES[w] }, 52.0, Color::WHITE));
                 if w == EVENTS {
                     p.spawn(b.text("One special level for each city's big day. Finish it while it is on, and it stays yours.", 19.0, SOFT));
                 }
@@ -580,23 +648,26 @@ fn rebuild_ui(
                         ))
                         .with_children(|c| {
                             let ink = if open { LIGHT } else { SOFT.with_alpha(if w == EVENTS { 0.9 } else { 0.6 }) };
+                            let city = tr(CITIES[city_of(w, i)].name);
+                            let head = if feast { format!("{city}  ·  {}", tr(FESTIVALS[i].name)) } else if landmark { say("Landmark  {0}", &[&city]) } else { format!("{}-{}  {city}", w + 1, i + 1) };
+                            let room = if feast { 299.0 } else { 165.0 };
                             c.spawn(b.text(
-                                if feast { format!("{}  ·  {}", CITIES[i].name, FESTIVALS[i].name) } else if landmark { format!("Landmark  {}", CITIES[city_of(w, i)].name) } else { format!("{}-{}  {}", w + 1, i + 1, CITIES[city_of(w, i)].name) },
-                                17.0,
+                                head.as_str(),
+                                fit(&head, 17.0, room),
                                 if done { GOLD } else { ink },
                             ));
-                            c.spawn(b.text(lv.name.clone(), if lv.name.len() > 18 && !feast { 17.0 } else { 22.0 }, ink));
+                            c.spawn(b.text(lv.name.clone(), if width(shown(&lv.name)) * 22.0 > room { 17.0 } else { 22.0 }, ink));
                             let s = if feast && progress.best[w][i].is_none() {
                                 festival::when(&FESTIVALS[i], today)
                             } else if !open {
-                                if feast { festival::when(&FESTIVALS[i], today) } else { "Locked".to_string() }
+                                if feast { festival::when(&FESTIVALS[i], today) } else { tr("Locked").to_string() }
                             } else if let Some(best) = progress.best[w][i] {
-                                format!("Best {best}/{}", lv.count)
+                                say("Best {0}/{1}", &[&best, &lv.count])
                             } else {
-                                format!("Save {} of {}", lv.need, lv.count)
+                                say("Save {0} of {1}", &[&lv.need, &lv.count])
                             };
-                            let s = if open && lv.tough && !(feast && progress.best[w][i].is_none()) { format!("{s}  Very hard") } else { s };
-                            c.spawn(b.text(s, 16.0, ink));
+                            let s = if open && lv.tough && !(feast && progress.best[w][i].is_none()) { format!("{s}  {}", tr("Very hard")) } else { s };
+                            c.spawn(b.text(s.as_str(), fit(&s, 16.0, room), ink));
                             if open {
                                 stars(c, &race.star, progress.star_bits(w, i), 20.0);
                             }
@@ -620,10 +691,11 @@ fn rebuild_ui(
                     button(q, &b, Icon::Play, "Resume", Action::Resume, 300.0, true);
                     button(q, &b, Icon::Restart, "Restart level", Action::Restart, 300.0, false);
                     if race.ghost.is_some() {
-                        button(q, &b, Icon::Ghost, if settings.ghost { "Ghost: on" } else { "Ghost: off" }, Action::Ghost, 300.0, false);
+                        button(q, &b, Icon::Ghost, if settings.ghost { tr("Ghost: on") } else { tr("Ghost: off") }, Action::Ghost, 300.0, false);
                     }
                     button(q, &b, Icon::Help, "How to play", Action::OpenHelp, 300.0, false);
                     button(q, &b, Icon::Settings, "Settings", Action::OpenSettings, 300.0, false);
+                    button(q, &b, Icon::Globe, "Language", Action::OpenLanguage, 300.0, false);
                     button(
                         q,
                         &b,
@@ -644,17 +716,16 @@ fn rebuild_ui(
             let root = center_root(&mut commands, true);
             commands.entity(root).with_children(|p| {
                 panel(p, 460.0, |q| {
+                    let title = if ok { tr("Home sweet home!") } else { tr("Not quite") };
                     q.spawn(b.text(
-                        if ok { "Home sweet home!" } else { "Not quite" },
-                        46.0,
+                        title,
+                        fit(title, 46.0, 410.0),
                         if ok { GOLD } else { Color::WHITE },
                     ));
+                    let saved = say("You saved {0} of {1}. You needed {2}.", &[&sim.saved, &sim.level.count, &sim.level.need]);
                     q.spawn(b.text(
-                        format!(
-                            "You saved {} of {}. You needed {}.",
-                            sim.saved, sim.level.count, sim.level.need
-                        ),
-                        22.0,
+                        saved.as_str(),
+                        fit(&saved, 22.0, 410.0),
                         LIGHT,
                     ));
                     if let (true, Some(out)) = (ok, race.result) {
@@ -670,9 +741,9 @@ fn rebuild_ui(
                         if let Some(t) = out.time {
                             let line = match out.rival {
                                 Some(r) => versus(t, r),
-                                None => format!("Your {} is now the ghost to beat", clock(t)),
+                                None => say("Your {0} is now the ghost to beat", &[&clock(t)]),
                             };
-                            q.spawn(b.text(line, 18.0, hex("9fd4ff")));
+                            q.spawn((b.text(line, 18.0, hex("9fd4ff")), TextLayout::new_with_justify(JustifyText::Center)));
                         }
                     }
                     if sim.time_up {
@@ -688,7 +759,7 @@ fn rebuild_ui(
                         q.spawn(b.text("This level now stays open all year.", 18.0, GOLD));
                     }
                     if got > 0.0 && !feast {
-                        q.spawn(b.text(format!("{} has {got:.0}% of its colour back.", CITIES[city].name), 18.0, GOLD));
+                        q.spawn(b.text(say("{0} has {1}% of its colour back.", &[&tr(CITIES[city].name), &got]), 18.0, GOLD));
                     }
                     q.spawn(Node {
                         height: Val::Px(14.0),
@@ -755,77 +826,69 @@ fn rebuild_ui(
                     q.spawn(b.text(title, 36.0, ink));
                     q.spawn(b.text(body, 22.0, Color::srgb(0.16, 0.12, 0.24)));
                     q.spawn(Node { width: Val::Percent(100.0), justify_content: JustifyContent::FlexEnd, ..default() }).with_children(|r| {
-                        button(r, &b, Icon::Next, if ui.pages.len() > 1 { "Turn the page" } else { "Go on" }, Action::TurnPage, 220.0, true);
+                        button(r, &b, Icon::Next, if ui.pages.len() > 1 { tr("Turn the page") } else { tr("Go on") }, Action::TurnPage, 220.0, true);
                     });
                 });
             });
         }
-        Overlay::Help => {
+        Overlay::Language => {
             let root = center_root(&mut commands, true);
+            let now = chosen(&settings);
             commands.entity(root).with_children(|p| {
-                panel(p, 960.0, |q| {
-                    q.spawn(b.text("How to play", 40.0, Color::WHITE));
-                    q.spawn(b.text("Zemmings drop from the ring and walk until something turns them. Get enough of them into the glowing gate before time runs out. Pick a skill below, then click a zemming to give it that skill.", 19.0, LIGHT));
-                    q.spawn(Node { height: Val::Px(10.0), ..default() });
-                    for (i, s) in Skill::ALL.iter().enumerate() {
-                        q.spawn(Node { flex_direction: FlexDirection::Row, width: Val::Percent(100.0), margin: UiRect::vertical(Val::Px(3.0)), ..default() })
-                            .with_children(|r| {
-                                r.spawn((Node { width: Val::Px(160.0), column_gap: Val::Px(9.0), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() },)).with_children(|n| {
-                                    n.spawn(b.icon(Icon::skill(i), 23.0, skill_color(i).lighter(0.15)));
-                                    n.spawn(b.text(format!("{}  {}", (i + 1) % 10, s.name()), 20.0, skill_color(i).lighter(0.15)));
-                                });
-                                r.spawn(b.text(s.describe(), 18.0, LIGHT));
-                            });
-                    }
-                    q.spawn(Node { height: Val::Px(10.0), ..default() });
-                    q.spawn(b.text("Pen (I): drag to draw with living ink. Across is a bridge or a ramp, upright is a wall, and upright beside a ledge is a rope. Tap a landmark with a gold marker to work it. Hold Rewind (Z) to turn back time. A lever opens the door of its colour; a plate does so only while somebody stands on it. Only a blast breaks pale rock, and whoever digs waits there for it. Vents hiss before they blow. Very hard levels have a Hint button that draws the way.", 18.0, GOLD));
-                    q.spawn(b.text("Three stars per level: everyone home, few tools, and fast. Earn them one by one. Your fastest run comes back as a blue ghost to race.", 18.0, GOLD));
-                    q.spawn(b.text("Keys: 1-0 skills · I pen · Z rewind · Space pause · F fast · R restart · +/- release rate · H hint · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, SOFT));
-                    button(q, &b, Icon::Cross, "Close", Action::CloseOverlay, 220.0, true);
+                panel(p, 620.0, |q| {
+                    q.spawn(b.icon(Icon::Globe, 46.0, Color::WHITE));
+                    q.spawn(Node { flex_direction: FlexDirection::Row, flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::Center, margin: UiRect::vertical(Val::Px(12.0)), ..default() }).with_children(|r| {
+                        for (i, l) in LANGS.iter().enumerate() {
+                            // Each in its own letters, so everybody finds theirs.
+                            let own = B { font: signs.0[i].as_ref().unwrap_or(&signs.1), icons: &icons };
+                            sign(r, &own, l.name, Action::Speak(i), i == now);
+                        }
+                    });
+                    button(q, &b, Icon::Back, "Back", Action::CloseOverlay, 220.0, false);
                 });
             });
         }
+        Overlay::Help => crate::help::build(&mut commands, &b, ui.room, ui.touch),
         Overlay::Settings => {
             let root = center_root(&mut commands, true);
             let gpu = adapter
                 .map(|a| {
-                    format!(
-                        "Running on: {} ({:?}, {:?})",
-                        a.name, a.device_type, a.backend
-                    )
+                    say("Running on: {0}", &[&format!("{} ({:?}, {:?})", a.name, a.device_type, a.backend)])
                 })
                 .unwrap_or_default();
             let restart_needed = settings.processor != ui.processor_at_start;
             let notice = ui.notice.clone();
             commands.entity(root).with_children(|p| {
-                panel(p, 720.0, |q| {
+                // One long list where there is height for it, two short ones beside each other elsewhere.
+                let wide = ui.room.y < 900.0 && ui.room.x > 1300.0;
+                panel(p, if wide { 1260.0 } else { 720.0 }, |q| {
                     q.spawn(b.text("Settings", 40.0, Color::WHITE));
                     let mut rows: Vec<(&str, String, Key)> = vec![
-                        ("Christmas figures", onoff(settings.christmas), Key::Christmas),
-                        ("Zoom", ZOOMS[settings.zoom.min(ZOOMS.len() - 1)].0.into(), Key::Zoom),
+                        (tr("Christmas figures"), onoff(settings.christmas), Key::Christmas),
+                        (tr("Zoom"), tr(ZOOMS[settings.zoom.min(ZOOMS.len() - 1)].0).into(), Key::Zoom),
                         (
-                            "Display mode",
+                            tr("Display mode"),
                             DISPLAY_MODES[settings.display].into(),
                             Key::Display,
                         ),
                         (
-                            "Render resolution",
+                            tr("Render resolution"),
                             RESOLUTIONS[settings.resolution].0.into(),
                             Key::Resolution,
                         ),
                         (
-                            "Graphics processor",
+                            tr("Graphics processor"),
                             PROCESSORS[settings.processor].into(),
                             Key::Processor,
                         ),
                         (
-                            "Quality preset",
+                            tr("Quality preset"),
                             PRESETS[settings.preset].into(),
                             Key::Preset,
                         ),
-                        ("Shadows", SHADOWS[settings.shadows].into(), Key::Shadows),
+                        (tr("Shadows"), SHADOWS[settings.shadows].into(), Key::Shadows),
                         (
-                            "Anti-aliasing",
+                            tr("Anti-aliasing"),
                             if WEB && settings.msaa == 1 {
                                 "4× MSAA".into()
                             } else {
@@ -834,59 +897,75 @@ fn rebuild_ui(
                             Key::Msaa,
                         ),
                         (
-                            "Scenery detail",
+                            tr("Scenery detail"),
                             LEVELS4[settings.detail].into(),
                             Key::Detail,
                         ),
                         (
-                            "Particles",
+                            tr("Particles"),
                             LEVELS4[settings.particles].into(),
                             Key::Particles,
                         ),
-                        ("V-sync", onoff(settings.vsync), Key::Vsync),
-                        ("Hold 120 FPS", onoff(settings.smooth), Key::Smooth),
-                        ("Show FPS", onoff(settings.show_fps), Key::Fps),
+                        (tr("V-sync"), onoff(settings.vsync), Key::Vsync),
+                        (tr("Hold 120 FPS"), onoff(settings.smooth), Key::Smooth),
+                        (tr("Show FPS"), onoff(settings.show_fps), Key::Fps),
                         (
-                            "Sound volume",
+                            tr("Sound volume"),
                             format!("{}%", settings.volume * 10),
                             Key::Volume,
                         ),
-                        ("Music volume", format!("{}%", settings.music * 10), Key::Music),
-                        ("Unlock all levels", onoff(settings.unlock_all), Key::Unlock),
+                        (tr("Music volume"), format!("{}%", settings.music * 10), Key::Music),
+                        (tr("Unlock all levels"), onoff(settings.unlock_all), Key::Unlock),
                     ];
                     if WEB {
                         rows.retain(|r| !matches!(r.2, Key::Display | Key::Processor | Key::Vsync));
                     }
-                    for (label, value, key) in rows {
-                        q.spawn(Node {
-                            flex_direction: FlexDirection::Row,
-                            width: Val::Percent(100.0),
-                            justify_content: JustifyContent::SpaceBetween,
-                            align_items: AlignItems::Center,
-                            margin: UiRect::vertical(Val::Px(1.0)),
-                            ..default()
-                        })
-                        .with_children(|r| {
-                            r.spawn(b.text(label, 20.0, LIGHT));
-                            r.spawn(Node {
-                                flex_direction: FlexDirection::Row,
-                                align_items: AlignItems::Center,
-                                ..default()
-                            })
-                            .with_children(|v| {
-                                small(v, &b, "<", Action::Set(key, -1));
-                                v.spawn(Node {
-                                    width: Val::Px(260.0),
-                                    justify_content: JustifyContent::Center,
-                                    ..default()
-                                })
-                                .with_children(|t| {
-                                    t.spawn(b.text(value, 19.0, Color::WHITE));
-                                });
-                                small(v, &b, ">", Action::Set(key, 1));
+                    let list = Node {
+                        width: Val::Percent(100.0),
+                        flex_direction: if wide { FlexDirection::Row } else { FlexDirection::Column },
+                        column_gap: Val::Px(44.0),
+                        margin: UiRect::vertical(Val::Px(if wide { 14.0 } else { 0.0 })),
+                        ..default()
+                    };
+                    let half = if wide { rows.len().div_ceil(2) } else { rows.len() };
+                    let column = || Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_basis: if wide { Val::Px(0.0) } else { Val::Auto }, ..default() };
+                    q.spawn(list).with_children(|l| {
+                        for rows in rows.chunks(half) {
+                            l.spawn(column()).with_children(|q| {
+                                for (label, value, key) in rows {
+                                    let key = *key;
+                                    q.spawn(Node {
+                                        flex_direction: FlexDirection::Row,
+                                        width: Val::Percent(100.0),
+                                        justify_content: JustifyContent::SpaceBetween,
+                                        align_items: AlignItems::Center,
+                                        margin: UiRect::vertical(Val::Px(1.0)),
+                                        ..default()
+                                    })
+                                    .with_children(|r| {
+                                        r.spawn(b.text(*label, 20.0, LIGHT));
+                                        r.spawn(Node {
+                                            flex_direction: FlexDirection::Row,
+                                            align_items: AlignItems::Center,
+                                            ..default()
+                                        })
+                                        .with_children(|v| {
+                                            small(v, &b, "<", Action::Set(key, -1));
+                                            v.spawn(Node {
+                                                width: Val::Px(260.0),
+                                                justify_content: JustifyContent::Center,
+                                                ..default()
+                                            })
+                                            .with_children(|t| {
+                                                t.spawn(b.text(value.as_str(), fit(value, 19.0, 252.0), Color::WHITE));
+                                            });
+                                            small(v, &b, ">", Action::Set(key, 1));
+                                        });
+                                    });
+                                }
                             });
-                        });
-                    }
+                        }
+                    });
                     q.spawn(Node {
                         height: Val::Px(8.0),
                         ..default()
@@ -920,9 +999,9 @@ fn rebuild_ui(
 
 fn onoff(b: bool) -> String {
     if b {
-        "On".into()
+        tr("On").into()
     } else {
-        "Off".into()
+        tr("Off").into()
     }
 }
 
@@ -948,6 +1027,10 @@ fn small(p: &mut ChildSpawnerCommands, b: &B, label: &str, action: Action) {
 /// How a skill button shows its picture and what is left of it, side by side.
 fn tally() -> Node {
     Node { align_items: AlignItems::Center, column_gap: Val::Px(6.0), ..default() }
+}
+
+fn tool_size(label: &str) -> f32 {
+    fit(label, 15.0, 74.0)
 }
 
 /// A button of the bottom bar, for a picture above a word. Its width holds the longest word it may show.
@@ -1012,7 +1095,7 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game, race: &Race, had: u8) 
                     t.spawn((
                         Hud::Title,
                         b.text(
-                            format!("{}  {}", level_label(game), lv.name),
+                            format!("{}  {}", level_label(game), shown(&lv.name)),
                             26.0,
                             Color::WHITE,
                         ),
@@ -1114,7 +1197,8 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game, race: &Race, had: u8) 
                                 t.spawn(b.icon(Icon::skill(i), 33.0, Color::WHITE));
                                 t.spawn((Hud::Count(i), b.text("0", 27.0, Color::WHITE)));
                             });
-                            c.spawn(b.text(format!("{} {}", (i + 1) % 10, s.name()), 15.0, Color::WHITE));
+                            let word = format!("{} {}", (i + 1) % 10, tr(s.name()));
+                            c.spawn(b.text(word.as_str(), fit(&word, 15.0, 84.0), Color::WHITE));
                         });
                     }
                     if lv.ink > 0 {
@@ -1184,23 +1268,23 @@ fn build_hud(commands: &mut Commands, b: &B, game: &Game, race: &Race, had: u8) 
                         }
                         e.with_children(|c| {
                             c.spawn((HudIcon(hud), b.icon(icon, 31.0, LIGHT)));
-                            c.spawn((hud, b.text(label, 15.0, LIGHT)));
+                            c.spawn((hud, b.text(label, tool_size(label), LIGHT)));
                         });
                     }
                     tool(row, Action::Rewind, BTN).insert(crate::rewind::RewindButton).with_children(|c| {
                         c.spawn(b.icon(Icon::Rewind, 31.0, LIGHT));
-                        c.spawn(b.text("Rewind", 15.0, LIGHT));
+                        c.spawn(b.text("Rewind", tool_size("Rewind"), LIGHT));
                     });
                     // The hardest levels show how they are done, if asked.
                     if lv.tough {
                         tool(row, Action::Coach, GOLD).insert(Hud::CoachBtn).with_children(|c| {
                             c.spawn(b.icon(Icon::Bulb, 31.0, INK));
-                            c.spawn(b.text("Hint", 15.0, INK));
+                            c.spawn(b.text("Hint", tool_size("Hint"), INK));
                         });
                     }
                     tool(row, Action::Menu, BTN).with_children(|c| {
                         c.spawn(b.icon(Icon::Menu, 31.0, LIGHT));
-                        c.spawn(b.text("Menu", 15.0, LIGHT));
+                        c.spawn(b.text("Menu", tool_size("Menu"), LIGHT));
                     });
                 });
             });
@@ -1249,14 +1333,7 @@ fn update_hud(
         match h {
             Hud::Stats => {
                 let secs = sim.time_left_secs();
-                t.0 = format!(
-                    "Out {}   Home {}/{}   {}:{:02}",
-                    sim.out(),
-                    sim.saved,
-                    sim.level.need,
-                    secs / 60,
-                    secs % 60
-                );
+                t.0 = say("Out {0}   Home {1}/{2}   {3}", &[&sim.out(), &sim.saved, &sim.level.need, &format!("{}:{:02}", secs / 60, secs % 60)]);
                 c.0 = if sim.saved >= sim.level.need {
                     GOLD
                 } else {
@@ -1283,25 +1360,25 @@ fn update_hud(
             Hud::Count(i) => t.0 = format!("{}", sim.skills[*i]),
             Hud::PauseLbl => {
                 t.0 = if game.paused {
-                    "Play".into()
+                    tr("Play").into()
                 } else {
-                    "Pause".into()
+                    tr("Pause").into()
                 }
             }
             Hud::FastLbl => {
                 t.0 = if game.fast {
-                    "Normal".into()
+                    tr("Normal").into()
                 } else {
-                    "Fast".into()
+                    tr("Fast").into()
                 }
             }
             Hud::NukeLbl => {
                 t.0 = if bursting {
-                    "Bursting".into()
+                    tr("Bursting").into()
                 } else if armed {
-                    "Sure?".into()
+                    tr("Sure?").into()
                 } else {
-                    "Burst all".into()
+                    tr("Burst all").into()
                 }
             }
             Hud::Fps => {
@@ -1323,13 +1400,13 @@ fn update_hud(
             Hud::Info => {
                 t.0 = if let Some((why, _)) = pen.complaint {
                     match why {
-                        InkFail::Empty => "Nothing to draw on there",
-                        InkFail::NoInk => "The bottle is empty",
-                        InkFail::NoHold => "Ink needs something to hold on to",
+                        InkFail::Empty => tr("Nothing to draw on there"),
+                        InkFail::NoInk => tr("The bottle is empty"),
+                        InkFail::NoHold => tr("Ink needs something to hold on to"),
                     }
                     .into()
                 } else if game.paused && !game.coached {
-                    "Paused".into()
+                    tr("Paused").into()
                 } else {
                     String::new()
                 };
@@ -1373,7 +1450,7 @@ fn update_hud(
 
 fn button_hover(mut q: Query<(&Interaction, &mut BackgroundColor, &Action), Changed<Interaction>>) {
     for (i, mut bg, a) in q.iter_mut() {
-        if matches!(a, Action::Crew(_) | Action::CloseCrew | Action::Pen | Action::Skill(_) | Action::World(_) | Action::Level(..)) {
+        if matches!(a, Action::Crew(_) | Action::CloseCrew | Action::Pen | Action::Coach | Action::Skill(_) | Action::World(_) | Action::Level(..)) {
             continue;
         }
         if bg.0 == ALARM {
@@ -1414,11 +1491,17 @@ fn button_actions(
                 ui.screen = Screen::Worlds;
                 ui.overlay = Overlay::None;
             }
-            Action::OpenSettings => {
-                ui.overlay = Overlay::Settings;
-                ui.notice.clear();
+            Action::OpenSettings => ui.overlay = Overlay::Settings,
+            Action::OpenLanguage => ui.overlay = Overlay::Language,
+            Action::Speak(i) => {
+                settings.language = Some(LANGS[i].code.to_string());
+                settings.save();
+                ui.overlay = if ui.screen == Screen::Play { Overlay::Pause } else { Overlay::None };
             }
-            Action::OpenHelp => ui.overlay = Overlay::Help,
+            Action::OpenHelp => {
+                ui.help_from = ui.overlay;
+                ui.overlay = Overlay::Help;
+            }
             Action::Quit => {
                 exit.write(AppExit::Success);
             }
@@ -1486,6 +1569,7 @@ fn button_actions(
                     });
                     ui.screen = Screen::Play;
                     ui.overlay = Overlay::Help;
+                    ui.help_from = Overlay::None;
                     // An event may well be the first level somebody plays.
                     let newcomer = if w == EVENTS { progress.done.iter().flatten().all(|d| !d) } else { w == 0 && i < 2 };
                     if progress.best[w][i].is_some() || !newcomer {
@@ -1509,6 +1593,9 @@ fn button_actions(
             Action::UndoFail => {
                 ui.overlay = Overlay::None;
                 game.sim.finished = false;
+                game.recorded = false;
+                // Time stands still until it runs backwards.
+                game.winding = true;
                 tape.auto = 8.0;
             }
             Action::Film => {
@@ -1534,6 +1621,7 @@ fn button_actions(
                 }
                 sfx.write(PlaySfx(Sfx::Page));
             }
+            Action::RateDown | Action::RateUp | Action::Nuke if game.winding || game.sim.finished => continue,
             Action::RateDown => {
                 let r = game.sim.rate as i32 - 5;
                 game.sim.set_rate(r);
@@ -1589,11 +1677,7 @@ fn button_actions(
                 }
             }
             Action::CloseOverlay => {
-                ui.overlay = if ui.screen == Screen::Play && ui.overlay != Overlay::Help {
-                    Overlay::Pause
-                } else {
-                    Overlay::None
-                };
+                ui.close();
                 if ui.screen == Screen::Play && game.sim.finished && game.recorded {
                     ui.overlay = Overlay::Results;
                 }
@@ -1611,7 +1695,7 @@ fn button_actions(
                 if ok {
                     exit.write(AppExit::Success);
                 } else {
-                    ui.notice = "Could not restart automatically. Please reopen the game.".into();
+                    ui.notice = tr("Could not restart automatically. Please reopen the game.").into();
                 }
             }
         }
@@ -1632,7 +1716,7 @@ fn next_level(game: &Game) -> Option<(usize, usize)> {
 /// What a level is called in short: its number, or the day it celebrates.
 pub fn level_label(game: &Game) -> String {
     if game.world == EVENTS {
-        format!("{}:", FESTIVALS[game.index].name)
+        format!("{}:", tr(FESTIVALS[game.index].name))
     } else {
         format!("{}-{}", game.world + 1, game.index + 1)
     }

@@ -1,0 +1,395 @@
+Bastille Day
+da: Bastilledagen
+de: Bastille-Tag
+fr: Le 14 Juillet
+vi: Ngày Bastille
+zh: 法国国庆日
+ja: フランス革命記念日
+ko: 프랑스 혁명 기념일
+
+On the fourteenth of July the whole of Paris is out on the quays, waiting for the sky to light up. Somebody has set off the ground fountains early.
+da: Den fjortende juli er hele Paris ude på kajerne og venter på, at himlen lyser op. Nogen har tændt fontænerne på jorden for tidligt.
+de: Am vierzehnten Juli steht ganz Paris an den Ufern und wartet, dass der Himmel aufleuchtet. Jemand hat die Bodenfontänen zu früh gezündet.
+fr: Le 14 juillet, tout Paris est sur les quais et attend que le ciel s’illumine. Quelqu’un a allumé trop tôt les fontaines d’étincelles.
+vi: Ngày mười bốn tháng bảy, cả Paris ra bờ sông chờ bầu trời rực sáng. Ai đó đã đốt pháo phun dưới đất quá sớm.
+zh: 七月十四日，全巴黎的人都来到河岸，等待夜空亮起。有人提前点燃了地面的烟花喷泉。
+ja: 7月14日、パリじゅうの人が川岸に出て、空が輝くのを待っている。誰かが地上の噴き出し花火を早く点けてしまった。
+ko: 7월 14일이면 파리 사람 모두가 강변에 나와 하늘이 환해지기를 기다려요. 그런데 누군가 땅의 분수 불꽃을 너무 일찍 켰네요.
+
+Bonfire Night
+da: Bålnatten
+de: Bonfire Night
+fr: La nuit des feux de joie
+vi: Đêm lửa trại
+zh: 篝火之夜
+ja: ガイ・フォークス・ナイト
+ko: 본파이어 나이트
+
+Remember, remember the fifth of November. In 1605 there was gunpowder in the cellars of Parliament. Tonight there are only zemmings.
+da: Husk, husk den femte november. I 1605 lå der krudt i kældrene under parlamentet. I aften er der kun zemminger.
+de: Denkt an den fünften November. Im Jahr 1605 lag Schießpulver in den Kellern des Parlaments. Heute Nacht sind dort nur Zemmings.
+fr: Souviens-toi du cinq novembre. En 1605, il y avait de la poudre dans les caves du Parlement. Ce soir, il n’y a que des Zemmings.
+vi: Hãy nhớ lấy ngày mùng năm tháng mười một. Năm 1605, dưới hầm Nghị viện có thuốc súng. Đêm nay chỉ có các Zemming.
+zh: 记住，记住十一月五日。1605 年，议会的地窖里藏着火药。今晚那里只有 Zemmings。
+ja: 忘れるな、11月5日を。1605年、国会議事堂の地下には火薬があった。今夜いるのはZemmingsだけ。
+ko: 기억하라, 11월 5일을. 1605년 의회 지하실에는 화약이 있었어요. 오늘 밤에는 Zemmings뿐이에요.
+
+Ferragosto
+da: Ferragosto
+de: Ferragosto
+fr: Ferragosto
+vi: Ferragosto
+zh: 八月节
+ja: フェラゴスト
+ko: 페라고스토
+
+In the middle of August Rome shuts its shops and goes to the sea. The holiday is as old as Emperor Augustus. The melon is this morning's.
+da: Midt i august lukker Rom butikkerne og tager til havet. Højtiden er lige så gammel som kejser Augustus. Melonen er fra i morges.
+de: Mitte August schließt Rom die Läden und fährt ans Meer. Der Feiertag ist so alt wie Kaiser Augustus. Die Melone ist von heute Morgen.
+fr: À la mi-août, Rome ferme ses boutiques et part à la mer. La fête est aussi vieille que l’empereur Auguste. La pastèque, elle, est de ce matin.
+vi: Giữa tháng tám, Rome đóng cửa hàng quán và ra biển. Ngày lễ này xưa như hoàng đế Augustus. Còn quả dưa thì mới hái sáng nay.
+zh: 八月中旬，罗马的商店都关门，大家去海边。这个节日和奥古斯都皇帝一样古老。西瓜则是今早的。
+ja: 8月の半ば、ローマは店を閉めて海へ行く。この祝日は皇帝アウグストゥスの時代からのもの。スイカは今朝のもの。
+ko: 8월 중순이면 로마는 가게 문을 닫고 바다로 떠나요. 이 명절은 아우구스투스 황제만큼 오래됐어요. 수박은 오늘 아침 거예요.
+
+Christmas
+da: Jul
+de: Weihnachten
+fr: Noël
+vi: Giáng sinh
+zh: 圣诞节
+ja: クリスマス
+ko: 크리스마스
+
+Hearts of woven paper hang in every window, and the whole family dances round the tree. Someone has locked the door from the inside. Luckily there is another way in.
+da: Der hænger flettede julehjerter i hvert vindue, og hele familien danser om træet. Nogen har låst døren indefra. Heldigvis er der en anden vej ind.
+de: In jedem Fenster hängen geflochtene Papierherzen, und die ganze Familie tanzt um den Baum. Jemand hat die Tür von innen abgeschlossen. Zum Glück gibt es noch einen Weg hinein.
+fr: Des cœurs en papier tressé pendent à chaque fenêtre, et toute la famille danse autour du sapin. Quelqu’un a fermé la porte de l’intérieur. Heureusement, il y a une autre entrée.
+vi: Những trái tim giấy đan treo ở mọi cửa sổ, và cả nhà nhảy múa quanh cây thông. Ai đó đã khóa cửa từ bên trong. May thay, vẫn còn một lối vào khác.
+zh: 每扇窗上都挂着编织的纸心，全家人围着圣诞树跳舞。有人从里面锁上了门。幸好还有另一条路进去。
+ja: どの窓にも編んだ紙のハートがかかり、家族みんなでツリーのまわりを踊る。誰かが内側から鍵をかけてしまった。でも、もう一つ入り口がある。
+ko: 창문마다 종이를 엮어 만든 하트가 걸려 있고, 온 가족이 트리를 돌며 춤을 춰요. 누군가 안에서 문을 잠갔네요. 다행히 들어갈 길이 또 있어요.
+
+For a week or so, all of Tokyo sits under the cherry trees and looks up. Then the wind comes, and the petals fly. So can you.
+da: I en uges tid sidder hele Tokyo under kirsebærtræerne og kigger op. Så kommer vinden, og kronbladene flyver. Det kan du også.
+de: Etwa eine Woche lang sitzt ganz Tokio unter den Kirschbäumen und schaut nach oben. Dann kommt der Wind, und die Blüten fliegen. Das kannst du auch.
+fr: Pendant une semaine environ, tout Tokyo s’assoit sous les cerisiers et regarde en l’air. Puis le vent se lève, et les pétales s’envolent. Toi aussi, tu peux.
+vi: Khoảng một tuần, cả Tokyo ngồi dưới tán anh đào và ngước nhìn. Rồi gió đến, và cánh hoa bay. Bạn cũng bay được.
+zh: 大约一周的时间，全东京的人都坐在樱花树下抬头看。然后风来了，花瓣飞舞。你也可以。
+ja: 1週間ほど、東京じゅうの人が桜の下に座って見上げる。やがて風が吹き、花びらが舞う。きみも飛べる。
+ko: 일주일 남짓 도쿄 사람 모두가 벚나무 아래 앉아 위를 올려다봐요. 그러다 바람이 불면 꽃잎이 날아요. 당신도 날 수 있어요.
+
+Chuseok
+da: Chuseok
+de: Chuseok
+fr: Chuseok
+vi: Chuseok
+zh: 韩国中秋节
+ja: 秋夕（チュソク）
+ko: 추석
+
+The harvest is in and the moon is full. In Seoul people go home to their families, share rice cakes and make a wish. They say a rabbit up there is pounding rice too.
+da: Høsten er i hus, og månen er fuld. I Seoul tager folk hjem til familien, deler riskager og ønsker sig noget. Man siger, at en kanin deroppe også støder ris.
+de: Die Ernte ist eingebracht, und der Mond ist voll. In Seoul fahren die Menschen zu ihren Familien, teilen Reiskuchen und wünschen sich etwas. Man sagt, dort oben stampft auch ein Hase Reis.
+fr: La récolte est rentrée et la lune est pleine. À Séoul, on rentre en famille, on partage des gâteaux de riz et on fait un vœu. On dit que là-haut, un lapin pile du riz lui aussi.
+vi: Mùa gặt đã xong và trăng đã tròn. Ở Seoul, mọi người về với gia đình, cùng ăn bánh gạo và ước một điều. Người ta kể trên cung trăng cũng có chú thỏ đang giã gạo.
+zh: 庄稼收好了，月亮也圆了。在首尔，人们回家团聚，分享米糕，许下心愿。据说月亮上也有一只兔子在捣米。
+ja: 収穫が終わり、月は満ちた。ソウルの人々は家族のもとへ帰り、餅を分け合い、願いごとをする。月の上でもうさぎが餅をついているという。
+ko: 추수가 끝나고 보름달이 떴어요. 서울 사람들은 가족에게 돌아가 떡을 나누고 소원을 빌어요. 달에서도 토끼가 떡방아를 찧고 있대요.
+
+Tulip festival
+da: Tulipanfestival
+de: Tulpenfest
+fr: Fête des tulipes
+vi: Lễ hội hoa tulip
+zh: 郁金香节
+ja: チューリップ祭り
+ko: 튤립 축제
+
+Tulips grew in the gardens of Istanbul long before Holland heard of them. Every April millions of them open at once, terrace above terrace.
+da: Der voksede tulipaner i Istanbuls haver, længe før Holland hørte om dem. Hver april springer millioner ud på én gang, terrasse over terrasse.
+de: In den Gärten Istanbuls wuchsen Tulpen, lange bevor Holland davon hörte. Jeden April blühen Millionen auf einmal auf, Terrasse über Terrasse.
+fr: Les tulipes poussaient dans les jardins d’Istanbul bien avant que la Hollande en entende parler. Chaque avril, des millions s’ouvrent d’un coup, terrasse après terrasse.
+vi: Hoa tulip mọc trong vườn Istanbul từ rất lâu trước khi Hà Lan biết đến. Mỗi tháng tư, hàng triệu bông nở cùng lúc, tầng này nối tầng kia.
+zh: 早在荷兰人听说郁金香之前，伊斯坦布尔的花园里就种着它们。每年四月，数百万朵同时绽放，一层又一层。
+ja: オランダが知るずっと前から、イスタンブールの庭にはチューリップが咲いていた。毎年4月、何百万もの花が段から段へ一斉に開く。
+ko: 네덜란드가 튤립을 알기 훨씬 전부터 이스탄불의 정원에는 튤립이 자랐어요. 해마다 4월이면 수백만 송이가 층층이 한꺼번에 피어나요.
+
+Dragon Boat Festival
+da: Dragebådsfestival
+de: Drachenbootfestival
+fr: Fête des bateaux-dragons
+vi: Tết Đoan Ngọ
+zh: 端午节
+ja: 端午節
+ko: 단오절
+
+On the fifth day of the fifth month the long boats race, and the drummer in the bow sets the pace. They will not wait for anybody.
+da: På den femte dag i den femte måned ror de lange både om kap, og trommeslageren i stævnen slår takten. De venter ikke på nogen.
+de: Am fünften Tag des fünften Monats fahren die langen Boote um die Wette, und der Trommler im Bug gibt den Takt vor. Sie warten auf niemanden.
+fr: Le cinquième jour du cinquième mois, les longs bateaux font la course, et le tambour à la proue donne le rythme. Ils n’attendent personne.
+vi: Mùng năm tháng năm, những chiếc thuyền dài đua nhau, và người đánh trống ở mũi thuyền giữ nhịp. Họ không chờ ai cả.
+zh: 五月初五，长长的龙舟竞相争渡，船头的鼓手掌握节奏。他们可不等人。
+ja: 旧暦5月5日、長い船が競い合い、へさきの太鼓が調子をとる。誰も待ってはくれない。
+ko: 음력 5월 5일이면 긴 배들이 경주를 하고, 뱃머리의 북잡이가 박자를 맞춰요. 아무도 기다려 주지 않아요.
+
+Tet
+da: Tet
+de: Tet
+fr: Le Têt
+vi: Tết Nguyên Đán
+zh: 越南春节
+ja: テト
+ko: 뗏(설날)
+
+Tet is the first morning of spring. Peach blossom stands in every doorway in Hanoi, and a tall bamboo pole keeps bad luck away. Until someone rolls a drum into it.
+da: Tet er forårets første morgen. Der står ferskenblomster i hver døråbning i Hanoi, og en høj bambusstang holder uheld væk. Indtil nogen ruller en tromme ind i den.
+de: Tet ist der erste Morgen des Frühlings. In Hanoi stehen Pfirsichblüten in jedem Hauseingang, und eine hohe Bambusstange hält das Unglück fern. Bis jemand eine Trommel dagegenrollt.
+fr: Le Têt est le premier matin du printemps. À Hanoï, des fleurs de pêcher ornent chaque porte, et un grand mât de bambou éloigne le malheur. Jusqu’à ce que quelqu’un y envoie rouler un tambour.
+vi: Tết là buổi sáng đầu tiên của mùa xuân. Hoa đào đứng trước mọi cửa nhà Hà Nội, và cây nêu cao xua đi điều xui. Cho đến khi ai đó lăn chiếc trống vào nó.
+zh: 春节是春天的第一个早晨。河内家家门口都摆着桃花，高高的竹竿驱走厄运。直到有人把鼓滚了过去。
+ja: テトは春の最初の朝。ハノイの戸口には桃の花が飾られ、高い竹ざおが厄を払う。誰かが太鼓をぶつけるまでは。
+ko: 뗏은 봄의 첫 아침이에요. 하노이의 집집마다 문 앞에 복사꽃이 놓이고, 높은 대나무 장대가 액운을 막아 줘요. 누군가 북을 굴려 부딪히기 전까지는요.
+
+Once, the world was drawn in ink.
+da: Engang var verden tegnet med blæk.
+de: Einst war die Welt mit Tinte gezeichnet.
+fr: Autrefois, le monde était dessiné à l’encre.
+vi: Ngày xưa, thế giới được vẽ bằng mực.
+zh: 从前，世界是用墨水画成的。
+ja: かつて、世界はインクで描かれていた。
+ko: 옛날에 세상은 잉크로 그려져 있었어요.
+
+Every city had its colours and its song. Then, one winter night, the ink ran dry. Paris went grey. Tokyo fell silent.
+da: Hver by havde sine farver og sin sang. Så, en vinternat, tørrede blækket ud. Paris blev grå. Tokyo blev stille.
+de: Jede Stadt hatte ihre Farben und ihr Lied. Dann, in einer Winternacht, versiegte die Tinte. Paris wurde grau. Tokio verstummte.
+fr: Chaque ville avait ses couleurs et sa chanson. Puis, une nuit d’hiver, l’encre s’est tarie. Paris est devenue grise. Tokyo s’est tue.
+vi: Mỗi thành phố có màu sắc và bài hát riêng. Rồi một đêm đông, mực cạn. Paris hóa xám. Tokyo lặng im.
+zh: 每座城市都有自己的色彩和歌曲。后来，在一个冬夜，墨水干涸了。巴黎变得灰暗，东京陷入寂静。
+ja: どの街にも、その街の色と歌があった。ところがある冬の夜、インクが尽きた。パリは灰色になり、東京は静まりかえった。
+ko: 도시마다 저마다의 색과 노래가 있었어요. 그런데 어느 겨울밤, 잉크가 말라 버렸어요. 파리는 잿빛이 되고, 도쿄는 조용해졌어요.
+
+Only the zemmings kept their colour.
+da: Kun zemmingerne beholdt deres farver.
+de: Nur die Zemmings behielten ihre Farbe.
+fr: Seuls les Zemmings ont gardé leurs couleurs.
+vi: Chỉ các Zemming còn giữ được màu.
+zh: 只有 Zemmings 还保有色彩。
+ja: 色が残ったのはZemmingsだけ。
+ko: Zemmings만이 색을 간직했어요.
+
+They set out with one bottle of living ink. Whatever you draw with it becomes real, and each zemming that gets home carries a drop back into the city.
+da: De drog af sted med én flaske levende blæk. Alt, hvad du tegner med det, bliver virkeligt, og hver zemming, der når hjem, bringer en dråbe tilbage til byen.
+de: Sie zogen los mit einer Flasche lebendiger Tinte. Was du damit zeichnest, wird wirklich, und jeder Zemming, der heimkommt, bringt der Stadt einen Tropfen zurück.
+fr: Ils sont partis avec une bouteille d’encre vivante. Tout ce que tu dessines avec devient réel, et chaque Zemming qui rentre rapporte une goutte à la ville.
+vi: Họ lên đường với một lọ mực sống. Bất cứ gì bạn vẽ bằng nó đều thành thật, và mỗi Zemming về tới nhà lại mang một giọt trở lại thành phố.
+zh: 他们带着一瓶活墨水出发了。用它画出的一切都会成真，每个到家的 Zemming 都会把一滴墨水带回城市。
+ja: みんなは生きたインクをひとびん持って旅に出た。それで描いたものは本物になり、家に着いたZemmingは街にインクを一滴ずつ持ち帰る。
+ko: 모두 살아 있는 잉크 한 병을 들고 길을 나섰어요. 그 잉크로 그린 것은 무엇이든 진짜가 되고, 집에 도착한 Zemming은 저마다 도시에 잉크 한 방울을 되돌려 줘요.
+
+Bring the colour home.
+da: Bring farverne hjem.
+de: Bring die Farbe nach Hause.
+fr: Ramène les couleurs à la maison.
+vi: Hãy mang màu sắc về nhà.
+zh: 把色彩带回家。
+ja: 色を家まで届けよう。
+ko: 색을 집으로 데려와 주세요.
+
+Take care of them. They have names, and friends who will miss them.
+da: Pas godt på dem. De har navne og venner, der vil savne dem.
+de: Pass gut auf sie auf. Sie haben Namen, und Freunde, die sie vermissen würden.
+fr: Prends soin d’eux. Ils ont des noms, et des amis à qui ils manqueraient.
+vi: Hãy chăm sóc họ. Họ có tên, và có những người bạn sẽ nhớ họ.
+zh: 照顾好他们。他们有名字，也有会想念他们的朋友。
+ja: 大切にしてあげて。みんなに名前があり、いなくなれば寂しがる友だちがいる。
+ko: 잘 돌봐 주세요. 모두 이름이 있고, 그리워할 친구가 있어요.
+
+The last drop.
+da: Den sidste dråbe.
+de: Der letzte Tropfen.
+fr: La dernière goutte.
+vi: Giọt mực cuối cùng.
+zh: 最后一滴。
+ja: 最後の一滴。
+ko: 마지막 한 방울.
+
+Nine cities, nine songs, and not a grey street left between them. The bottle is empty. The zemmings do not mind: there is a gate, it is glowing, and nobody has looked behind it yet.
+da: Ni byer, ni sange og ikke én grå gade tilbage. Flasken er tom. Det tager zemmingerne sig ikke af: Der er en port, den lyser, og ingen har kigget bag den endnu.
+de: Neun Städte, neun Lieder und keine graue Straße mehr. Die Flasche ist leer. Den Zemmings macht das nichts: Da ist ein Tor, es leuchtet, und noch niemand hat dahintergeschaut.
+fr: Neuf villes, neuf chansons, et plus une seule rue grise. La bouteille est vide. Les Zemmings s’en moquent : il y a un portail, il brille, et personne n’a encore regardé derrière.
+vi: Chín thành phố, chín bài hát, và không còn con phố nào xám xịt. Lọ mực đã cạn. Các Zemming chẳng bận tâm: có một cánh cổng đang phát sáng, và chưa ai nhìn xem phía sau có gì.
+zh: 九座城市，九首歌，再也没有一条灰暗的街道。瓶子空了。Zemmings 并不在意：那里有一扇发光的门，还没有人看过门后有什么。
+ja: 9つの街、9つの歌。灰色の通りはもう一つもない。びんは空っぽ。でもZemmingsは気にしない。そこには光る門があり、その向こうをまだ誰も見ていないのだから。
+ko: 아홉 도시, 아홉 노래, 그리고 잿빛 거리는 이제 하나도 없어요. 병은 비었지만 Zemmings는 신경 쓰지 않아요. 저기 빛나는 문이 있고, 그 너머를 본 이는 아직 아무도 없으니까요.
+
+The Seine is a pencil line. Somewhere under the grey, an accordion is trying to remember a waltz.
+da: Seinen er en blyantsstreg. Et sted under det grå prøver en harmonika at huske en vals.
+de: Die Seine ist ein Bleistiftstrich. Irgendwo unter dem Grau versucht ein Akkordeon, sich an einen Walzer zu erinnern.
+fr: La Seine n’est plus qu’un trait de crayon. Quelque part sous le gris, un accordéon essaie de se rappeler une valse.
+vi: Sông Seine chỉ còn là nét bút chì. Đâu đó dưới lớp xám, một chiếc phong cầm đang cố nhớ lại điệu valse.
+zh: 塞纳河只剩一道铅笔线。灰暗之下的某处，一架手风琴正努力回想一支圆舞曲。
+ja: セーヌ川は鉛筆の線になってしまった。灰色のどこかで、アコーディオンがワルツを思い出そうとしている。
+ko: 센강은 연필 선 하나가 되었어요. 잿빛 아래 어딘가에서 아코디언이 왈츠를 떠올리려 애쓰고 있어요.
+
+Big Ben has stopped between two ticks. The fog has eaten everything else.
+da: Big Ben er gået i stå mellem to tik. Tågen har ædt alt andet.
+de: Big Ben ist zwischen zwei Schlägen stehen geblieben. Alles andere hat der Nebel verschluckt.
+fr: Big Ben s’est arrêté entre deux tic-tac. Le brouillard a avalé tout le reste.
+vi: Big Ben dừng lại giữa hai tiếng tích tắc. Sương mù đã nuốt hết mọi thứ khác.
+zh: 大本钟停在了两声滴答之间。其他一切都被雾吞没了。
+ja: ビッグ・ベンは、刻む音と音の間で止まってしまった。ほかはすべて霧に飲まれた。
+ko: 빅벤은 똑딱 소리 사이에서 멈췄어요. 나머지는 모두 안개가 삼켜 버렸어요.
+
+The Eternal City has not faded in two thousand years. Until now.
+da: Den evige stad er ikke falmet i to tusind år. Før nu.
+de: Die Ewige Stadt ist in zweitausend Jahren nicht verblasst. Bis jetzt.
+fr: La Ville éternelle n’avait pas pâli en deux mille ans. Jusqu’à aujourd’hui.
+vi: Suốt hai nghìn năm, Thành phố Vĩnh hằng chưa từng phai màu. Cho đến bây giờ.
+zh: 两千年来，永恒之城从未褪色。直到现在。
+ja: 永遠の都は二千年の間、色あせたことがなかった。今までは。
+ko: 영원의 도시는 이천 년 동안 빛바랜 적이 없었어요. 지금까지는요.
+
+The harbour houses used to be red, yellow and blue. Now even the snow looks brighter.
+da: Husene ved havnen var engang røde, gule og blå. Nu ser selv sneen mere farverig ud.
+de: Die Häuser am Hafen waren einmal rot, gelb und blau. Jetzt sieht sogar der Schnee bunter aus.
+fr: Les maisons du port étaient rouges, jaunes et bleues. Maintenant, même la neige paraît plus vive.
+vi: Những ngôi nhà bên cảng từng có màu đỏ, vàng và xanh. Giờ đến tuyết trông còn tươi hơn.
+zh: 港口的房子曾经是红色、黄色和蓝色的。现在连雪都显得更鲜亮。
+ja: 港の家々は赤や黄や青だった。今では雪のほうが明るく見える。
+ko: 항구의 집들은 빨강, 노랑, 파랑이었어요. 이제는 눈이 더 환해 보여요.
+
+The neon is out. Only the trains still run on time.
+da: Neonlysene er slukket. Kun togene kører stadig til tiden.
+de: Die Neonlichter sind aus. Nur die Züge fahren noch pünktlich.
+fr: Les néons sont éteints. Seuls les trains sont encore à l’heure.
+vi: Đèn neon đã tắt. Chỉ còn những chuyến tàu vẫn đúng giờ.
+zh: 霓虹灯熄灭了。只有列车依然准点。
+ja: ネオンは消えた。時間どおりなのは電車だけ。
+ko: 네온사인은 꺼졌어요. 열차만이 여전히 제시간에 달려요.
+
+The palace roofs have gone pale. An old song waits on the mountain.
+da: Paladsets tage er blevet blege. En gammel sang venter på bjerget.
+de: Die Palastdächer sind verblasst. Auf dem Berg wartet ein altes Lied.
+fr: Les toits du palais ont pâli. Une vieille chanson attend sur la montagne.
+vi: Mái cung điện đã bạc màu. Một bài ca cổ đang chờ trên núi.
+zh: 宫殿的屋顶变得苍白。一首古老的歌在山上等待。
+ja: 宮殿の屋根は色を失った。古い歌が山の上で待っている。
+ko: 궁궐 지붕은 빛을 잃었어요. 옛 노래가 산 위에서 기다리고 있어요.
+
+The ferries drift on a paper sea. Up on the tower, the wind still blows west to east.
+da: Færgerne driver på et hav af papir. Oppe på tårnet blæser vinden stadig fra vest mod øst.
+de: Die Fähren treiben auf einem Meer aus Papier. Oben auf dem Turm weht der Wind noch immer von West nach Ost.
+fr: Les ferries dérivent sur une mer de papier. En haut de la tour, le vent souffle toujours d’ouest en est.
+vi: Những chuyến phà trôi trên biển giấy. Trên đỉnh tháp, gió vẫn thổi từ tây sang đông.
+zh: 渡轮漂在纸一般的海上。高塔之上，风依然从西吹向东。
+ja: フェリーは紙の海を漂っている。塔の上では、今も西から東へ風が吹く。
+ko: 여객선들이 종이 바다 위를 떠다녀요. 탑 위에서는 여전히 바람이 서쪽에서 동쪽으로 불어요.
+
+The skyline is an empty sketch. One great pearl still shines.
+da: Byens silhuet er en tom skitse. Én stor perle skinner endnu.
+de: Die Skyline ist eine leere Skizze. Eine große Perle glänzt noch.
+fr: La ligne des toits n’est qu’une esquisse vide. Une grande perle brille encore.
+vi: Đường chân trời chỉ là bản phác thảo trống. Một viên ngọc lớn vẫn còn sáng.
+zh: 天际线成了空白的草图。只有一颗巨大的明珠仍在闪耀。
+ja: 街並みは空っぽの下絵になった。大きな真珠が一つ、まだ輝いている。
+ko: 스카이라인은 텅 빈 밑그림이 되었어요. 커다란 진주 하나만 아직 빛나요.
+
+The lanterns are out around the lake. The turtle has been waiting for you.
+da: Lanternerne rundt om søen er slukket. Skildpadden har ventet på dig.
+de: Die Laternen rund um den See sind erloschen. Die Schildkröte hat auf dich gewartet.
+fr: Les lanternes autour du lac sont éteintes. La tortue t’attendait.
+vi: Đèn lồng quanh hồ đã tắt. Cụ rùa vẫn đang chờ bạn.
+zh: 湖边的灯笼都熄灭了。神龟一直在等你。
+ja: 湖のまわりのちょうちんは消えてしまった。亀はずっときみを待っていた。
+ko: 호숫가의 등불이 꺼졌어요. 거북이 당신을 기다리고 있었어요.
+
+{0} is whole again.
+da: {0} har fået alle sine farver igen.
+de: {0} ist wieder ganz.
+fr: {0} : toutes les couleurs sont revenues.
+vi: {0} đã trọn vẹn trở lại.
+zh: {0}恢复了原貌。
+ja: {0}がよみがえった。
+ko: {0}, 제 모습을 되찾았어요.
+
+The tower turns bronze from the feet up, and the whole quay begins to waltz.
+da: Tårnet bliver bronzefarvet nedefra og op, og hele kajen begynder at danse vals.
+de: Der Turm färbt sich von unten her bronzen, und das ganze Ufer beginnt Walzer zu tanzen.
+fr: La tour se teinte de bronze depuis les pieds, et tout le quai se met à valser.
+vi: Ngọn tháp nhuộm màu đồng từ chân lên, và cả bến sông bắt đầu nhảy valse.
+zh: 铁塔从塔脚往上染成青铜色，整个河岸跳起了华尔兹。
+ja: 塔は足もとから青銅色に染まり、川岸じゅうがワルツを踊りだす。
+ko: 탑이 발치부터 청동빛으로 물들고, 강변 전체가 왈츠를 추기 시작해요.
+
+The bells strike the quarter. Red buses roll out of the fog as if nothing had happened.
+da: Klokkerne slår kvarteret. Røde busser ruller ud af tågen, som om intet var hændt.
+de: Die Glocken schlagen die Viertelstunde. Rote Busse rollen aus dem Nebel, als wäre nichts gewesen.
+fr: Les cloches sonnent le quart. Des bus rouges sortent du brouillard comme si de rien n’était.
+vi: Chuông điểm một khắc. Những chiếc xe buýt đỏ lăn bánh ra khỏi sương mù như chưa có gì xảy ra.
+zh: 钟声敲响了一刻。红色巴士驶出浓雾，仿佛什么都没发生过。
+ja: 鐘が15分を告げる。赤いバスが何事もなかったように霧の中から走り出す。
+ko: 종이 15분을 알려요. 빨간 버스들이 아무 일 없었다는 듯 안개 속에서 나와요.
+
+Terracotta, gold and pine green. Somebody opens a window and sings.
+da: Terrakotta, guld og fyrregrøn. Nogen åbner et vindue og synger.
+de: Terrakotta, Gold und Piniengrün. Jemand öffnet ein Fenster und singt.
+fr: Terre cuite, or et vert des pins. Quelqu’un ouvre une fenêtre et chante.
+vi: Màu đất nung, vàng và xanh lá thông. Ai đó mở cửa sổ và cất tiếng hát.
+zh: 赤陶色、金色和松绿色。有人推开窗，唱起了歌。
+ja: テラコッタ、金、松の緑。誰かが窓を開けて歌いだす。
+ko: 테라코타색, 금빛, 소나무 초록. 누군가 창문을 열고 노래해요.
+
+Red, yellow, blue, one house at a time, all along the harbour.
+da: Rød, gul, blå, ét hus ad gangen, hele vejen langs havnen.
+de: Rot, gelb, blau, ein Haus nach dem anderen, den ganzen Hafen entlang.
+fr: Rouge, jaune, bleu, une maison après l’autre, tout le long du port.
+vi: Đỏ, vàng, xanh, từng ngôi nhà một, dọc theo bến cảng.
+zh: 红、黄、蓝，一栋接着一栋，沿着整个港口。
+ja: 赤、黄、青。港沿いの家が一軒ずつ色づいていく。
+ko: 빨강, 노랑, 파랑. 항구를 따라 집이 한 채씩 물들어요.
+
+Pink runs down the streets like rain, and the signs flicker on.
+da: Lyserødt løber ned ad gaderne som regn, og skiltene blinker til live.
+de: Rosa läuft wie Regen durch die Straßen, und die Leuchtschilder flackern auf.
+fr: Le rose coule dans les rues comme la pluie, et les enseignes se rallument.
+vi: Màu hồng chảy xuống phố như mưa, và các biển hiệu chớp sáng.
+zh: 粉色像雨一样流过街道，招牌一闪一闪地亮了起来。
+ja: ピンク色が雨のように通りを流れ、看板がまたたいて灯る。
+ko: 분홍빛이 비처럼 거리를 흐르고, 간판들이 깜빡이며 켜져요.
+
+The roofs are green and red again. The song comes down from the mountain.
+da: Tagene er grønne og røde igen. Sangen kommer ned fra bjerget.
+de: Die Dächer sind wieder grün und rot. Das Lied kommt vom Berg herab.
+fr: Les toits sont de nouveau verts et rouges. La chanson descend de la montagne.
+vi: Những mái nhà lại xanh và đỏ. Bài ca từ trên núi vọng xuống.
+zh: 屋顶又恢复了绿色和红色。歌声从山上传来。
+ja: 屋根は再び緑と赤に。歌が山から下りてくる。
+ko: 지붕이 다시 초록과 빨강이 되었어요. 노래가 산에서 내려와요.
+
+The domes catch the evening, and the water turns to copper.
+da: Kuplerne fanger aftenlyset, og vandet bliver til kobber.
+de: Die Kuppeln fangen das Abendlicht, und das Wasser wird zu Kupfer.
+fr: Les dômes attrapent le soir, et l’eau devient cuivre.
+vi: Những mái vòm đón ánh chiều, và mặt nước hóa màu đồng đỏ.
+zh: 圆顶映着暮色，水面化作一片铜红。
+ja: 丸屋根が夕日を受け、水面は銅の色に変わる。
+ko: 둥근 지붕이 저녁빛을 받고, 물은 구릿빛으로 변해요.
+
+Every window lights up at once. The river carries the colours out to sea.
+da: Alle vinduer lyser op på én gang. Floden bærer farverne ud til havet.
+de: Alle Fenster leuchten auf einmal auf. Der Fluss trägt die Farben hinaus aufs Meer.
+fr: Toutes les fenêtres s’allument d’un coup. Le fleuve emporte les couleurs vers la mer.
+vi: Mọi ô cửa sổ cùng sáng lên. Dòng sông mang màu sắc ra biển.
+zh: 所有窗户同时亮起。江水把色彩带向大海。
+ja: すべての窓が一斉に灯る。川が色を海まで運んでいく。
+ko: 모든 창문이 한꺼번에 켜져요. 강이 색을 바다까지 실어 날라요.
+
+One by one the lanterns float out over the lake. The turtle dives, satisfied.
+da: En efter en flyder lanternerne ud over søen. Skildpadden dykker, tilfreds.
+de: Eine nach der anderen treiben die Laternen auf den See hinaus. Zufrieden taucht die Schildkröte ab.
+fr: Une à une, les lanternes flottent sur le lac. La tortue plonge, satisfaite.
+vi: Từng chiếc đèn lồng trôi ra mặt hồ. Cụ rùa lặn xuống, mãn nguyện.
+zh: 一盏盏灯笼漂向湖面。神龟心满意足地潜入水中。
+ja: ちょうちんが一つ、また一つと湖に浮かぶ。亀は満足して水にもぐる。
+ko: 등불이 하나씩 호수 위로 떠가요. 거북은 만족스럽게 물속으로 들어가요.

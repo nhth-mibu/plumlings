@@ -7,17 +7,25 @@ use std::{env, fs, path::Path, thread};
 fn main() {
     let root = env::var("CARGO_MANIFEST_DIR").unwrap();
     println!("cargo:rerun-if-changed=build.rs");
-    audio(&Path::new(&root).join("assets/audio"));
+    // Browsers fetch the sounds one by one.
+    if env::var("CARGO_CFG_TARGET_ARCH").as_deref() != Ok("wasm32") {
+        audio(&Path::new(&root).join("assets/audio"));
+    }
     light(&Path::new(&root).join("assets/sky"));
 }
 
 fn files(dir: &Path, end: &str) -> Vec<String> {
     println!("cargo:rerun-if-changed={}", dir.display());
     let mut names: Vec<String> = fs::read_dir(dir)
-        .map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
-        .unwrap_or_default();
+        .and_then(|d| d.map(|e| Ok(e?.file_name().to_string_lossy().into_owned())).collect())
+        .unwrap_or_else(|e| panic!("cannot read {}: {e}", dir.display()));
     names.retain(|n| n.ends_with(end));
     names.sort();
+    assert!(!names.is_empty(), "no {end} files in {}", dir.display());
+    // The folder only changes when files come or go, so each file is watched as well.
+    for n in &names {
+        println!("cargo:rerun-if-changed={}", dir.join(n).display());
+    }
     names
 }
 

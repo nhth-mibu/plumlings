@@ -2,7 +2,7 @@
 //! wherever something has to be done. It comes from playing the level's own solution.
 
 use crate::crew::Eye;
-use crate::game::{CamRig, Game, Kit, LevelEntity, MainCam, Play, RenderView};
+use crate::game::{CamRig, Game, Keep, Kit, LevelEntity, MainCam, Play, RenderView};
 use crate::icons::{Icon, Icons};
 use crate::pen::tube;
 use crate::terrain::MeshBuf;
@@ -154,7 +154,7 @@ fn coach(
     rig.survey = true;
     let plan = plan(game.level());
     commands.spawn((
-        LevelEntity,
+        (LevelEntity, Keep),
         Trail,
         Mesh3d(meshes.add(trail(&plan).into_mesh())),
         MeshMaterial3d(kit.shell.clone()),

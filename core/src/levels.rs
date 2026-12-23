@@ -10,6 +10,8 @@ pub struct Level {
     pub hint: String,
     pub world: usize,
     pub index: usize,
+    /// One of the city events, which have a row of their own.
+    pub event: bool,
     pub w: i32,
     pub h: i32,
     pub grid: Vec<Cell>,
@@ -79,7 +81,19 @@ pub fn all_levels() -> Vec<Vec<Level>> {
 /// Where the city event levels go: a row of their own after the three worlds.
 pub const EVENTS: usize = 3;
 
-/// The levels for the festivals, one for each city. Their `world` only says what ground they have.
+impl Level {
+    /// Where the level is in `whole_game`, together with its `index`. The `world` of a city event
+    /// only says what ground it has.
+    pub fn row(&self) -> usize {
+        if self.event { EVENTS } else { self.world }
+    }
+    /// Whether the pools hold lava, which water turns to rock.
+    pub fn lava(&self) -> bool {
+        self.world == 2
+    }
+}
+
+/// The levels for the festivals, one for each city.
 pub fn event_levels() -> Vec<Level> {
     crate::festivals::levels()
 }
@@ -236,6 +250,8 @@ pub fn run_level(level: &Level, with_solution: bool) -> Sim {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::SAFE;
+    use crate::works::Kind;
 
     #[test]
     fn thirteen_levels_each() {
@@ -284,7 +300,7 @@ mod tests {
                 let sim = run_level(&lv, true);
                 println!(
                     "{}-{} {:<18} saved {:>2}/{:<2} need {:>2} dead {:>2} t={}s",
-                    lv.world + 1,
+                    lv.row() + 1,
                     lv.index + 1,
                     lv.name,
                     sim.saved,
@@ -294,7 +310,7 @@ mod tests {
                     sim.tick / 20
                 );
                 if sim.saved < lv.need {
-                    fails.push(format!("{}-{} {}", lv.world + 1, lv.index + 1, lv.name));
+                    fails.push(format!("{}-{} {}", lv.row() + 1, lv.index + 1, lv.name));
                 }
             }
         }
@@ -357,7 +373,7 @@ mod tests {
         let mut trivial = Vec::new();
         for w in whole_game() {
             for lv in w {
-                if lv.world == 0 && lv.index == 0 {
+                if lv.row() == 0 && lv.index == 0 {
                     continue;
                 }
                 let sim = run_level(&lv, false);
@@ -514,7 +530,8 @@ mod tests {
     /// it stays on the far side, on flat ground as well as on steps.
     #[test]
     fn a_blocker_blocks_both_ways() {
-        let grounds: [&[(i32, i32, i32, i32, Cell)]; 5] = [
+        type Ground = &'static [(i32, i32, i32, i32, Cell)];
+        let grounds: [Ground; 5] = [
             &[],
             &[(12, 5, 8, 1, Cell::Earth)],
             &[(8, 5, 4, 1, Cell::Earth)],
@@ -603,9 +620,14 @@ mod tests {
                     sim.assign(i, Skill::Catch);
                 }
                 sim.step();
+                // Two helpers and nobody else end the level after a while.
+                if catch && sim.walkers[i].state == State::Catch {
+                    break;
+                }
             }
             assert!(sim.assign(j, Skill::Climb), "free to go");
             run(&mut sim, 400);
+            assert_ne!(sim.walkers[j].state, State::Boost, "went on");
             assert_eq!(sim.dead == 0, catch);
         }
     }
@@ -626,5 +648,173 @@ mod tests {
             shut |= sim.solid(20, 5);
         }
         assert!(shut, "shut afterwards");
+    }
+
+    /// A stroke from a damaged or made-up recording costs nothing: no endless line, no overflow.
+    #[test]
+    fn wild_strokes_are_refused() {
+        let mut lv = yard(&[]);
+        lv.ink = 20;
+        let mut sim = Sim::new(&lv);
+        for (a, b) in [((0.0, 5.0), (1e9, 5.0)), ((5.0, -1e9), (5.0, 1e9)), ((-1e20, 5.0), (1e20, 5.0)), ((1e20, -1e20), (1e20, 1e20)), ((f32::NAN, f32::NAN), (f32::NAN, 9.0)), ((3.0, f32::INFINITY), (9.0, 5.0))] {
+            assert!(sim.draw(&[a, b]).is_err(), "{a:?} {b:?}");
+        }
+        assert!(sim.log.is_empty());
+        assert!(sim.draw(&[(10.0, 8.0), (14.0, 8.0)]).is_ok());
+    }
+
+    /// A driller who is already far enough from the second fuse stays on the ground.
+    #[test]
+    fn nobody_climbs_into_thin_air_to_get_away() {
+        let mut sim = Sim::new(&yard(&[]));
+        let i = until(&mut sim, 12);
+        let (x, y) = (sim.walkers[i].x, sim.walkers[i].y);
+        let mut bomb = sim.walkers[i].clone();
+        (bomb.id, bomb.x, bomb.from, bomb.state, bomb.burst) = (7, x + SAFE, (x + SAFE, y), State::Catch, Some(30));
+        sim.walkers.push(bomb);
+        let w = &mut sim.walkers[i];
+        (w.state, w.wait, w.from) = (State::Dodge, 0, (x, y));
+        w.back = Some(crate::sim::Post { x, y, dir: 1, state: State::Drill });
+        for _ in 0..25 {
+            sim.step();
+            assert!(sim.walkers[i].y <= y, "hangs in the air");
+        }
+    }
+
+    /// The ground under the last blocker is blown away: the level waits until it has come down.
+    #[test]
+    fn the_level_goes_on_while_a_blocker_falls() {
+        let mut lv = yard(&[(12, 5, 6, 3, Cell::Earth), (1, 5, 11, 3, Cell::Earth)]);
+        lv.count = 1;
+        lv.entrance.1 += 3;
+        let mut sim = Sim::new(&lv);
+        let i = until(&mut sim, 14);
+        assert!(sim.assign(i, Skill::Block));
+        sim.skills = [0; SKILLS];
+        let (x, y) = (sim.walkers[i].x, sim.walkers[i].y);
+        for x in x..18 {
+            (5..y).for_each(|y| sim.set(x, y, Cell::Air));
+        }
+        while !sim.finished {
+            sim.step();
+        }
+        assert_eq!(sim.saved, 1, "walks home after the fall");
+    }
+
+    /// Somebody sent off to give a leg-up arrives before the level can end.
+    #[test]
+    fn the_level_waits_for_a_helper_on_the_way() {
+        let mut lv = yard(&[]);
+        lv.count = 1;
+        let mut sim = Sim::new(&lv);
+        let i = until(&mut sim, 22);
+        sim.skills = [0; SKILLS];
+        sim.skills[Skill::Boost.index()] = 1;
+        assert!(sim.assign(i, Skill::Boost));
+        while !sim.finished {
+            sim.step();
+        }
+        assert!(sim.walkers[i].x >= 30 || sim.saved == 1, "stopped at {}", sim.walkers[i].x);
+    }
+
+    #[test]
+    fn stairs_stop_at_a_ceiling_and_never_wall_up_the_door() {
+        let mut sim = Sim::new(&yard(&[(10, 6, 12, 1, Cell::Steel)]));
+        let i = until(&mut sim, 12);
+        assert!(sim.assign(i, Skill::Stairs));
+        run(&mut sim, 60);
+        assert!(sim.walkers[i].y == 5 && sim.get(13, 5) == Cell::Air, "through the ceiling");
+
+        for skill in [Skill::Stairs, Skill::Bridge] {
+            let mut sim = Sim::new(&yard(&[]));
+            let exit = if skill == Skill::Stairs { (14, 6) } else { (14, 4) };
+            sim.set(14, 4, Cell::Air);
+            sim.level = std::sync::Arc::new(Level { exit, ..(*sim.level).clone() });
+            let i = until(&mut sim, 12);
+            assert!(sim.assign(i, skill));
+            run(&mut sim, 200);
+            assert_eq!((sim.get(exit.0, exit.1), sim.saved > 0), (Cell::Air, true), "{skill:?}");
+        }
+    }
+
+    /// Climbers who come up at a blocker go back, too.
+    #[test]
+    fn a_blocker_on_the_edge_turns_climbers_back() {
+        let mut lv = yard(&[(15, 5, 16, 4, Cell::Earth)]);
+        lv.exit = (30, 9);
+        lv.rate = 1;
+        let mut sim = Sim::new(&lv);
+        let a = until(&mut sim, 10);
+        assert!(sim.assign(a, Skill::Climb));
+        while sim.walkers[a].x < 15 {
+            sim.step();
+        }
+        assert!(sim.assign(a, Skill::Block));
+        run(&mut sim, 20);
+        let b = (0..2000)
+            .find_map(|_| {
+                sim.step();
+                sim.walkers.iter().position(|w| w.id != sim.walkers[a].id && w.x == 10 && w.dir == 1)
+            })
+            .unwrap();
+        assert!(sim.assign(b, Skill::Climb));
+        for _ in 0..600 {
+            sim.step();
+            assert!(sim.walkers[b].x < 16, "got past");
+        }
+    }
+
+    /// A drawbridge waits with closing until nobody is in the way.
+    #[test]
+    fn a_bridge_never_closes_on_somebody() {
+        let mut d = crate::draft::draft(0, 0, "", "", 30, &[(1, 28), (30, 5), (1, 28)]).ends((5, 5), (30, 5)).crowd(6, 1, 90);
+        d = d.hand(crate::works::Prop::Bascule, 14, 5, 5, 40, &[(0, 1), (1, 0)]);
+        let mut sim = Sim::new(&d.lv);
+        let mut shut = 0;
+        for _ in 0..1500 {
+            sim.step();
+            shut += sim.events.drain(..).filter(|e| matches!(e, crate::sim::Event::Arrived(0))).count();
+            for w in sim.walkers.iter().filter(|w| w.active()) {
+                assert!(!sim.solid(w.x, w.y), "{} is inside the bridge", w.id);
+            }
+        }
+        assert!(shut > 3);
+    }
+
+    /// A lift that starts to move does not break a fall that is too deep.
+    #[test]
+    fn a_moving_deck_is_as_hard_as_the_ground() {
+        for (fall, dead) in [(3, 0), (12, 1)] {
+            let mut d = crate::draft::draft(0, 0, "", "", 30, &[(1, 28), (30, 5), (1, 28)]).ends((5, 5), (30, 5)).crowd(1, 1, 90);
+            d = d.ride(crate::works::Prop::Lift, 3, [(10, 6), (10, 12)], [1, 1], 4, (9, 5));
+            let mut sim = Sim::new(&d.lv);
+            let i = until(&mut sim, 8);
+            // Falls onto the deck just as it goes up.
+            while !matches!(sim.gizmos[0].kind, Kind::Ride { going: true, at: 1, clock, .. } if clock >= 7) {
+                sim.step();
+            }
+            let y = sim.gizmos[0].y + 1;
+            let w = &mut sim.walkers[i];
+            ((w.x, w.y), w.from, w.state, w.fall, w.wait) = ((11, y), (11, y + 1), State::Falling, fall, 2);
+            run(&mut sim, 3);
+            assert_eq!(sim.dead, dead, "after {fall}");
+        }
+    }
+
+    /// Ink in the way of a lift: it turns around and pushes nobody into the ground.
+    #[test]
+    fn a_ride_turns_around_where_something_is_in_the_way() {
+        let mut d = crate::draft::draft(0, 0, "", "", 30, &[(1, 28), (30, 5), (1, 28)]).ends((5, 5), (30, 5)).crowd(4, 1, 90);
+        d = d.ride(crate::works::Prop::Lift, 3, [(10, 4), (10, 12)], [40, 40], 4, (9, 5)).fill(10, 4, 3, 1, Cell::Air).fill(8, 9, 7, 1, Cell::Steel).fill(13, 5, 1, 4, Cell::Steel);
+        let mut sim = Sim::new(&d.lv);
+        let mut rode = 0;
+        for _ in 0..2000 {
+            sim.step();
+            rode += sim.walkers.iter().filter(|w| w.riding).count();
+            for w in sim.walkers.iter().filter(|w| w.active()) {
+                assert!(!sim.solid(w.x, w.y), "{} is inside the ground", w.id);
+            }
+        }
+        assert!(rode > 0 && sim.gizmos[0].y < 9, "{rode} {:?}", sim.gizmos[0]);
     }
 }

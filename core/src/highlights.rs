@@ -92,7 +92,7 @@ pub fn highlights(run: &Run, level: &Level, most: usize) -> Option<Vec<Shot>> {
                     None => continue,
                 },
                 Event::Tapped(i) => match play.sim.gizmos.get(i) {
-                    Some(g) if !matches!(g.kind, Kind::Lever { .. }) => (Beat::Machine, (g.x + g.w / 2, g.y), None),
+                    Some(g) if !matches!(g.kind, Kind::Lever { .. } | Kind::Plate { .. }) => (Beat::Machine, (g.x + g.w / 2, g.y), None),
                     _ => continue,
                 },
                 Event::Toppled(x, y, end) => (Beat::Toppled, ((x + end) / 2, y), None),
@@ -103,7 +103,7 @@ pub fn highlights(run: &Run, level: &Level, most: usize) -> Option<Vec<Shot>> {
             all.push(Moment { tick, beat, at, who });
         }
         for w in &play.sim.walkers {
-            if w.glider && w.state == State::Falling && w.fall == 3 && !gliding.contains(&w.id) {
+            if w.glider && w.state == State::Falling && w.fall >= 3 && !gliding.contains(&w.id) {
                 gliding.push(w.id);
                 all.push(Moment { tick, beat: Beat::Job(Skill::Glide), at: (w.x, w.y), who: Some(w.id) });
             }
@@ -160,7 +160,7 @@ pub fn seconds(s: &Shot) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::levels::all_levels;
+    use crate::levels::{all_levels, whole_game};
     use crate::sim::Sim;
     use crate::SolutionPlayer;
 
@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn every_level_makes_a_short_story() {
-        for lv in all_levels().iter().flatten() {
+        for lv in whole_game().iter().flatten() {
             for (solve, nuke) in [(true, u32::MAX), (false, u32::MAX), (false, 200)] {
                 let run = play(lv, solve, nuke);
                 let shots = highlights(&run, lv, 3).expect("same level");

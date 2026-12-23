@@ -4,6 +4,7 @@ use crate::audio::{PlayAt, Sfx};
 use crate::fx::{Fx, Particles, Puff, Tile};
 use crate::game::{Game, Kit, LevelEntity, MainCam, Play};
 use crate::pen::{on_lane, tube};
+use crate::settings::Settings;
 use crate::terrain::MeshBuf;
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
@@ -707,8 +708,12 @@ fn run(
     mut marks: Query<(&Marker, &mut Transform, &mut Visibility), Without<Moving>>,
     mut at: EventWriter<PlayAt>,
     mut fx: EventWriter<Fx>,
-    mut eased: Local<Vec<f32>>,
+    (mut eased, mut last): (Local<Vec<f32>>, Local<(usize, usize, bool, u32)>),
 ) {
+    // Another level, another try or a cut in a comic: everything is where it belongs at once.
+    let now = (game.world, game.index, game.demo, game.sim.tick);
+    let cut = (now.0, now.1, now.2) != (last.0, last.1, last.2) || now.3.abs_diff(last.3) > 40;
+    *last = now;
     let t = time.elapsed_secs();
     let alpha = game.acc.clamp(0.0, 1.0);
     let quiet = if game.demo { 0.3 } else { 1.0 };
@@ -720,7 +725,7 @@ fn run(
         }
         let ease = &mut eased[m.0];
         let mut follow = |goal: f32, pace: f32| {
-            *ease += (goal - *ease) * (1.0 - (-time.delta_secs() * pace).exp());
+            *ease = if cut { goal } else { *ease + (goal - *ease) * (1.0 - (-time.delta_secs() * pace).exp()) };
             *ease
         };
         match g.kind {
@@ -769,11 +774,11 @@ fn run(
 }
 
 /// Streaks of air in the wind.
-fn breeze(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut owed: Local<f32>) {
-    if !game.ticking {
+fn breeze(game: Res<Game>, settings: Res<Settings>, time: Res<Time>, mut ps: ResMut<Particles>, mut owed: Local<f32>) {
+    if !game.ticking || settings.particles == 0 {
         return;
     }
-    *owed += time.delta_secs() * 26.0;
+    *owed += time.delta_secs().min(0.1) * 26.0;
     let mut r = ps.rng();
     while *owed > 1.0 {
         *owed -= 1.0;
@@ -800,11 +805,11 @@ fn breeze(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut owed:
 }
 
 /// Vents hiss, then blow.
-fn steam(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut at: EventWriter<PlayAt>, mut owed: Local<f32>, mut was: Local<Vec<bool>>) {
+fn steam(game: Res<Game>, settings: Res<Settings>, time: Res<Time>, mut ps: ResMut<Particles>, mut at: EventWriter<PlayAt>, mut owed: Local<f32>, mut was: Local<Vec<bool>>) {
     if !game.ticking {
         return;
     }
-    *owed += time.delta_secs() * 130.0;
+    *owed += time.delta_secs().min(0.1) * 130.0;
     let n = owed.floor();
     *owed -= n;
     let fire = game.land() == 2;
@@ -819,7 +824,8 @@ fn steam(game: Res<Game>, time: Res<Time>, mut ps: ResMut<Particles>, mut at: Ev
             at.write(PlayAt(if fire || sparks { Sfx::Sizzle } else { Sfx::Splash }, middle(g), if game.demo { 0.2 } else { 0.7 }));
         }
         *was = on;
-        if !on && !soon {
+        // Without particles a blowing vent still has to be seen.
+        if (!on && !soon) || (settings.particles == 0 && !on) {
             continue;
         }
         let (w, h) = (g.w as f32, h as f32);

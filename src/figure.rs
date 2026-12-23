@@ -267,7 +267,7 @@ pub fn change_clothes(
     game: Res<Game>,
     kit: Res<Kit>,
     (settings, crew): (Res<Settings>, Res<Crew>),
-    mut roots: Query<(Entity, &mut WalkerVis)>,
+    mut roots: Query<(Entity, &mut WalkerVis), Without<Doomed>>,
 ) {
     if !settings.is_changed() && !crew.is_changed() {
         return;
@@ -276,6 +276,8 @@ pub fn change_clothes(
         let wear = costume(&kit, &settings, &crew, game.city, w.id);
         if w.wear != wear {
             w.wear = wear;
+            // The new clothes are not marked as a ghost's yet.
+            w.ghost = false;
             commands.entity(e).despawn_related::<Children>().with_children(|root| dress(root, &kit, &wear));
         }
     }
@@ -682,7 +684,7 @@ pub fn sync_walkers(
         // Real acceleration for the first cells of a drop.
         if w.state == State::Falling && w.fall <= 2 && moving && !w.glider {
             let q = ((w.fall - 1) as f32 + p) / 2.0;
-            pos.y = b.y + 2.0 - (w.fall as f32 - 2.0) * 0.0 - (2.0 - w.fall as f32) - q * q * 2.0;
+            pos.y = b.y + 2.0 - (2.0 - w.fall as f32) - q * q * 2.0;
             pos.y = pos.y.clamp(b.y, a.y);
         }
         let mut target_yaw = dir * FRAC_PI_2;
@@ -1065,7 +1067,8 @@ pub fn sync_walkers(
         } else if matches!(w.state, State::Walking | State::Dodge) {
             // Where it is too full for that, they share a cell: beside each other, not inside.
             let shares = |o: &&Walker| o.id < w.id && o.state == w.state && !o.lined && (o.x, o.y, o.dir, o.from) == (w.x, w.y, w.dir, w.from);
-            let k = sim.walkers.iter().filter(shares).count() as f32;
+            // A cell has room for so many; a larger heap starts again from the first place.
+            let k = (sim.walkers.iter().filter(shares).count() % 8) as f32;
             let side = if k % 2.0 == 0.0 { 1.0 } else { -1.0 };
             Vec2::new(-dir * 0.36 * side * (k * 0.5).ceil(), dir * LANE - 0.16 * k * dir)
         } else {

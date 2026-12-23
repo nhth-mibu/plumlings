@@ -1,6 +1,7 @@
 //! City events: each city has a day of the year with a level of its own. The device's calendar
 //! opens it around that day, and a level that was finished once stays open.
 
+use crate::lang::{day, day_and_year, say, tr};
 use crate::audio::{PlayAt, Sfx};
 use crate::fx::{Particles, Puff, Tile};
 use crate::game::{CamRig, Game, Kit, LevelEntity, Play};
@@ -112,25 +113,25 @@ pub fn today() -> NaiveDate {
 pub fn when(f: &Festival, today: NaiveDate) -> String {
     let Some((from, to)) = f.next(today) else { return String::new() };
     if today >= from {
-        format!("On now, until {}", to.format("%-d %B"))
+        say("On now, until {0}", &[&day(to)])
     } else {
-        format!("Opens {}", from.format("%-d %B %Y"))
+        say("Opens {0}", &[&day_and_year(from)])
     }
 }
 
 /// With its city, such as "Tet in Hanoi".
 fn full_name(f: &Festival) -> String {
-    let city = FESTIVALS.iter().position(|g| g.name == f.name).map_or("", |i| CITIES[i].name);
-    format!("{} in {city}", f.name)
+    let city = FESTIVALS.iter().position(|g| g.name == f.name).map_or("", |i| tr(CITIES[i].name));
+    say("{0} in {1}", &[&tr(f.name), &city])
 }
 
 /// One line for the world menu: what is on, or what comes next.
 pub fn headline(today: NaiveDate) -> String {
     if let Some(f) = FESTIVALS.iter().filter(|f| f.is_on(today)).min_by_key(|f| f.next(today).map(|w| w.1)) {
-        return format!("{}. {}", full_name(f), when(f, today));
+        return say("{0}. {1}", &[&full_name(f), &when(f, today)]);
     }
     let next = FESTIVALS.iter().filter_map(|f| Some((f.next(today)?.0, f))).min_by_key(|n| n.0);
-    next.map_or(String::new(), |(_, f)| format!("Next: {}. {}", full_name(f), when(f, today)))
+    next.map_or(String::new(), |(_, f)| say("Next: {0}. {1}", &[&full_name(f), &when(f, today)]))
 }
 
 /// Puts up the decorations with an event's level.

@@ -1,10 +1,11 @@
 //! Winding time back, like flipping through the pages of a comic.
 
+use crate::lang::{tr, Lasting};
 use crate::audio::{PlaySfx, Sfx};
 use crate::figure::Doomed;
 use crate::fx::{Debris, Flash, Particles};
 use crate::game::{Game, Play, VisMap};
-use crate::ui::{Overlay, Screen, UiFont, UiState};
+use crate::ui::{Buttons, Overlay, Screen, UiFont, UiState};
 use bevy::prelude::*;
 use std::collections::VecDeque;
 use zemmings_core::Sim;
@@ -15,7 +16,7 @@ impl Plugin for RewindPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Tape>()
             .add_systems(Startup, setup)
-            .add_systems(Update, ((wind_back, record).chain().before(Play), show_pages));
+            .add_systems(Update, ((wind_back, record).chain().before(Play).after(Buttons), show_pages));
     }
 }
 
@@ -74,12 +75,18 @@ fn wind_back(
     mut particles: ResMut<Particles>,
     mut sfx: EventWriter<PlaySfx>,
 ) {
-    let can = !game.demo && ui.screen == Screen::Play && ui.overlay == Overlay::None;
+    // A level that is won stays won: its stars and its crew are already on record.
+    let won = game.sim.finished && game.sim.success();
+    let can = !game.demo && !won && ui.screen == Screen::Play && ui.overlay == Overlay::None;
     let held = keys.any_pressed([KeyCode::Backspace, KeyCode::KeyZ]) || buttons.iter().any(|i| *i == Interaction::Pressed);
     let was = tape.active;
     tape.active = can && (held || tape.auto > 0.0) && tape.pages.len() > 1;
     game.winding = tape.active;
     if !tape.active {
+        if was && can && tape.auto > 0.0 {
+            // Back at the very beginning before the time was up.
+            game.paused = true;
+        }
         tape.held = 0.0;
         tape.auto = 0.0;
         game.ghosts.clear();
@@ -180,7 +187,8 @@ fn show_pages(
         *labelled = true;
         commands.entity(e).with_children(|p| {
             p.spawn((
-                Text::new("Turning back the pages"),
+                Text::new(tr("Turning back the pages")),
+                Lasting("Turning back the pages"),
                 TextFont { font: f.0.clone(), font_size: 34.0, ..default() },
                 TextColor(Color::srgb(0.03, 0.02, 0.06)),
                 Node { position_type: PositionType::Absolute, top: Val::Percent(16.0), width: Val::Percent(100.0), justify_self: JustifySelf::Center, ..default() },

@@ -37,6 +37,10 @@ impl Plugin for LibraryPlugin {
         ship!(
             reg,
             "../assets/",
+            "fonts/vi.ttf",
+            "fonts/zh.ttf",
+            "fonts/ja.ttf",
+            "fonts/ko.ttf",
             "textures/albedo.jpg",
             "textures/relief.jpg",
             "models/zemming.glb",

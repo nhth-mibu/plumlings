@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b0d14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23faa842'/%3E%3Cpath d='M9 9h14L10 23h13' fill='none' stroke='%2308050f' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
   html, body { margin: 0; height: 100%; background: #0b0d14; overflow: hidden; overscroll-behavior: none; }
   body { font: 600 17px/1.4 system-ui, sans-serif; color: #e6e8ef; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -40,17 +41,52 @@
 <div id="stage"><div><canvas id="zemmings"></canvas></div></div>
 <div id="loader"><div class="box">
   <h1>Zemmings</h1>
-  <div>Guide the zemmings home</div>
+  <div id="line">Guide the zemmings home</div>
   <div id="bar"><i></i></div>
   <div id="msg">Loading…</div>
 </div></div>
+<script>
+  // The few words outside the game, in the language the game uses (src/lang.rs): the player's choice, or
+  // else the browser's.
+  (function () {
+    const WORDS = {
+      en: ['Guide the zemmings home', 'Loading…', 'Starting…', 'Sorry, the game could not start:', 'Your comic', 'Share', 'Save', 'Close'],
+      da: ['Før zemmingerne hjem', 'Henter…', 'Starter…', 'Spillet kunne desværre ikke starte:', 'Din tegneserie', 'Del', 'Gem', 'Luk'],
+      de: ['Bring die Zemmings nach Hause', 'Lädt…', 'Startet…', 'Das Spiel konnte leider nicht starten:', 'Dein Comic', 'Teilen', 'Speichern', 'Schließen'],
+      fr: ['Ramène les Zemmings à la maison', 'Chargement…', 'Démarrage…', 'Désolé, le jeu n’a pas pu démarrer :', 'Ta BD', 'Partager', 'Enregistrer', 'Fermer'],
+      vi: ['Đưa các Zemming về nhà', 'Đang tải…', 'Đang khởi động…', 'Rất tiếc, trò chơi không khởi động được:', 'Truyện tranh của bạn', 'Chia sẻ', 'Lưu', 'Đóng'],
+      zh: ['带 Zemmings 回家', '加载中…', '正在启动…', '抱歉，游戏无法启动：', '你的漫画', '分享', '保存', '关闭'],
+      ja: ['Zemmingsを家まで導こう', '読み込み中…', '起動中…', 'ゲームを起動できませんでした：', 'あなたのマンガ', 'シェア', '保存', '閉じる'],
+      ko: ['Zemmings를 집으로 데려다주세요', '불러오는 중…', '시작하는 중…', '게임을 시작하지 못했어요:', '나의 만화', '공유', '저장', '닫기'],
+    };
+    const NAMES = ['line', 'loading', 'starting', 'sorry', 'comic', 'share', 'save', 'close'];
+    // Asked each time, since the player may change the language during the game.
+    window.zemmingsWord = name => {
+      let code = null;
+      try { code = JSON.parse(localStorage.getItem('zemmings/settings.json') || '{}').language; } catch (e) { /* no storage: go by the browser */ }
+      const wishes = [code, ...(navigator.languages || [navigator.language])].map(c => String(c || '').split('-')[0].toLowerCase());
+      const lang = wishes.find(c => WORDS[c]) || 'en';
+      document.documentElement.lang = lang;
+      return WORDS[lang][NAMES.indexOf(name)];
+    };
+    document.getElementById('line').textContent = window.zemmingsWord('line');
+    document.getElementById('msg').textContent = window.zemmingsWord('loading');
+  })();
+</script>
 <script>
   // Browsers start audio muted until the first tap or key press: resume every audio context then.
   (function () {
     const contexts = [];
     const Base = window.AudioContext || window.webkitAudioContext;
     if (!Base) return;
-    const Patched = function (...a) { const c = new Base(...a); contexts.push(c); return c; };
+    const Patched = function (...a) {
+      const c = new Base(...a);
+      contexts.push(c);
+      c.addEventListener('statechange', () => {
+        if (c.state === 'closed' && contexts.includes(c)) contexts.splice(contexts.indexOf(c), 1);
+      });
+      return c;
+    };
     Patched.prototype = Base.prototype;
     window.AudioContext = window.webkitAudioContext = Patched;
     // While a comic replay is recorded, whatever goes to the speakers also goes into the clip.
@@ -58,18 +94,21 @@
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (to, ...rest) {
       const tap = taps.size && taps.get(this.context);
-      if (tap && to === this.context.destination) connect.call(this, tap);
+      if (tap && to === this.context.destination) {
+        // Whatever goes wrong with the clip, the speakers still get their sound.
+        try { connect.call(this, tap, rest[0] || 0); } catch (e) { console.warn('zemmings clip sound:', e); }
+      }
       return connect.call(this, to, ...rest);
     };
     window.zemmingsSound = {
+      /** The sound for one clip, or null while the page is silent. Its close() leaves later clips alone. */
       open() {
         const c = contexts.filter(c => c.state === 'running').pop();
         if (!c) return null;
         const tap = c.createMediaStreamDestination();
         taps.set(c, tap);
-        return tap.stream.getAudioTracks()[0];
+        return { track: tap.stream.getAudioTracks()[0], close() { if (taps.get(c) === tap) taps.delete(c); } };
       },
-      close() { taps.clear(); },
     };
     const resume = () => contexts.forEach(c => { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); });
     ['pointerdown', 'touchend', 'keydown'].forEach(e => document.addEventListener(e, resume, { capture: true }));
@@ -80,48 +119,74 @@
   // finish or cancel. Everything stays in this browser until the player shares the clip.
   (function () {
     const SIDE = 720, FPS = 30;
-    const KINDS = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const LOUD = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    // Some browsers refuse to record when a sound is promised and none comes.
+    const SILENT = ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
     const LINK = 'https://nhth-mibu.github.io/zemmings/';
     let job = null;
 
+    // The sheet that shows a finished clip, while it is open.
+    let shutSheet = null;
+
     function start() {
       cancel();
-      const kind = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && KINDS.find(k => MediaRecorder.isTypeSupported(k));
-      if (!kind) return false;
-      let sound = null;
+      if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return false;
+      let sound = null, stream = null;
       try {
+        sound = window.zemmingsSound ? window.zemmingsSound.open() : null;
+        const kind = (sound ? LOUD : SILENT).find(k => MediaRecorder.isTypeSupported(k));
+        if (!kind) {
+          if (sound) sound.close();
+          return false;
+        }
         const page = document.createElement('canvas');
         page.width = page.height = SIDE;
         const pen = page.getContext('2d', { alpha: false });
-        const stream = page.captureStream(FPS);
-        sound = window.zemmingsSound && window.zemmingsSound.open();
-        if (sound) stream.addTrack(sound);
+        stream = page.captureStream(FPS);
+        if (sound) stream.addTrack(sound.track);
         const recorder = new MediaRecorder(stream, { mimeType: kind, videoBitsPerSecond: 5e6 });
         const parts = [];
         recorder.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
-        job = { pen, stream, recorder, parts, kind: kind.split(';')[0], game: document.getElementById('zemmings'), last: -1e9 };
+        const j = { pen, stream, sound, recorder, parts, kind: kind.split(';')[0], game: document.getElementById('zemmings'), last: -1e9, failed: false };
+        recorder.onerror = e => fail(j, e.error || e);
+        job = j;
         return true;
       } catch (e) {
         console.error('zemmings clip:', e);
-        if (sound) window.zemmingsSound.close();
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        if (sound) sound.close();
         return false;
       }
     }
 
+    // The clip is lost, but the show goes on; finish() tells the game.
+    function fail(j, e) {
+      if (j.failed) return;
+      console.error('zemmings clip:', e);
+      j.failed = true;
+      j.recorder.onstop = null;
+      try { if (j.recorder.state !== 'inactive') j.recorder.stop(); } catch (e) { /* it has stopped already */ }
+      close(j);
+    }
+
     function frame(x, y, side) {
-      if (!job) return;
+      if (!job || job.failed || !(side > 0) || !job.game.width) return;
       const now = performance.now();
       // A little early is fine; otherwise a 60 Hz screen would land on 20 pictures a second.
       if (now - job.last < 1000 / FPS - 4) return;
       job.last = now;
-      job.pen.drawImage(job.game, x, y, side, side, 0, 0, SIDE, SIDE);
-      // Starts with the first picture, so the clip does not open on black.
-      if (job.recorder.state === 'inactive') job.recorder.start(1000);
+      try {
+        job.pen.drawImage(job.game, x, y, side, side, 0, 0, SIDE, SIDE);
+        // Starts with the first picture, so the clip does not open on black.
+        if (job.recorder.state === 'inactive') job.recorder.start(1000);
+      } catch (e) {
+        fail(job, e);
+      }
     }
 
     function close(j) {
       j.stream.getTracks().forEach(t => t.stop());
-      if (window.zemmingsSound) window.zemmingsSound.close();
+      if (j.sound) j.sound.close();
     }
 
     function cancel() {
@@ -133,24 +198,32 @@
       close(j);
     }
 
+    /** Whether there will be a clip to show. */
     function finish(name, text) {
       const j = job;
       job = null;
-      if (!j) return;
-      if (j.recorder.state === 'inactive') return close(j);
+      if (!j) return false;
+      if (j.failed || j.recorder.state === 'inactive') {
+        close(j);
+        return false;
+      }
       j.recorder.onstop = () => {
         close(j);
         const file = new File(j.parts, 'zemmings-' + name + (j.kind === 'video/mp4' ? '.mp4' : '.webm'), { type: j.kind });
         if (file.size) show(file, text);
       };
       j.recorder.stop();
+      return true;
     }
 
     function show(file, text) {
+      if (shutSheet) shutSheet();
       const url = URL.createObjectURL(file);
       const sheet = document.createElement('div');
       sheet.id = 'clip';
-      sheet.innerHTML = '<div class="card" role="dialog" aria-label="Your comic"><video playsinline loop controls></video><p></p><div class="row"></div></div>';
+      sheet.innerHTML = '<div class="card" role="dialog"><video playsinline loop controls></video><p></p><div class="row"></div></div>';
+      const word = window.zemmingsWord;
+      sheet.firstChild.setAttribute('aria-label', word('comic'));
       const video = sheet.querySelector('video');
       video.src = url;
       sheet.querySelector('p').textContent = text;
@@ -169,21 +242,25 @@
         a.click();
       };
       const shut = () => {
+        shutSheet = null;
         removeEventListener('keydown', key, true);
         sheet.remove();
-        URL.revokeObjectURL(url);
+        // A download that has just begun still reads from it.
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
         document.getElementById('zemmings').focus();
       };
       const key = e => {
         e.stopPropagation();
         if (e.key === 'Escape') shut();
       };
+      shutSheet = shut;
       addEventListener('keydown', key, true);
       const share = { files: [file], text: text + ' ' + LINK };
-      const can = navigator.canShare && navigator.canShare(share);
-      if (can) add('Share', true, () => navigator.share(share).catch(e => { if (e.name !== 'AbortError') save(); }));
-      add('Save', !can, save);
-      add('Close', false, shut);
+      let can = false;
+      try { can = !!navigator.canShare && navigator.canShare(share); } catch (e) { /* then there is still Save */ }
+      if (can) add(word('share'), true, () => navigator.share(share).catch(e => { if (e.name !== 'AbortError') save(); }));
+      add(word('save'), !can, save);
+      add(word('close'), false, shut);
       document.body.append(sheet);
       video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
     }
@@ -191,27 +268,35 @@
     window.zemmingsReel = { start, frame, finish, cancel };
   })();
 </script>
+<script src="./pkg/size.js"></script>
 <script type="module">
-  import init from './pkg/zemmings.js';
   const bar = document.querySelector('#bar i');
   const msg = document.getElementById('msg');
-  const SIZE = 0; // filled in by scripts/build-web.sh
+  const word = window.zemmingsWord;
+  const SIZE = window.zemmingsSize || 0; // from scripts/build-web.sh
+  let broken = false;
+  function sorry(e) {
+    broken = true;
+    msg.textContent = word('sorry') + ' ' + ((e && e.message) || String(e));
+  }
   async function load() {
+    const { default: init } = await import('./pkg/zemmings.js');
     const res = await fetch('./pkg/zemmings_bg.wasm');
     if (!res.ok) throw new Error('Could not download the game (' + res.status + ')');
     // Counts the bytes on their way through, so the browser can compile while it downloads.
     let got = 0;
-    const count = new TransformStream({
+    const count = () => new TransformStream({
       transform(chunk, out) {
         got += chunk.length;
         const share = SIZE ? Math.min(1, got / SIZE) : 0.5;
         bar.style.width = (100 * share).toFixed(1) + '%';
-        msg.textContent = share < 1 ? 'Loading… ' + Math.round(100 * share) + '%' : 'Starting…';
+        msg.textContent = share < 1 ? word('loading') + ' ' + Math.round(100 * share) + '%' : word('starting');
         out.enqueue(chunk);
       },
     });
     // Without a stream to count, take the whole file at once.
-    const bytes = res.body ? res.body.pipeThrough(count) : await res.arrayBuffer();
+    const flows = res.body && res.body.pipeThrough && window.TransformStream;
+    const bytes = flows ? res.body.pipeThrough(count()) : await res.arrayBuffer();
     const body = new Response(bytes, { headers: { 'Content-Type': 'application/wasm' } });
     try {
       await init({ module_or_path: body });
@@ -228,7 +313,9 @@
     const look = now => {
       calm = now - last < 120 ? calm + 1 : 0;
       last = now;
-      if ((window.zemmingsReady && calm >= 10) || now - began > 20000) {
+      if (broken) return;
+      // A slow device gets its curtain up in the end, but never before there is a menu behind it.
+      if (window.zemmingsReady && (calm >= 10 || now - began > 20000)) {
         const l = document.getElementById('loader');
         l.style.opacity = 0;
         setTimeout(() => l.remove(), 450);
@@ -238,7 +325,11 @@
     };
     requestAnimationFrame(look);
   }
-  load().catch(e => { msg.textContent = 'Sorry, the game could not start: ' + e.message; });
+  // A crash behind the curtain would otherwise look like loading for ever.
+  addEventListener('error', e => {
+    if (e.error instanceof WebAssembly.RuntimeError && document.getElementById('loader')) sorry(e.error);
+  });
+  load().catch(sorry);
 </script>
 </body>
 </html>

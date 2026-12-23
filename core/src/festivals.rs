@@ -7,7 +7,7 @@ use crate::works::{Act, Fate, Kind, Prop, When};
 
 /// One per city, in the order of the worlds. `world` is only the ground they stand on here.
 pub(crate) fn levels() -> Vec<Level> {
-    [paris(), london(), rome(), copenhagen(), tokyo(), seoul(), istanbul(), shanghai(), hanoi()].into_iter().map(|d| d.lv).collect()
+    [paris(), london(), rome(), copenhagen(), tokyo(), seoul(), istanbul(), shanghai(), hanoi()].into_iter().map(|d| Level { event: true, ..d.lv }).collect()
 }
 
 fn paris() -> Draft {

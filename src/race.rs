@@ -1,6 +1,7 @@
 //! Stars, and racing against yourself. The best run of a level is kept on this device; the next time
 //! its figures walk along as flat blue cut-outs. They are only a picture: nothing touches them.
 
+use crate::lang::{say, tr};
 use crate::game::{Game, Kit, LevelEntity, Play};
 use crate::settings::{path, read_json, write_json, Progress, Settings};
 use crate::ui::{Overlay, Screen, UiState};
@@ -51,12 +52,12 @@ impl Race {
         let Some(g) = &self.goals else { return (String::new(), true) };
         let sim = &game.sim;
         match (i, g.tools) {
-            (0, _) => (format!("Save {}", g.saved), sim.level.count - sim.dead >= g.saved),
-            (1, Some(n)) => (format!("Tools {}/{n}", sim.tools_used()), sim.tools_used() <= n),
-            (1, None) => ("No rewind".into(), !game.rewound),
+            (0, _) => (say("Save {0}", &[&g.saved]), sim.level.count - sim.dead >= g.saved),
+            (1, Some(n)) => (say("Tools {0}/{1}", &[&sim.tools_used(), &n]), sim.tools_used() <= n),
+            (1, None) => (tr("No rewind").into(), !game.rewound),
             _ => {
                 let t = sim.won_at.unwrap_or(sim.tick);
-                (format!("Time {}/{}", clock(t), clock(g.ticks)), t <= g.ticks)
+                (say("Time {0}/{1}", &[&clock(t), &clock(g.ticks)]), t <= g.ticks)
             }
         }
     }
@@ -67,7 +68,7 @@ impl Race {
         if let Some(t) = sim.won_at {
             return Some(versus(t, ghost.won_at));
         }
-        Some(format!("You {}   Ghost {}", sim.saved, ghost.home_by(sim.tick)))
+        Some(say("You {0}   Ghost {1}", &[&sim.saved, &ghost.home_by(sim.tick)]))
     }
 }
 
@@ -79,11 +80,11 @@ pub fn clock(ticks: u32) -> String {
 
 /// How a time compares with the ghost's.
 pub fn versus(time: u32, rival: u32) -> String {
-    let gap = time.abs_diff(rival) as f32 / TPS;
+    let gap = format!("{:.1}", time.abs_diff(rival) as f32 / TPS);
     match time.cmp(&rival) {
-        std::cmp::Ordering::Less => format!("{gap:.1} s faster than your ghost"),
-        std::cmp::Ordering::Equal => "Neck and neck with your ghost".into(),
-        std::cmp::Ordering::Greater => format!("{gap:.1} s behind your ghost"),
+        std::cmp::Ordering::Less => say("{0} s faster than your ghost", &[&gap]),
+        std::cmp::Ordering::Equal => tr("Neck and neck with your ghost").into(),
+        std::cmp::Ordering::Greater => say("{0} s behind your ghost", &[&gap]),
     }
 }
 
@@ -146,6 +147,9 @@ fn judge(mut race: ResMut<Race>, game: Res<Game>, mut progress: ResMut<Progress>
     let sim = &game.sim;
     let out = Outcome { stars: goals.earned(sim, game.rewound), time: sim.won_at, rival: race.ghost.as_ref().map(|g| g.won_at) };
     race.result = Some(out);
+    if game.autoplaying() {
+        return;
+    }
     progress.add_stars(game.world, game.index, out.stars);
     if out.time.is_some_and(|t| out.rival.is_none_or(|r| t < r)) {
         write_json(&file(game.world, game.index), &Run::of(sim).to_text());

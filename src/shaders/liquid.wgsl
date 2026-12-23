@@ -34,7 +34,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         let d1 = tex(18, vec2(p.x * 0.22, p.y * 0.085 + t * 0.045));
         let d2 = tex(26, vec2(p.x * 0.35, p.y * 0.06 + t * 0.075));
         let crust = mix(c1.z * 0.6 + c2.z * 0.4, d1.z * 0.55 + d2.z * 0.45, fall);
-        let heat = smoothstep(0.62, 0.22, crust) + 0.12;
+        let heat = 1.12 - smoothstep(0.22, 0.62, crust);
         let pulse = 0.85 + 0.15 * sin(t * 1.3 + p.x * 0.6);
         let hot = mix(vec3(2.6, 0.16, 0.01), vec3(13.0, 4.2, 0.55), heat * heat);
         pbr.material.base_color = vec4(vec3(0.035, 0.022, 0.02), fade);
@@ -47,7 +47,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         let s = (b1.xy + b2.xy - 1.0);
         pbr.N = normalize(pbr.N + mix(vec3(r.x, 0.0, r.y) * 0.35, vec3(s.x * 0.8, s.y * 0.15, 0.0), fall));
         let streak = b1.z * 0.55 + b2.z * 0.45;
-        let foam_fall = smoothstep(0.45, 0.78, streak) * (0.55 + 0.45 * smoothstep(0.0, -4.0, p.y));
+        let foam_fall = smoothstep(0.45, 0.78, streak) * (0.55 + 0.45 * (1.0 - smoothstep(-4.0, 0.0, p.y)));
         let foam_pool = smoothstep(0.70, 0.86, a1.z * 0.5 + a2.z * 0.5) * 0.35 + smoothstep(0.85, 1.18, abs(p.z)) * 0.35 * a2.z;
         let foam = mix(foam_pool, foam_fall, fall);
         let deep = pbr.material.base_color.rgb;

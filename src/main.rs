@@ -13,7 +13,9 @@ mod figure;
 mod film;
 mod fx;
 mod game;
+mod help;
 mod icons;
+mod lang;
 mod landmarks;
 mod library;
 mod look;
@@ -159,7 +161,7 @@ fn main() {
         ui::UiPlugin,
         dev::DevPlugin,
     ))
-    .add_plugins((pen::PenPlugin, landmarks::LandmarkPlugin, icons::IconPlugin, coach::CoachPlugin, rewind::RewindPlugin, race::RacePlugin, crew::CrewPlugin, crew_page::CrewPagePlugin, story::StoryPlugin, film::FilmPlugin, festival::FestivalPlugin))
+    .add_plugins((pen::PenPlugin, landmarks::LandmarkPlugin, icons::IconPlugin, coach::CoachPlugin, rewind::RewindPlugin, race::RacePlugin, crew::CrewPlugin, crew_page::CrewPagePlugin, story::StoryPlugin, film::FilmPlugin, festival::FestivalPlugin, lang::LangPlugin))
     .add_systems(Update, confirm_cpu_start);
     if !notice.is_empty() {
         app.add_systems(PostStartup, move |mut ui: ResMut<ui::UiState>| {

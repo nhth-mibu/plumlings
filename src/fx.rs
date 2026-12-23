@@ -308,6 +308,7 @@ pub fn run_fx(
     let k = [0.0, 0.45, 0.8, 1.3][settings.particles.min(3)];
     let h = hues(game.land());
     let mut room = ([0, 50, 130, 260][settings.particles.min(3)] as usize).saturating_sub(debris.iter().len());
+    let mut lit = 0;
     for e in ev.read() {
         let mut r = ps.rng();
         let cnt = |n: f32| (n * k).round() as usize;
@@ -409,12 +410,16 @@ pub fn run_fx(
             Fx::Boom(p) => {
                 sfx.write(PlayAt(Sfx::Boom, p, 1.0));
                 rig.shake(0.75);
-                commands.spawn((
-                    LevelEntity,
-                    Flash { life: 0.55, max: 0.55, power: 9_000_000.0 },
-                    PointLight { color: Color::srgb(1.0, 0.62, 0.28), intensity: 9_000_000.0, range: 28.0, shadows_enabled: false, ..default() },
-                    Transform::from_translation(p + Vec3::new(0.0, 0.6, 1.8)),
-                ));
+                // Burst all lights a few of its bursts: each light costs time in every pixel it reaches.
+                lit += 1;
+                if lit <= 4 {
+                    commands.spawn((
+                        LevelEntity,
+                        Flash { life: 0.55, max: 0.55, power: 9_000_000.0 },
+                        PointLight { color: Color::srgb(1.0, 0.62, 0.28), intensity: 9_000_000.0, range: 28.0, shadows_enabled: false, ..default() },
+                        Transform::from_translation(p + Vec3::new(0.0, 0.6, 1.8)),
+                    ));
+                }
                 ps.add(Puff { pos: p, life: 0.14, size: (3.0, 6.5), from: Vec4::new(30.0, 20.0, 10.0, 1.0), to: Vec4::new(8.0, 2.0, 0.4, 0.0), light: 1.0, tile: Tile::Glow, ..default() });
                 ps.add(Puff { pos: p, life: 0.42, size: (0.6, 7.5), from: Vec4::new(3.0, 2.4, 1.8, 0.8), to: Vec4::new(0.4, 0.3, 0.25, 0.0), light: 0.9, tile: Tile::Ring, ..default() });
                 // Fireball: hot cores that cool into soot.

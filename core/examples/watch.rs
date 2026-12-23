@@ -4,8 +4,13 @@ use zemmings_core::*;
 
 fn main() {
     let a: Vec<usize> = std::env::args().skip(1).filter_map(|v| v.parse().ok()).collect();
-    let (w, i, every) = (a[0] - 1, a[1] - 1, a.get(2).copied().unwrap_or(60) as u32);
-    let lv = &whole_game()[w][i];
+    let game = whole_game();
+    let level = |w: usize, i: usize| game.get(w.checked_sub(1)?)?.get(i.checked_sub(1)?);
+    let Some(lv) = a.first().zip(a.get(1)).and_then(|(w, i)| level(*w, *i)) else {
+        eprintln!("usage: watch WORLD LEVEL [TICKS BETWEEN PICTURES], for example 1 11 40");
+        std::process::exit(2);
+    };
+    let every = a.get(2).copied().unwrap_or(60).max(1) as u32;
     let mut sim = Sim::new(lv);
     let mut player = SolutionPlayer::new(lv);
     while !sim.finished {
