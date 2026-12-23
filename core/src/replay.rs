@@ -5,6 +5,9 @@
 use crate::levels::Level;
 use crate::sim::{Sim, Skill};
 
+/// No stroke reaches further out than this, in cells.
+const FAR: f32 = 10_000.0;
+
 /// Something the player did.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Input {
@@ -27,6 +30,7 @@ pub struct Move {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Run {
+    /// Where the level is in `whole_game`.
     pub world: usize,
     pub index: usize,
     /// Tells whether the level still is what it was, see `print_of`.
@@ -40,7 +44,7 @@ impl Run {
     /// The run that led to where this level is now.
     pub fn of(sim: &Sim) -> Run {
         Run {
-            world: sim.level.world,
+            world: sim.level.row(),
             index: sim.level.index,
             level_print: print_of(&sim.level),
             ticks: sim.tick,
@@ -88,11 +92,11 @@ impl Run {
                     let (i, k) = rest.split_once(',')?;
                     Input::Give(i.parse().ok()?, *Skill::ALL.get(k.parse::<usize>().ok()?)?)
                 }
-                'r' => Input::Rate(rest.parse().ok()?),
-                'n' => Input::Nuke,
+                'r' => Input::Rate(rest.parse().ok().filter(|r| (1..=99).contains(r))?),
+                'n' if rest.is_empty() => Input::Nuke,
                 't' => Input::Tap(rest.parse().ok()?),
                 'd' => {
-                    let n: Vec<f32> = rest.split(',').map(|v| v.parse().ok().filter(|f: &f32| f.is_finite())).collect::<Option<_>>()?;
+                    let n: Vec<f32> = rest.split(',').map(|v| v.parse().ok().filter(|f: &f32| f.abs() <= FAR)).collect::<Option<_>>()?;
                     if n.is_empty() || n.len() % 2 == 1 {
                         return None;
                     }
@@ -100,7 +104,11 @@ impl Run {
                 }
                 _ => return None,
             };
-            run.moves.push(Move { tick: w[..at].parse().ok()?, what });
+            let tick = w[..at].parse().ok()?;
+            if run.moves.last().is_some_and(|m| m.tick > tick) {
+                return None;
+            }
+            run.moves.push(Move { tick, what });
         }
         Some(run)
     }
@@ -111,8 +119,8 @@ impl Run {
 /// solution and goal do not.
 pub fn print_of(lv: &Level) -> u32 {
     let text = format!(
-        "rules 4 {} {} {:?} {:?} {:?} {} {} {} {:?} {} {:?}",
-        lv.w, lv.h, lv.grid, lv.entrance, lv.exit, lv.count, lv.rate, lv.time_s, lv.skills, lv.ink, lv.gizmos
+        "rules 5 {} {} {} {:?} {:?} {:?} {} {} {} {:?} {} {:?}",
+        lv.lava(), lv.w, lv.h, lv.grid, lv.entrance, lv.exit, lv.count, lv.rate, lv.time_s, lv.skills, lv.ink, lv.gizmos
     );
     text.bytes().fold(0x811c_9dc5, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193))
 }
@@ -174,7 +182,8 @@ mod tests {
 
     #[test]
     fn every_solution_plays_again_from_its_text() {
-        for lv in whole_game().iter().flatten() {
+        let game = whole_game();
+        for lv in game.iter().flatten() {
             let mut sim = Sim::new(lv);
             let mut player = SolutionPlayer::new(lv);
             while !sim.finished {
@@ -185,6 +194,7 @@ mod tests {
             let run = Run::of(&sim);
             let read = Run::from_text(&run.to_text()).expect("readable");
             assert_eq!(run, read);
+            let lv = &game[read.world][read.index];
             let mut replay = Replay::new(&read, lv).expect("same level");
             while !replay.done() {
                 replay.step();
@@ -212,7 +222,7 @@ mod tests {
 
     #[test]
     fn damaged_or_outdated_runs_are_refused() {
-        for s in ["", "z2 0 0 0 0 0", "z1 0 0", "z1 0 0 00 5 0 12", "z1 0 0 00 5 0 3g1,99", "z1 0 0 00 5 0 3d1,2,3", "z1 0 0 00 5 0 3dNaN,1", "z1 0 0 00 5 0 3é"] {
+        for s in ["", "z2 0 0 0 0 0", "z1 0 0", "z1 0 0 00 5 0 12", "z1 0 0 00 5 0 3g1,99", "z1 0 0 00 5 0 3d1,2,3", "z1 0 0 00 5 0 3dNaN,1", "z1 0 0 00 5 0 3é", "z1 0 0 00 5 0 3nGARBAGE", "z1 0 0 00 5 0 3r4294967295", "z1 0 0 00 5 0 4n 3r60", "z1 0 0 00 5 0 3d0,5,1000000000,5"] {
             assert_eq!(Run::from_text(s), None, "{s}");
         }
         let levels = all_levels();

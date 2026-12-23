@@ -36,6 +36,9 @@ pub enum InkFail {
     NoHold,
 }
 
+/// How far outside the level a stroke may go, in cells.
+const MARGIN: f32 = 200.0;
+
 impl Sim {
     /// What a line through these points (in cells) would become, without drawing it.
     pub fn plan(&self, pts: &[(f32, f32)]) -> Result<Stroke, InkFail> {
@@ -45,6 +48,11 @@ impl Sim {
         let (Some(first), Some(last)) = (pts.first(), pts.last()) else {
             return Err(InkFail::Empty);
         };
+        // Recorded runs come from outside: no stroke starts or ends far away from the level.
+        let near = |v: f32, size: i32| (-MARGIN..=size as f32 + MARGIN).contains(&v);
+        if !pts.iter().all(|p| near(p.0, self.w) && near(p.1, self.h)) {
+            return Err(InkFail::Empty);
+        }
         let span = |f: fn(&(f32, f32)) -> f32| {
             let v = pts.iter().map(f);
             (v.clone().fold(f32::MAX, f32::min), v.fold(f32::MIN, f32::max))
@@ -159,7 +167,8 @@ impl Sim {
             w.y += 1;
             wait(w, CLIMB);
         } else {
-            let ledge = |s: i32| self.firm(w.x + s, w.y - 1) && !self.firm(w.x + s, w.y);
+            // Not past a blocker who stands up there.
+            let ledge = |s: i32| self.firm(w.x + s, w.y - 1) && !self.firm(w.x + s, w.y) && !self.anchor_at(w.x + s, w.y, w.id);
             if ledge(w.dir) || ledge(-w.dir) {
                 if !ledge(w.dir) {
                     w.dir = -w.dir;
@@ -447,7 +456,7 @@ impl Sim {
                     Kind::Ball { .. } => self.run_ball(&mut g),
                     Kind::Column { .. } => self.run_column(&mut g),
                     Kind::Door { .. } => self.run_door(i, &mut g),
-                    Kind::Jet { on, off, ref mut clock, .. } => *clock = (*clock + 1) % (on + off),
+                    Kind::Jet { on, off, ref mut clock, .. } => *clock = (*clock + 1) % (on + off).max(1),
                     _ => {}
                 }
             }
@@ -506,15 +515,26 @@ impl Sim {
             }
             return;
         }
-        let speed = *speed;
+        let speed = (*speed).max(1);
         // Never comes down on somebody's head.
         if ny < g.y && self.walkers.iter().any(|w| w.active() && w.y == ny && (nx..nx + g.w).contains(&w.x)) {
             return;
         }
         let (dx, dy) = (nx - g.x, ny - g.y);
+        // Something was built in the way of the deck or of whoever stands on it: turns around.
+        if self.jammed(g, dx, dy) {
+            if let Kind::Ride { stops, at, .. } = &mut g.kind {
+                *at = (*at + 1) % stops.len();
+            }
+            return;
+        }
         self.put(&g.cells(), Cell::Machine, Cell::Air);
-        for w in self.walkers.iter_mut() {
+        for j in 0..self.walkers.len() {
+            let mut w = self.walkers[j].clone();
             if w.active() && w.state != State::Exiting && g.aboard(w.x, w.y) {
+                if w.state == State::Falling {
+                    self.land(&mut w);
+                }
                 w.from = (w.x, w.y);
                 w.x += dx;
                 w.y += dy;
@@ -522,13 +542,19 @@ impl Sim {
                 // One more than the deck: walkers count down later in this same tick.
                 w.wait = speed;
                 w.riding = true;
-                if w.state == State::Falling {
-                    w.state = State::Walking;
-                }
+                self.walkers[j] = w;
             }
         }
         g.step_to(nx, ny, speed);
         self.put(&g.cells(), Cell::Air, Cell::Machine);
+    }
+
+    /// Whether the deck, or somebody aboard, would be pushed into something solid.
+    fn jammed(&self, g: &Gizmo, dx: i32, dy: i32) -> bool {
+        let deck = g.cells();
+        let hits = |x: i32, y: i32| self.solid(x + dx, y + dy) && !deck.contains(&(x + dx, y + dy));
+        let aboard = |w: &&Walker| w.active() && w.state != State::Exiting && g.aboard(w.x, w.y);
+        deck.iter().any(|c| hits(c.0, c.1)) || self.walkers.iter().filter(aboard).any(|w| hits(w.x, w.y))
     }
 
     /// Whether all plates that work this gizmo are pressed.
@@ -611,6 +637,14 @@ impl Sim {
         if *swing > 0 {
             *swing -= 1;
             if *swing == 0 {
+                let cells = g.cells();
+                // Never closes on somebody.
+                if self.walkers.iter().any(|w| w.active() && cells.contains(&(w.x, w.y))) {
+                    if let Kind::Hand { swing, .. } = &mut g.kind {
+                        *swing = 1;
+                    }
+                    return;
+                }
                 self.put(&g.cells(), Cell::Air, Cell::Machine);
                 self.events.push(Event::Arrived(i));
             }
@@ -660,7 +694,7 @@ impl Sim {
         let Kind::Plate { target, down } = self.gizmos[i].kind else { return };
         let now = self.walkers.iter().any(|w| w.active() && (w.x, w.y) == (x, y));
         if now {
-            if let Kind::Door { open, hold, clock, .. } = &mut self.gizmos[target].kind {
+            if let Some(Gizmo { kind: Kind::Door { open, hold, clock, .. }, .. }) = self.gizmos.get_mut(target) {
                 if *open {
                     *clock = *hold;
                 } else {
@@ -855,7 +889,7 @@ impl Sim {
     }
 
     fn run_water(&mut self) {
-        let lava = self.level.world == 2;
+        let lava = self.level.lava();
         let mut moved = vec![false; self.grid.len()];
         for y in 0..self.h {
             for x in 0..self.w {
