@@ -34,6 +34,20 @@ impl Plugin for UiPlugin {
                     (rebuild_ui, update_hud, button_hover).chain().after(Play).after(Hand),
                 ),
             );
+        #[cfg(target_arch = "wasm32")]
+        app.add_systems(Update, tell_page);
+    }
+}
+
+/// The page may load a new version of the game, but never in the middle of a level.
+#[cfg(target_arch = "wasm32")]
+fn tell_page(ui: Res<UiState>, mut told: Local<Option<bool>>) {
+    let playing = ui.screen == Screen::Play;
+    if *told != Some(playing) {
+        *told = Some(playing);
+        if let Some(w) = web_sys::window() {
+            let _ = js_sys::Reflect::set(&w, &"zemmingsPlaying".into(), &playing.into());
+        }
     }
 }
 

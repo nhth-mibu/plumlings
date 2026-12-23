@@ -1,6 +1,6 @@
 /target
 *.png
 !assets/**/*.png
-/web/pkg
-/web/assets
+!web/icons/*.png
+/site
 __pycache__/
