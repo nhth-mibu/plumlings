@@ -856,7 +856,7 @@ ko: 보통
 Burst all
 da: Spræng alle
 de: Alle sprengen
-fr: Tout exploser
+fr: Exploser
 vi: Nổ hết
 zh: 全部爆破
 ja: 全員爆発

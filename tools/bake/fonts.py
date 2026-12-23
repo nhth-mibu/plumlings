@@ -20,7 +20,7 @@ FREDOKA = OUT / "Fredoka-SemiBold.ttf"
 CACHE = Path(tempfile.gettempdir()) / "zemmings-fonts"
 SOURCE = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 FONTS = {
-    "vi": ("baloo2/Baloo2%5Bwght%5D.ttf", 600),
+    "vi": ("baloo2/Baloo2%5Bwght%5D.ttf", 700),
     "zh": ("notosanssc/NotoSansSC%5Bwght%5D.ttf", 700),
     "ja": ("mplusrounded1c/MPLUSRounded1c-Bold.ttf", None),
     "ko": ("jua/Jua-Regular.ttf", None),
@@ -72,7 +72,7 @@ def main():
     names = dict(re.findall(r'code: "(\w+)", name: "([^"]+)"', (ROOT / "src/lang.rs").read_text("utf-8")))
     for lang, (source, weight) in FONTS.items():
         def load():
-            font = TTFont(fetch(source))
+            font = TTFont(fetch(source), recalcTimestamp=False)
             return instancer.instantiateVariableFont(font, {"wght": weight}) if weight else font
 
         want = set(texts(lang)) | set(EXTRA[lang])
@@ -84,7 +84,7 @@ def main():
             # Latin letters and digits stay the ones of the other languages.
             with tempfile.TemporaryDirectory() as tmp:
                 parts = [Path(tmp) / "a.ttf", Path(tmp) / "b.ttf"]
-                cut(TTFont(FREDOKA), "".join(latin)).save(parts[0])
+                cut(TTFont(FREDOKA, recalcTimestamp=False), "".join(latin)).save(parts[0])
                 cut(load(), "".join(want - latin)).save(parts[1])
                 made = merge.Merger().merge([str(p) for p in parts])
             have |= latin
@@ -94,6 +94,9 @@ def main():
                 setattr(made[table], key, getattr(fredoka[table], key))
         made["hhea"].lineGap = fredoka["hhea"].lineGap
         label(made, f"Zemmings {lang}")
+        # The same texts make the same files.
+        made.recalcTimestamp = False
+        made["head"].created, made["head"].modified = fredoka["head"].created, fredoka["head"].modified
         made.save(OUT / f"{lang}.ttf")
         sign = cut(load(), names[lang])
         label(sign, f"Zemmings sign {lang}")
