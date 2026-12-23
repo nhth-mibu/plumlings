@@ -274,7 +274,7 @@ fn ember() -> Vec<Draft> {
             .by(1)
             .go(Bridge, 11, 4, 1)
             .go(Bridge, 27, 4, 1)
-            .burst(0, 150),
+            .burst(0, 140),
         draft(2, 1, "Quench", "Water turns lava to rock. The lever is on the ledge behind them, and nobody should stand in the way.", 28, &[(6, 14), (14, 8), (14, 5), (8, 8), (6, 0), (6, 8), (12, 12)])
             .fill(20, 5, 14, 2, Hazard)
             .fill(42, 0, 6, 4, Hazard)
