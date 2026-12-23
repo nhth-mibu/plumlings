@@ -331,7 +331,10 @@
         const page = await newest();
         if (!page.same) return;
         const files = Object.keys(build.files);
-        for (const file of files) await download(cache, file);
+        // Four at a time.
+        const queue = files.slice();
+        const work = async () => { while (queue.length) await download(cache, queue.shift()); };
+        await Promise.all([work(), work(), work(), work()]);
         await cache.put('./', new Response(page.text, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
         const wanted = new Set(['./', ...files.map(named)].map(u => new URL(u, location.href).href));
         for (const old of await cache.keys()) if (!wanted.has(old.url)) await cache.delete(old);
