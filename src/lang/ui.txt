@@ -239,7 +239,7 @@ fr: Fantôme : oui
 vi: Bóng ma: bật
 zh: 幽灵：开
 ja: ゴースト：オン
-ko: 고스트: 켬
+ko: 고스트: 켜짐
 
 Ghost: off
 da: Genfærd: fra
@@ -248,7 +248,7 @@ fr: Fantôme : non
 vi: Bóng ma: tắt
 zh: 幽灵：关
 ja: ゴースト：オフ
-ko: 고스트: 끔
+ko: 고스트: 꺼짐
 
 Level select
 da: Vælg bane
@@ -617,7 +617,7 @@ fr: Oui
 vi: Bật
 zh: 开
 ja: オン
-ko: 켬
+ko: 켜짐
 
 Off
 da: Fra
@@ -626,7 +626,7 @@ fr: Non
 vi: Tắt
 zh: 关
 ja: オフ
-ko: 끔
+ko: 꺼짐
 
 Native (window size)
 da: Vinduets størrelse
@@ -3174,3 +3174,309 @@ vi: tháng 12
 zh: 12月
 ja: 12月
 ko: 12월
+
+Get enough zemmings into the glowing gate before time runs out.
+da: Få nok zemminger ind i den lysende port, før tiden løber ud.
+de: Bring genug Zemmings ins leuchtende Tor, bevor die Zeit abläuft.
+fr: Fais entrer assez de Zemmings dans le portail lumineux avant la fin du temps.
+vi: Đưa đủ số Zemming vào cánh cổng phát sáng trước khi hết giờ.
+zh: 在时间用完之前，把足够多的 Zemmings 带进发光的大门。
+ja: 時間が切れる前に、必要な数のZemmingsを光る門へ導こう。
+ko: 시간이 다 되기 전에 충분한 수의 Zemmings를 빛나는 문으로 보내세요.
+
+Tools
+da: Værktøj
+de: Werkzeuge
+fr: Outils
+vi: Dụng cụ
+zh: 工具
+ja: 道具
+ko: 도구
+
+Controls
+da: Styring
+de: Steuerung
+fr: Commandes
+vi: Điều khiển
+zh: 操作
+ja: 操作
+ko: 조작
+
+Camera
+da: Kamera
+de: Kamera
+fr: Caméra
+vi: Góc nhìn
+zh: 镜头
+ja: カメラ
+ko: 카메라
+
+Game
+da: Spillet
+de: Spiel
+fr: Partie
+vi: Trò chơi
+zh: 游戏
+ja: ゲーム
+ko: 게임
+
+Pick a tool
+da: Vælg et værktøj
+de: Werkzeug wählen
+fr: Choisir un outil
+vi: Chọn dụng cụ
+zh: 选择工具
+ja: 道具を選ぶ
+ko: 도구 고르기
+
+to
+da: til
+de: bis
+fr: à
+vi: đến
+zh: 到
+ja: ～
+ko: ~
+
+or click it
+da: eller klik på det
+de: oder anklicken
+fr: ou clique dessus
+vi: hoặc nhấp vào nó
+zh: 或直接点击
+ja: またはクリック
+ko: 또는 클릭
+
+Use it
+da: Brug det
+de: Einsetzen
+fr: L’utiliser
+vi: Sử dụng
+zh: 使用工具
+ja: 使う
+ko: 사용하기
+
+Click a zemming
+da: Klik på en zemming
+de: Zemming anklicken
+fr: Clique sur un Zemming
+vi: Nhấp vào một Zemming
+zh: 点击一个 Zemming
+ja: Zemmingをクリック
+ko: Zemming 클릭
+
+Draw with ink
+da: Tegn med blæk
+de: Mit Tinte zeichnen
+fr: Dessiner à l’encre
+vi: Vẽ bằng mực
+zh: 用墨水画
+ja: インクで描く
+ko: 잉크로 그리기
+
+then drag
+da: og træk
+de: dann ziehen
+fr: puis glisse
+vi: rồi kéo
+zh: 然后拖动
+ja: を押してドラッグ
+ko: 누르고 드래그
+
+Work a landmark
+da: Brug et vartegn
+de: Wahrzeichen bedienen
+fr: Actionner un monument
+vi: Vận hành danh thắng
+zh: 操作地标
+ja: 名所を動かす
+ko: 명소 움직이기
+
+Click its gold marker
+da: Klik på guldmærket
+de: Goldene Marke anklicken
+fr: Clique sur son repère doré
+vi: Nhấp vào dấu vàng
+zh: 点击金色标记
+ja: 金色の印をクリック
+ko: 금색 표시 클릭
+
+Turn back time
+da: Spol tiden tilbage
+de: Zeit zurückdrehen
+fr: Remonter le temps
+vi: Quay ngược thời gian
+zh: 倒回时间
+ja: 時間を戻す
+ko: 시간 되돌리기
+
+Hold
+da: Hold
+de: Halten:
+fr: Maintiens
+vi: Giữ
+zh: 按住
+ja: 長押し
+ko: 길게 누르기
+
+Move
+da: Flyt
+de: Bewegen
+fr: Déplacer
+vi: Di chuyển
+zh: 移动
+ja: 移動
+ko: 이동
+
+Right-drag or
+da: Højretræk eller
+de: Rechts ziehen oder
+fr: Glisser (clic droit) ou
+vi: Kéo chuột phải hoặc
+zh: 右键拖动或
+ja: 右ドラッグか
+ko: 우클릭 드래그 또는
+
+Mouse wheel
+da: Musehjul
+de: Mausrad
+fr: Molette
+vi: Con lăn chuột
+zh: 鼠标滚轮
+ja: マウスホイール
+ko: 마우스 휠
+
+Turn / recentre
+da: Drej / centrer
+de: Drehen / zentrieren
+fr: Tourner / recentrer
+vi: Xoay / về giữa
+zh: 旋转 / 居中
+ja: 回転 / 中央に戻す
+ko: 회전 / 가운데로
+
+Space
+da: Mellemrum
+de: Leertaste
+fr: Espace
+vi: Space
+zh: 空格
+ja: スペース
+ko: 스페이스
+
+Restart
+da: Forfra
+de: Neustart
+fr: Recommencer
+vi: Chơi lại
+zh: 重来
+ja: やり直す
+ko: 다시 시작
+
+Release rate
+da: Tempo
+de: Tempo
+fr: Cadence
+vi: Tốc độ thả
+zh: 投放速度
+ja: 出る速さ
+ko: 나오는 속도
+
+Tap it in the bottom bar
+da: Tryk på det i bjælken nederst
+de: Unten in der Leiste antippen
+fr: Touche-le dans la barre du bas
+vi: Chạm vào nó ở thanh dưới
+zh: 在底部栏点一下
+ja: 下のバーでタップ
+ko: 아래 막대에서 누르기
+
+Tap a zemming
+da: Tryk på en zemming
+de: Zemming antippen
+fr: Touche un Zemming
+vi: Chạm vào một Zemming
+zh: 点一个 Zemming
+ja: Zemmingをタップ
+ko: Zemming 누르기
+
+Tap the pen, then drag
+da: Tryk på pennen, og træk
+de: Stift antippen, dann ziehen
+fr: Touche le stylo, puis glisse
+vi: Chạm vào bút rồi kéo
+zh: 点一下画笔，然后拖动
+ja: ペンをタップしてドラッグ
+ko: 펜을 누르고 드래그
+
+Tap its gold marker
+da: Tryk på guldmærket
+de: Goldene Marke antippen
+fr: Touche son repère doré
+vi: Chạm vào dấu vàng
+zh: 点一下金色标记
+ja: 金色の印をタップ
+ko: 금색 표시 누르기
+
+Hold Rewind
+da: Hold på Spol tilbage
+de: Zurückspulen halten
+fr: Maintiens Reculer
+vi: Giữ nút Tua lại
+zh: 按住“倒回”
+ja: 「巻き戻す」を長押し
+ko: '되감기' 길게 누르기
+
+Drag with one finger
+da: Træk med én finger
+de: Mit einem Finger ziehen
+fr: Glisse avec un doigt
+vi: Kéo bằng một ngón
+zh: 单指拖动
+ja: 1本指でドラッグ
+ko: 한 손가락으로 드래그
+
+Pinch with two fingers
+da: Knib med to fingre
+de: Mit zwei Fingern zoomen
+fr: Pince avec deux doigts
+vi: Chụm hai ngón tay
+zh: 双指捏合
+ja: 2本指でピンチ
+ko: 두 손가락으로 벌리거나 오므리기
+
+Ink drawn across is a bridge or ramp. Upright it is a wall, or a rope beside a ledge.
+da: Blæk tegnet på tværs er en bro eller en rampe. Lodret er det en mur, eller et reb ved en afsats.
+de: Quer gezeichnete Tinte wird zur Brücke oder Rampe, senkrecht zur Wand oder neben einem Vorsprung zum Seil.
+fr: À l’horizontale, l’encre fait un pont ou une rampe. À la verticale, un mur, ou une corde près d’un rebord.
+vi: Vẽ ngang thì mực thành cầu hoặc dốc. Vẽ dọc thì thành tường, hoặc thành dây thừng nếu ở cạnh gờ đá.
+zh: 横着画是桥或斜坡。竖着画是墙，画在岩架旁边就是绳子。
+ja: 横に描いたインクは橋や坂道に。縦に描くと壁に、段差のそばならロープになる。
+ko: 잉크를 가로로 그으면 다리나 경사로, 세로로 그으면 벽, 턱 옆에서는 밧줄이 돼요.
+
+A lever opens the door of its colour. A plate does so only while somebody stands on it.
+da: Et håndtag åbner døren i samme farve. En plade gør det kun, mens nogen står på den.
+de: Ein Hebel öffnet die Tür seiner Farbe. Eine Platte tut das nur, solange jemand darauf steht.
+fr: Un levier ouvre la porte de sa couleur. Une dalle ne le fait que si quelqu’un reste dessus.
+vi: Cần gạt mở cánh cửa cùng màu. Tấm bàn đạp chỉ mở cửa khi có người đứng trên đó.
+zh: 拉杆会打开同色的门。踏板只有在有人站着时才会开门。
+ja: レバーは同じ色の扉を開ける。床板は、誰かが乗っている間だけ開ける。
+ko: 레버는 같은 색 문을 열어요. 발판은 누가 올라서 있는 동안에만 열어요.
+
+Only a blast breaks pale rock. Vents hiss before they blow.
+da: Kun en eksplosion knuser lys klippe. Ildhuller hvæser, før de blæser.
+de: Heller Fels bricht nur durch eine Explosion. Schlote zischen, bevor sie ausbrechen.
+fr: Seule une explosion brise la roche claire. Les bouches de feu sifflent avant de cracher.
+vi: Chỉ vụ nổ mới phá được đá màu nhạt. Lỗ phun rít lên trước khi phun.
+zh: 浅色岩石只能炸开。喷口喷发前会发出嘶嘶声。
+ja: 白っぽい岩は爆発でしか壊れない。噴き出し口は噴く前にシューッと鳴る。
+ko: 옅은 색 바위는 폭발로만 부서져요. 분출구는 뿜기 전에 쉭쉭 소리를 내요.
+
+Three stars: everyone home, few tools, and fast. Your fastest run is the blue ghost to race.
+da: Tre stjerner: alle hjem, få værktøjer og hurtigt. Din hurtigste tur er det blå genfærd, du løber om kap med.
+de: Drei Sterne: alle daheim, wenige Werkzeuge und schnell. Dein schnellster Lauf ist der blaue Geist, gegen den du antrittst.
+fr: Trois étoiles : tout le monde rentré, peu d’outils, et vite. Ta partie la plus rapide devient le fantôme bleu à battre.
+vi: Ba sao: tất cả về nhà, ít dụng cụ và thật nhanh. Lượt nhanh nhất của bạn là bóng ma xanh để đua cùng.
+zh: 三颗星：全员到家、少用工具、速度快。你最快的一次会变成蓝色幽灵，和你赛跑。
+ja: 星は3つ：全員帰宅、少ない道具、速さ。いちばん速い記録が青いゴーストになって競争する。
+ko: 별 세 개: 모두 집으로, 도구는 적게, 빠르게. 가장 빠른 기록이 파란 고스트가 되어 함께 경주해요.

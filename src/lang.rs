@@ -270,7 +270,7 @@ mod tests {
     }
 
     fn in_data() -> BTreeSet<String> {
-        use crate::{crew, festival, look, settings::*, story, wardrobe};
+        use crate::{crew, festival, help, look, settings::*, story, wardrobe};
         let mut all: BTreeSet<String> = BTreeSet::new();
         let mut add = |s: &str| {
             all.insert(s.to_string());
@@ -285,7 +285,7 @@ mod tests {
         festival::FESTIVALS.iter().for_each(|f| [f.name, f.story].into_iter().for_each(&mut add));
         story::pages().into_iter().for_each(&mut add);
         wardrobe::words().into_iter().for_each(&mut add);
-        crew::words().into_iter().for_each(&mut add);
+        crew::words().into_iter().chain(help::words()).for_each(&mut add);
         DISPLAY_MODES.into_iter().chain(PROCESSORS).chain(PRESETS).chain(LEVELS4).chain(SHADOWS).for_each(&mut add);
         ZOOMS.iter().for_each(|z| add(z.0));
         add(RESOLUTIONS[0].0);
