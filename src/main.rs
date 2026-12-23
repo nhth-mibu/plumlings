@@ -13,6 +13,7 @@ mod figure;
 mod film;
 mod fx;
 mod game;
+mod help;
 mod icons;
 mod landmarks;
 mod library;

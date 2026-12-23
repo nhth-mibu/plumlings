@@ -18,7 +18,7 @@
 //! ZEMMINGS_SETTINGS=3  opens the settings at that time.
 //! ZEMMINGS_FILM=1  shares the result as a comic at once, then quits. Needs ZEMMINGS_STEP.
 //! ZEMMINGS_CREW=3  opens "My crew" at that time, 3c: the collection.
-//! ZEMMINGS_HELP=3  opens "How to play" at that time.
+//! ZEMMINGS_HELP=3  opens "How to play" at that time, 3t: as after a tap.
 //! ZEMMINGS_SHOT=a.png@4,b.png@9  saves screenshots at those times (seconds), then quits.
 
 use crate::figure::{dress, Dancer, SCALE};
@@ -117,12 +117,16 @@ impl Plugin for DevPlugin {
                 app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
             }
         }
-        if let Some(t) = at("ZEMMINGS_HELP") {
-            let open = |mut ui: ResMut<UiState>| {
+        if let Ok(v) = std::env::var("ZEMMINGS_HELP") {
+            let touch = v.ends_with('t');
+            let open = move |mut ui: ResMut<UiState>| {
                 ui.overlay = Overlay::Help;
+                ui.touch = touch;
                 ui.dirty = true;
             };
-            app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+            if let Ok(t) = v.trim_end_matches('t').parse() {
+                app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+            }
         }
         if let Some(look) = std::env::var("ZEMMINGS_FACE").ok().and_then(|v| v.parse::<usize>().ok()) {
             app.add_systems(Update, move |mut faces: Query<(&crate::figure::Face, &mut Mesh3d)>| {

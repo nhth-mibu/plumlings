@@ -69,6 +69,10 @@ pub struct UiState {
     pub nuke_armed: f32,
     pub notice: String,
     pub processor_at_start: usize,
+    /// The window in interface units.
+    pub room: Vec2,
+    /// The last press was a finger, not the mouse.
+    pub touch: bool,
 }
 
 #[derive(Resource)]
@@ -213,6 +217,8 @@ fn setup_ui(
         nuke_armed: 0.0,
         notice: String::new(),
         processor_at_start: settings.processor,
+        room: Vec2::new(1360.0, 760.0),
+        touch: false,
     });
 }
 
@@ -237,12 +243,26 @@ fn ink_view(
 fn scale_ui(
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
     mut scale: ResMut<UiScale>,
+    mut ui: ResMut<UiState>,
+    touches: Res<Touches>,
+    mouse: Res<ButtonInput<MouseButton>>,
 ) {
+    if touches.any_just_pressed() {
+        ui.touch = true;
+    } else if mouse.get_just_pressed().next().is_some() {
+        ui.touch = false;
+    }
     let Ok(w) = windows.single() else { return };
     // Works for phones, tablets and foldables in any posture: fit the tighter side.
     let s = (w.width() / 1360.0).min(w.height() / 760.0).clamp(0.4, 1.0);
     if (scale.0 - s).abs() > 0.01 {
         scale.0 = s;
+    }
+    let room = w.size() / s;
+    if room != ui.room {
+        ui.room = room;
+        // How to play is laid out for the shape of the screen.
+        ui.dirty |= ui.overlay == Overlay::Help;
     }
 }
 
@@ -289,7 +309,7 @@ fn star_icon(star: &Handle<Image>, lit: bool, size: f32) -> impl Bundle {
     )
 }
 
-fn button(
+pub fn button(
     p: &mut ChildSpawnerCommands,
     b: &B,
     icon: Icon,
@@ -760,31 +780,7 @@ fn rebuild_ui(
                 });
             });
         }
-        Overlay::Help => {
-            let root = center_root(&mut commands, true);
-            commands.entity(root).with_children(|p| {
-                panel(p, 960.0, |q| {
-                    q.spawn(b.text("How to play", 40.0, Color::WHITE));
-                    q.spawn(b.text("Zemmings drop from the ring and walk until something turns them. Get enough of them into the glowing gate before time runs out. Pick a skill below, then click a zemming to give it that skill.", 19.0, LIGHT));
-                    q.spawn(Node { height: Val::Px(10.0), ..default() });
-                    for (i, s) in Skill::ALL.iter().enumerate() {
-                        q.spawn(Node { flex_direction: FlexDirection::Row, width: Val::Percent(100.0), margin: UiRect::vertical(Val::Px(3.0)), ..default() })
-                            .with_children(|r| {
-                                r.spawn((Node { width: Val::Px(160.0), column_gap: Val::Px(9.0), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() },)).with_children(|n| {
-                                    n.spawn(b.icon(Icon::skill(i), 23.0, skill_color(i).lighter(0.15)));
-                                    n.spawn(b.text(format!("{}  {}", (i + 1) % 10, s.name()), 20.0, skill_color(i).lighter(0.15)));
-                                });
-                                r.spawn(b.text(s.describe(), 18.0, LIGHT));
-                            });
-                    }
-                    q.spawn(Node { height: Val::Px(10.0), ..default() });
-                    q.spawn(b.text("Pen (I): drag to draw with living ink. Across is a bridge or a ramp, upright is a wall, and upright beside a ledge is a rope. Tap a landmark with a gold marker to work it. Hold Rewind (Z) to turn back time. A lever opens the door of its colour; a plate does so only while somebody stands on it. Only a blast breaks pale rock, and whoever digs waits there for it. Vents hiss before they blow. Very hard levels have a Hint button that draws the way.", 18.0, GOLD));
-                    q.spawn(b.text("Three stars per level: everyone home, few tools, and fast. Earn them one by one. Your fastest run comes back as a blue ghost to race.", 18.0, GOLD));
-                    q.spawn(b.text("Keys: 1-0 skills · I pen · Z rewind · Space pause · F fast · R restart · +/- release rate · H hint · Esc menu\nCamera: right-drag or WASD to pan · wheel to zoom · Q/E to turn · C to recentre", 17.0, SOFT));
-                    button(q, &b, Icon::Cross, "Close", Action::CloseOverlay, 220.0, true);
-                });
-            });
-        }
+        Overlay::Help => crate::help::build(&mut commands, &b, ui.room, ui.touch),
         Overlay::Settings => {
             let root = center_root(&mut commands, true);
             let gpu = adapter
