@@ -20,6 +20,8 @@ use zemmings_core::*;
 
 /// World units per figure unit: a zemming stands almost two cells tall.
 pub const SCALE: f32 = 2.7;
+/// How far from the middle of the road they walk: to the right in front, to the left behind.
+const LANE: f32 = 0.42;
 
 const HIP: f32 = 0.24;
 const THIGH: f32 = 0.12;
@@ -588,6 +590,26 @@ fn stride(f: f32, half: f32, lift: f32) -> (f32, f32, f32) {
     }
 }
 
+/// A child's little hop, about once a minute for each figure and at no regular time.
+/// Gives how deep the knees bend and how high the hop is, both from 0 to 1.
+fn little_hop(id: f32, beat: f32) -> Option<(f32, f32)> {
+    const SPAN: f32 = 20.0;
+    const LASTS: f32 = 0.75;
+    let chance = |k: f32| (k.sin() * 4375.85).rem_euclid(1.0);
+    let span = (beat / SPAN).floor();
+    let key = id * 12.99 + span * 78.23;
+    if chance(key) > 1.0 / 3.0 {
+        return None;
+    }
+    let q = (beat - span * SPAN - chance(key + 3.7) * (SPAN - LASTS)) / LASTS;
+    if !(0.0..1.0).contains(&q) {
+        return None;
+    }
+    let up = ((q - 0.25) / 0.5).clamp(0.0, 1.0);
+    let bend = if q < 0.25 { q / 0.25 } else { ((q - 0.75) / 0.25).max(0.0) };
+    Some(((bend * PI).sin(), 4.0 * up * (1.0 - up)))
+}
+
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub fn sync_walkers(
     mut commands: Commands,
@@ -650,6 +672,8 @@ pub fn sync_walkers(
         let mut pos = a.lerp(b, p);
         match w.state {
             State::Walking if moving && b.y != a.y => pos.y = a.y + (b.y - a.y) * (p * 1.5).min(1.0),
+            State::Dodge if moving && b.y > a.y => pos.y = a.y + (b.y - a.y) * (p * 1.5).min(1.0),
+            State::Dodge if moving => pos.y = a.y + (b.y - a.y) * p * p,
             State::Stairs => pos.y = a.y + (b.y - a.y) * (p * 1.4).min(1.0),
             State::Climbing | State::Drill => pos = a.lerp(b, ease),
             _ if w.riding => {}
@@ -690,12 +714,12 @@ pub fn sync_walkers(
         let mut pose = Pose::REST;
         let steps = dance_of(crew.get(wv.id).and_then(|m| m.dance.as_deref()), game.city, &progress);
         let mut stiff: f32 = 16.0;
-        let horizontal = moving && !w.riding && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
-        let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel | State::Boost);
+        let horizontal = moving && a.x != b.x && !w.riding && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
+        let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel | State::Boost | State::Dodge);
         let working = matches!(w.state, State::Stairs | State::Bridge | State::Tunnel | State::Drill);
         let idle = w.state == State::Walking && !striding;
         let stuck = wv.stuck(w, idle, live);
-        let fear = doomed_fall || w.burst.is_some_and(|left| (left as f32) < BURST_TICKS as f32 * 0.55);
+        let fear = doomed_fall || (w.state == State::Dodge && w.wait < w.period && sim.walkers.iter().any(|o| o.active() && o.burst.is_some())) || w.burst.is_some_and(|left| (left as f32) < BURST_TICKS as f32 * 0.55);
         let mood = moods.of(wv.id);
         let look = match mood {
             _ if fear => Look::Gasp,
@@ -735,66 +759,38 @@ pub fn sync_walkers(
             let c = (wv.phase * TAU).cos();
             let s2 = (wv.phase * TAU * 2.0 + 0.6).sin();
             if w.state == State::Walking && glad {
-                // Skipping: land, dip, and hop off the same foot while the other knee comes up.
-                let u = (wv.phase * 2.0).fract();
-                let air = ((u - 0.36) / 0.64).max(0.0);
-                let float = 4.0 * air * (1.0 - air);
-                hop = 0.19 * float * zip;
-                let dip = (1.0 - u / 0.36).max(0.0) * (u / 0.36) * 4.0;
-                pose.hip = Vec3::new(c * 0.006, 0.218 - 0.017 * dip + 0.010 * float, 0.0);
-                pose.lean = Vec3::new(0.05 - 0.07 * float, -c * 0.22 + out * 0.35, -c * 0.085);
-                pose.head = Vec3::new(-0.10 - 0.08 * float, out + c * 0.10, c * 0.17);
-                for i in 0..2 {
-                    pose.toe[i] += 0.40 * float * zip;
-                    let knee = ((wv.phase + i as f32 * 0.5).rem_euclid(1.0) - 0.5).max(0.0) * 2.0;
-                    pose.feet[i].y += 0.034 * (knee * PI).sin() * zip;
-                }
-                // Each child has a favourite way of skipping, and changes it now and then.
-                let style = (wv.id as usize + (beat * 0.16 + id * 0.37) as usize) % 3;
+                // An easy, even walk: it is on screen all the time, so nothing bobs or flails.
+                pose.hip = Vec3::new(c * 0.0035, 0.217 + s2 * 0.0035, 0.0);
+                pose.lean = Vec3::new(0.06, out * 0.25 - c * 0.13, -c * 0.025);
+                pose.head = Vec3::new(-0.06, out * 0.85 + c * 0.08, c * 0.02);
                 for i in 0..2 {
                     let s = i as f32 * 2.0 - 1.0;
                     let sw = -c * s;
-                    let fwd = sw.max(0.0);
-                    pose.hands[i] = match style {
-                        // Big swinging arms.
-                        0 => Vec3::new(s * (0.118 - 0.03 * fwd), 0.285 + 0.115 * fwd, 0.020 + sw * 0.118),
-                        // An aeroplane, banking from side to side.
-                        1 => Vec3::new(s * 0.200, 0.418 + 0.050 * s * (wv.phase * PI).sin() + 0.015 * float, -0.012),
-                        // Fists in the air, one after the other.
-                        _ => Vec3::new(s * (0.128 - 0.02 * fwd), 0.310 + 0.190 * fwd, 0.070 + 0.050 * fwd),
-                    };
+                    pose.hands[i] = Vec3::new(s * (0.102 - 0.012 * sw.max(0.0)), 0.268 + 0.024 * sw.max(0.0).powi(2), 0.020 + sw * 0.072);
                 }
-                // And every so often simply a leap for joy, sometimes with a twirl.
-                let turn = beat * 0.15 + id * 0.381;
-                let q = turn.fract() / 0.10;
-                if q < 1.0 && beat > 2.0 && zip > 0.9 {
-                    hop += 0.36 * 4.0 * q * (1.0 - q);
-                    let j = (beat * 22.0).sin() * 0.012;
-                    pose.hands = cheer(j);
-                    pose.head.x -= 0.12;
-                    if (turn as i32 + wv.id as i32) % 2 == 0 {
-                        spin = dir * TAU * q * q * (3.0 - 2.0 * q);
+                // Once in a long while the child in them gives a little hop.
+                if let Some((dip, air)) = little_hop(id, beat).filter(|_| zip > 0.9) {
+                    hop = 0.24 * air;
+                    pose.hip.y -= 0.020 * dip;
+                    for i in 0..2 {
+                        pose.hands[i] += Vec3::new((i as f32 * 2.0 - 1.0) * 0.030, 0.050, 0.0) * air;
+                        pose.toe[i] += 0.35 * air;
                     }
-                }
-                // Those who know a dance break into it on the way: the feet walk on, the rest dances.
-                if let Some(k) = steps.filter(|_| (beat * 0.10 + id * 0.281).fract() < 0.34 && q >= 1.0 && zip > 0.9) {
-                    let step = dance(k, beat * 2.6 + id * 0.5);
-                    pose.hands = step.pose.hands;
-                    pose.lean = step.pose.lean * 0.8 + Vec3::Y * out * 0.35;
-                    pose.head = step.pose.head + Vec3::Y * out * 0.8;
                 }
                 target_yaw = dir * 1.32;
             } else if w.state == State::Walking && look == Look::Sad {
-                // Trudging: feet hardly leave the ground, everything hangs.
-                for f in pose.feet.iter_mut() {
-                    f.y *= 0.35;
+                // Trudging on bent knees: the feet never leave the ground, the toes scrape along behind.
+                for i in 0..2 {
+                    let drag = (((wv.phase + i as f32 * 0.5).rem_euclid(1.0) - 0.5).max(0.0) * TAU).sin();
+                    pose.feet[i].y = 0.010 * drag;
+                    pose.toe[i] = 0.24 * drag;
                 }
-                pose.hip = Vec3::new(c * 0.007, 0.209 + s2 * 0.003, -0.006);
-                pose.lean = Vec3::new(0.25, out * 0.30 - c * 0.05, -c * 0.05);
-                pose.head = Vec3::new(0.10 + 0.08 * (beat * 0.9 + id).sin(), out * 1.05, dir * 0.12 + c * 0.05);
+                pose.hip = Vec3::new(c * 0.009, 0.184 + s2 * 0.003, -0.016);
+                pose.lean = Vec3::new(0.38, out * 0.30 - c * 0.05, -c * 0.06);
+                pose.head = Vec3::new(0.06 + 0.08 * (beat * 0.9 + id).sin(), out * 1.05, dir * 0.12 + c * 0.05);
                 for i in 0..2 {
                     let s = i as f32 * 2.0 - 1.0;
-                    pose.hands[i] = Vec3::new(s * 0.084, 0.232, 0.058 - c * s * 0.018);
+                    pose.hands[i] = Vec3::new(s * 0.084, 0.186, 0.074 - c * s * 0.014);
                 }
                 target_yaw = dir * 1.32;
             } else {
@@ -812,23 +808,24 @@ pub fn sync_walkers(
             // Waiting without hope: a sigh, and now and then a pleading look at the player.
             let sigh = (beat * 1.3 + id).sin();
             let plead = ((beat * 0.5 + id * 1.9).sin() * 3.0).clamp(-1.0, 1.0) * 0.5 + 0.5;
-            pose.hip.y -= 0.010 - sigh * 0.002;
-            pose.lean = Vec3::new(0.25 + sigh * 0.03, 0.0, 0.0);
+            pose.hip.y -= 0.028 - sigh * 0.002;
+            pose.lean = Vec3::new(0.33 + sigh * 0.03, 0.0, 0.0);
             pose.head = Vec3::new(0.24 - 0.34 * plead, 0.0, 0.16 * plead);
-            pose.hands = [Vec3::new(-0.084, 0.240 + sigh * 0.004, 0.055), Vec3::new(0.084, 0.240 + sigh * 0.004, 0.055)];
+            pose.hands = [Vec3::new(-0.084, 0.205 + sigh * 0.004, 0.066), Vec3::new(0.084, 0.205 + sigh * 0.004, 0.066)];
             target_yaw = dir * 0.45;
         } else if idle {
-            // Can't stand still: little hops, swaying, and a wave to the player.
-            let b = beat * 5.2 + id * 1.7;
-            let up = b.sin().abs();
-            hop = up * 0.085 * zip;
-            let sway = (b * 0.5).sin();
-            pose.hip = Vec3::new(sway * 0.010, 0.222 + 0.010 * up, 0.0);
-            pose.lean = Vec3::new(0.02, sway * 0.22, -sway * 0.08);
-            pose.head = Vec3::new(-0.06, -sway * 0.12, sway * 0.16);
-            pose.hands = [Vec3::new(-0.118 + sway * 0.03, 0.290, 0.050 + sway * 0.05), Vec3::new(0.118 + sway * 0.03, 0.290, 0.050 - sway * 0.05)];
-            if (beat * 0.19 + id * 0.27).fract() < 0.30 {
-                pose.hands[1] = Vec3::new(0.150 + (beat * 13.0).sin() * 0.030, 0.525, 0.030);
+            // Waiting calmly: a slow sway, now and then a wave to the player, and once in a long while a little hop.
+            let sway = (beat * 1.4 + id * 1.7).sin();
+            pose.hip = Vec3::new(sway * 0.008, 0.220, 0.0);
+            pose.lean = Vec3::new(0.02, sway * 0.12, -sway * 0.05);
+            pose.head = Vec3::new(-0.06, -sway * 0.08, sway * 0.09);
+            pose.hands = [Vec3::new(-0.110 + sway * 0.01, 0.272, 0.030 + sway * 0.015), Vec3::new(0.110 + sway * 0.01, 0.272, 0.030 - sway * 0.015)];
+            if (beat * 0.07 + id * 0.27).fract() < 0.12 {
+                pose.hands[1] = Vec3::new(0.150 + (beat * 9.0).sin() * 0.025, 0.525, 0.030);
+            }
+            if let Some((dip, air)) = little_hop(id, beat) {
+                hop = 0.24 * air * zip;
+                pose.hip.y -= 0.020 * dip;
             }
             target_yaw = dir * 0.40;
             if let Some(k) = steps {
@@ -892,6 +889,33 @@ pub fn sync_walkers(
                 pose.hip.y = 0.213 + 0.008 * (t * 4.6 + id).sin();
                 pose.hands = [Vec3::new(-0.205, 0.405 + push * 0.004, 0.035), Vec3::new(0.205, 0.405 - push * 0.004, 0.035)];
                 pose.lean.z = push * 0.055;
+            }
+            State::Dodge if striding => {
+                // Runs for it, arms in the air.
+                let c = (wv.phase * TAU).cos();
+                pose.hands = cheer(0.03 * c);
+                pose.lean.x = 0.24;
+                pose.head.x = -0.15;
+                stiff = 34.0;
+            }
+            State::Dodge if moving => {
+                // Scrambles out of the shaft.
+                let c = (p * PI).sin();
+                pose.hands = [Vec3::new(-0.110, 0.520 - 0.10 * c, 0.090), Vec3::new(0.110, 0.420 + 0.10 * c, 0.090)];
+                pose.feet = [Vec3::new(-0.042, 0.080 * c, 0.050), Vec3::new(0.042, 0.080 * (1.0 - c), 0.050)];
+                pose.lean.x = 0.15;
+                stiff = 34.0;
+            }
+            State::Dodge => {
+                // Down on the ground, hands over the ears, trembling a little.
+                let j = (t * 33.0 + id).sin() * 0.004;
+                pose.feet = [Vec3::new(-0.055, 0.0, 0.030), Vec3::new(0.055, 0.0, -0.030)];
+                pose.hip = Vec3::new(j, 0.130, -0.030);
+                pose.lean = Vec3::new(0.55, 0.0, j * 4.0);
+                pose.head = Vec3::new(0.15, out * 0.7, 0.0);
+                pose.hands = [Vec3::new(-0.135 + j, 0.360, 0.120), Vec3::new(0.135 + j, 0.360, 0.120)];
+                target_yaw = dir * 0.9;
+                stiff = 24.0;
             }
             State::Boost if !moving => {
                 // Back straight, hands cupped for the next foot; up they go when somebody steps in.
@@ -1033,13 +1057,17 @@ pub fn sync_walkers(
                 fx.write(Fx::Fuse(pos + q * SCALE));
             }
         }
-        // Those who wait in a crowd each have a place of their own; others who stand still just
-        // step aside a little.
+        // Those who wait for a ride each have a place of their own. Everybody else keeps to the lane
+        // of their direction, so that two who meet pass each other, and stands in line in it.
         let own = Vec2::new((id * 0.618).fract() - 0.5, (id * 0.382).fract() - 0.5);
         let spot = if w.lined && w.state == State::Walking {
             Vec2::new(w.side as f32 * dir * 0.25, w.side as f32 * 0.45) + own * Vec2::new(0.10, 0.20)
-        } else if idle {
-            own * Vec2::new(0.9, 1.1)
+        } else if matches!(w.state, State::Walking | State::Dodge) {
+            // Where it is too full for that, they share a cell: beside each other, not inside.
+            let shares = |o: &&Walker| o.id < w.id && o.state == w.state && !o.lined && (o.x, o.y, o.dir, o.from) == (w.x, w.y, w.dir, w.from);
+            let k = sim.walkers.iter().filter(shares).count() as f32;
+            let side = if k % 2.0 == 0.0 { 1.0 } else { -1.0 };
+            Vec2::new(-dir * 0.36 * side * (k * 0.5).ceil(), dir * LANE - 0.16 * k * dir)
         } else {
             Vec2::ZERO
         };
@@ -1364,5 +1392,29 @@ pub fn animate_doomed(
                 _ => {}
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn little_hops_are_rare_small_and_not_in_step() {
+        // Half an hour of twenty figures, sampled sixty times a second.
+        let mut hops = [0; 20];
+        for (id, n) in hops.iter_mut().enumerate() {
+            let mut was = 0.0;
+            for f in 0..108_000 {
+                let (dip, air) = little_hop(id as f32, f as f32 / 60.0).unwrap_or((0.0, 0.0));
+                assert!((0.0..=1.0).contains(&dip) && (0.0..=1.0).contains(&air));
+                assert!((air - was).abs() < 0.2, "a hop starts and ends on the ground");
+                *n += (air > 0.0 && was == 0.0) as i32;
+                was = air;
+            }
+        }
+        let all: i32 = hops.iter().sum();
+        assert!((400..800).contains(&all), "about one a minute each: {hops:?}");
+        assert!(hops.iter().all(|n| (12..55).contains(n)), "nobody hops all the time or never: {hops:?}");
     }
 }
