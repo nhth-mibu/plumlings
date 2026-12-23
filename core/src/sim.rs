@@ -691,6 +691,8 @@ impl Sim {
             match o.state {
                 State::Exiting if near(nx) && o.wait > WALK => return None,
                 State::Walking | State::Tunnel if near(nx) => return None,
+                // Nor past those who still lie low.
+                State::Dodge if near(nx) && o.back.is_some_and(|b| b.state == State::Walking) => return None,
                 // Follows a digger at the digger's own speed.
                 State::Tunnel if near(nx + w.dir) && o.from.0 == nx => pace = TUNNEL,
                 _ => {}
@@ -753,7 +755,16 @@ impl Sim {
             let taken = self.walkers.iter().any(|o| o.id != w.id && o.state == State::Dodge && (o.x, o.y) == (w.x, w.y) && o.from == (o.x, o.y));
             let far = (w.x - bx) * dir;
             let next = self.footing((w.x, w.y), dir).filter(|_| far < SAFE || (taken && far < 2 * SAFE));
-            if shaft && next.is_none() && self.hoist(w, dir).is_some() {
+            // Runs behind whoever runs ahead, not inside them.
+            let behind = |c: (i32, i32)| {
+                self.walkers.iter().any(|o| {
+                    let going = (o.state == State::Dodge && o.dir == dir && o.from != (o.x, o.y)) || (o.state == State::Walking && self.alarmed(o));
+                    o.id != w.id && (o.x, o.y) == c && going
+                })
+            };
+            if next.is_some_and(behind) {
+                wait(w, 1);
+            } else if shaft && next.is_none() && self.hoist(w, dir).is_some() {
                 w.y += 1;
                 wait(w, RUN);
             } else if let Some(next) = next {

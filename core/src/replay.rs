@@ -111,7 +111,7 @@ impl Run {
 /// solution and goal do not.
 pub fn print_of(lv: &Level) -> u32 {
     let text = format!(
-        "rules 2 {} {} {:?} {:?} {:?} {} {} {} {:?} {} {:?}",
+        "rules 3 {} {} {:?} {:?} {:?} {} {} {} {:?} {} {:?}",
         lv.w, lv.h, lv.grid, lv.entrance, lv.exit, lv.count, lv.rate, lv.time_s, lv.skills, lv.ink, lv.gizmos
     );
     text.bytes().fold(0x811c_9dc5, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193))
