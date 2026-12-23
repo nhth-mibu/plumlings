@@ -550,6 +550,40 @@ impl Sim {
             .any(|o| o.id != me && o.state == State::Blocking && o.x == x && o.y == y)
     }
 
+    /// Whether a blocker stands where the next step leads: ahead, one block up or one block down.
+    fn turned_back(&self, w: &Walker) -> bool {
+        let nx = w.x + w.dir;
+        let ny = if self.firm(nx, w.y) {
+            w.y + 1
+        } else if self.firm(nx, w.y - 1) {
+            w.y
+        } else {
+            w.y - 1
+        };
+        self.anchor_at(nx, ny, w.id)
+    }
+
+    /// Whoever is about to brush past a new blocker goes back to its own side. A walker belongs to
+    /// the cell it is stepping into, so it can be in the blocker's cell or beyond before it is seen
+    /// to pass.
+    fn stand_firm(&mut self, i: usize) {
+        let at = |w: &Walker| w.from.0 as f32 + (w.x - w.from.0) as f32 * w.progress(0.0);
+        let b = &self.walkers[i];
+        let (id, x, y, seen) = (b.id, b.x, b.y, at(b));
+        for j in 0..self.walkers.len() {
+            let w = &self.walkers[j];
+            let stepping = w.state == State::Walking && !w.lined && !w.riding && (w.x - w.from.0).abs() == 1;
+            let passing = (w.x - x) * w.dir >= 0 && (w.y - y).abs() <= 1 && (seen - at(w)) * w.dir as f32 > 0.0;
+            if w.id == id || !stepping || !passing || self.firm(w.from.0, w.from.1) {
+                continue;
+            }
+            let w = &mut self.walkers[j];
+            ((w.x, w.y), w.from) = (w.from, (w.x, w.y));
+            w.dir = -w.dir;
+            w.wait = w.period.saturating_sub(w.wait + 2);
+        }
+    }
+
     pub(crate) fn die(&mut self, w: &mut Walker, kind: Death) {
         w.state = State::Dead;
         w.death = Some(kind);
@@ -620,7 +654,7 @@ impl Sim {
         if self.must_wait(w) || self.held_up(w) {
             if !w.lined {
                 // Whoever was here first may have joined the queue only after this one came.
-                if !self.pick_side(w) && !self.solid(w.x - w.dir, w.y) && self.firm(w.x - w.dir, w.y - 1) {
+                if !self.pick_side(w) && !self.anchor_at(w.x - w.dir, w.y, w.id) && !self.solid(w.x - w.dir, w.y) && self.firm(w.x - w.dir, w.y - 1) {
                     // No room left: takes a turn and comes back.
                     w.dir = -w.dir;
                     (w.x, w.from) = (w.x + w.dir, (w.x, w.y));
@@ -634,7 +668,7 @@ impl Sim {
             return;
         }
         let nx = w.x + w.dir;
-        if self.anchor_at(nx, w.y, w.id) || self.no_entry(w) {
+        if self.turned_back(w) || self.no_entry(w) {
             w.dir = -w.dir;
             wait(w, WALK);
             return;
@@ -831,6 +865,11 @@ impl Sim {
             return;
         }
         w.count += 1;
+        if self.turned_back(w) {
+            w.dir = -w.dir;
+            wait(w, WALK);
+            return;
+        }
         (w.x, w.y) = (nx, w.y + up);
         wait(w, WALK);
         self.check_cell(w);
@@ -866,7 +905,7 @@ impl Sim {
             return self.start_fall(w);
         }
         let nx = w.x + w.dir;
-        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) || self.firm(nx, w.y + 1) {
+        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) || self.firm(nx, w.y + 1) || self.turned_back(w) {
             w.state = State::Walking;
             return self.act_walk(w);
         }
@@ -884,7 +923,7 @@ impl Sim {
             return self.start_fall(w);
         }
         let nx = w.x + w.dir;
-        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) {
+        if w.count >= BUILD_STEPS || !(0..self.w).contains(&nx) || self.firm(nx, w.y) || self.turned_back(w) {
             w.state = State::Walking;
             return self.act_walk(w);
         }
@@ -917,7 +956,7 @@ impl Sim {
             w.dug = false;
             w.count = 0;
             wait(w, TUNNEL);
-        } else if c.solid() || w.dug || w.count >= 3 {
+        } else if c.solid() || w.dug || w.count >= 3 || self.turned_back(w) {
             w.state = State::Walking;
             self.act_walk(w);
         } else {
@@ -1058,6 +1097,9 @@ impl Sim {
             Skill::Catch => w.state = State::Catch,
         }
         let id = w.id;
+        if skill == Skill::Block {
+            self.stand_firm(i);
+        }
         self.events.push(Event::Assigned { id, skill });
         true
     }

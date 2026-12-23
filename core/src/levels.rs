@@ -510,6 +510,48 @@ mod tests {
         (0..ticks).for_each(|_| sim.step());
     }
 
+    /// One is past the other, who starts to block at any moment, and comes back from a wall later:
+    /// it stays on the far side, on flat ground as well as on steps.
+    #[test]
+    fn a_blocker_blocks_both_ways() {
+        let grounds: [&[(i32, i32, i32, i32, Cell)]; 5] = [
+            &[],
+            &[(12, 5, 8, 1, Cell::Earth)],
+            &[(8, 5, 4, 1, Cell::Earth)],
+            &[(10, 5, 10, 1, Cell::Earth), (11, 6, 9, 1, Cell::Earth), (12, 7, 8, 1, Cell::Earth), (13, 8, 7, 1, Cell::Earth)],
+            &[(8, 5, 5, 1, Cell::Earth), (8, 6, 4, 1, Cell::Earth), (9, 7, 2, 1, Cell::Earth)],
+        ];
+        let seen = |w: &crate::sim::Walker| w.from.0 as f32 + (w.x - w.from.0) as f32 * w.progress(0.0);
+        let mut tried = 0;
+        let mut through = Vec::new();
+        for (g, ground) in grounds.iter().enumerate() {
+            let mut lv = yard(&[ground, &[(17, 5, 3, 25, Cell::Steel)][..]].concat());
+            lv.rate = 60;
+            let mut sim = Sim::new(&lv);
+            for tick in 0..400 {
+                sim.step();
+                let [a, b] = &sim.walkers[..] else { continue };
+                let ahead = seen(a) - seen(b);
+                if a.state != State::Walking || b.state != State::Walking || b.dir != 1 || ahead < 0.05 {
+                    continue;
+                }
+                let mut sim = sim.clone();
+                if !sim.assign(1, Skill::Block) {
+                    continue;
+                }
+                tried += 1;
+                for _ in 0..300 {
+                    sim.step();
+                    if seen(&sim.walkers[0]) < seen(&sim.walkers[1]) - 0.05 {
+                        through.push((g, tick, ahead));
+                        break;
+                    }
+                }
+            }
+        }
+        assert!(tried > 100 && through.is_empty(), "{} of {tried}: {through:?}", through.len());
+    }
+
     #[test]
     fn a_digger_waits_at_rock_until_a_blast_clears_it() {
         let mut sim = Sim::new(&yard(&[(12, 5, 2, 25, Cell::Earth), (14, 5, 2, 25, Cell::Rock), (16, 5, 4, 25, Cell::Earth), (10, 4, 12, 1, Cell::Steel)]));
