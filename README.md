@@ -52,7 +52,15 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
 The web version runs on phones, tablets and foldables (iPhone, Android, Galaxy Z Fold and similar) and on desktop browsers:
 **https://nhth-mibu.github.io/zemmings/** (published by the *Web* workflow on every push to `main`).
 Tap a skill, tap a zemming to give it the skill, drag with one finger to pan, pinch to zoom.
-The layout re-fits instantly when you rotate, fold or unfold the device. Add it to your home screen for full screen.
+The layout re-fits instantly when you rotate, fold or unfold the device.
+
+Install it to play in full screen, also without a connection:
+
+- **iPhone and iPad**: open the page in Safari, tap *Share*, then *Add to Home Screen*.
+- **Android**: open the page in Chrome, tap the menu, then *Install app* or *Add to Home screen*.
+
+Start it once from its icon while online and leave it open for a minute or so: it then downloads the whole game (about 45 MB).
+It looks for a newer version at every start. Progress in the installed game can be separate from the browser's.
 
 ## Download
 
@@ -122,7 +130,7 @@ Settings and progress are saved in your config folder under `zemmings/`.
 
 ```sh
 # Web version: rustup target add wasm32-unknown-unknown && cargo install wasm-bindgen-cli --version 0.2.130
-./scripts/build-web.sh   # then serve web/ with any static file server
+./scripts/build-web.sh   # then serve site/ with any static file server
 
 # Linux needs: libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
 cargo run --release          # or --profile quick for faster builds while editing
@@ -145,6 +153,7 @@ python tools/bake/foliage.py    # trees, grass, lamps
 python tools/bake/cities.py     # nine skylines and their sky light (about 10 minutes each; --fast for previews)
 python tools/bake/cards.py      # world-select pictures, cut from the skylines
 python tools/bake/web.py        # smaller pictures for the browser version (after textures.py or cities.py)
+python tools/bake/icon.py       # app icons for phones
 python tools/bake/sounds.py     # effects and ambience
 python tools/bake/music.py      # city music, three layers per city
 ```

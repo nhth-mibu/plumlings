@@ -6,7 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zemmings">
 <meta name="theme-color" content="#0b0d14">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23faa842'/%3E%3Cpath d='M9 9h14L10 23h13' fill='none' stroke='%2308050f' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
   html, body { margin: 0; height: 100%; background: #0b0d14; overflow: hidden; overscroll-behavior: none; }
@@ -268,19 +272,108 @@
     window.zemmingsReel = { start, frame, finish, cancel };
   })();
 </script>
-<script src="./pkg/size.js"></script>
+<!-- build -->
+<script>
+  // scripts/build-web.sh puts the list of files above. Every file is asked for by its contents
+  // (?v=...), so files of two versions never mix.
+  (function () {
+    const build = window.zemmingsBuild || { id: '', size: 0, files: {} };
+    const real = window.fetch.bind(window);
+    const named = path => {
+      const file = path.replace(/^\.\//, '');
+      return Object.hasOwn(build.files, file) ? './' + file + '?v=' + build.files[file] : path;
+    };
+    window.zemmingsFile = named;
+    // The game asks for its pictures, models and sounds by plain names.
+    window.fetch = (what, how) => real(typeof what === 'string' ? named(what) : what, how);
+
+    // ---------- Offline play ----------
+    // The installed game keeps all files of one version. The page itself is stored last, so web/sw.js
+    // never starts a version that is only half there. Ordinary visits download no more than they need.
+    if (!build.id || !('serviceWorker' in navigator) || !window.caches || !(window.crypto && crypto.subtle)) return;
+    const app = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+    let busy = false, looked = Date.now();
+
+    /** The newest page on the server, and whether it is the version running here. */
+    async function newest() {
+      const res = await real('./', { cache: 'no-cache' });
+      if (!res.ok) throw new Error('the page answers ' + res.status);
+      const text = await res.text();
+      return { text, same: text.includes(build.id) };
+    }
+
+    async function download(cache, file) {
+      const url = named(file);
+      if (await cache.match(url, { ignoreVary: true })) return;
+      // What the game has just loaded is at hand; the server is asked again if that copy is wrong.
+      for (const mode of ['force-cache', 'reload']) {
+        const res = await real(url, { cache: mode });
+        if (!res.ok) continue;
+        const bytes = await res.arrayBuffer();
+        const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        const hex = Array.from(sum, b => b.toString(16).padStart(2, '0')).join('');
+        if (!hex.startsWith(build.files[file])) continue;
+        await cache.put(url, new Response(bytes, { headers: { 'Content-Type': res.headers.get('Content-Type') || '' } }));
+        return;
+      }
+      throw new Error('could not download ' + file);
+    }
+
+    async function keep(installed) {
+      if (busy) return;
+      busy = true;
+      try {
+        const cache = await caches.open('zemmings');
+        // A browser tab keeps the stored game up to date, but does not start one.
+        if (!installed && !(await cache.match('./'))) return;
+        // Asks the browser not to clear the game and its progress when space runs low.
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        const page = await newest();
+        if (!page.same) return;
+        const files = Object.keys(build.files);
+        for (const file of files) await download(cache, file);
+        await cache.put('./', new Response(page.text, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+        const wanted = new Set(['./', ...files.map(named)].map(u => new URL(u, location.href).href));
+        for (const old of await cache.keys()) if (!wanted.has(old.url)) await cache.delete(old);
+      } catch (e) {
+        console.warn('zemmings offline:', e); // tried again at the next start, or when back online
+      } finally {
+        busy = false;
+      }
+    }
+
+    // Phones wake an installed game instead of starting it, so it looks for a new version then. It
+    // never interrupts a level or a clip.
+    async function wake() {
+      if (document.hidden || Date.now() - looked < 600000) return;
+      looked = Date.now();
+      try {
+        const page = await newest();
+        if (!page.same && !window.zemmingsPlaying && !document.getElementById('clip') && !document.getElementById('loader')) location.reload();
+      } catch (e) { /* offline: go on with this one */ }
+    }
+
+    window.zemmingsOffline = () => {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(e => console.warn('zemmings offline:', e));
+      keep(app);
+      addEventListener('appinstalled', () => keep(true));
+      addEventListener('online', () => keep(app));
+      if (app) document.addEventListener('visibilitychange', wake);
+    };
+  })();
+</script>
 <script type="module">
   const bar = document.querySelector('#bar i');
   const msg = document.getElementById('msg');
   const word = window.zemmingsWord;
-  const SIZE = window.zemmingsSize || 0; // from scripts/build-web.sh
+  const SIZE = window.zemmingsBuild ? window.zemmingsBuild.size : 0; // from scripts/build-web.sh
   let broken = false;
   function sorry(e) {
     broken = true;
     msg.textContent = word('sorry') + ' ' + ((e && e.message) || String(e));
   }
   async function load() {
-    const { default: init } = await import('./pkg/zemmings.js');
+    const { default: init } = await import(window.zemmingsFile('./pkg/zemmings.js'));
     const res = await fetch('./pkg/zemmings_bg.wasm');
     if (!res.ok) throw new Error('Could not download the game (' + res.status + ')');
     // Counts the bytes on their way through, so the browser can compile while it downloads.
@@ -319,6 +412,8 @@
         const l = document.getElementById('loader');
         l.style.opacity = 0;
         setTimeout(() => l.remove(), 450);
+        // Only now, so it does not slow down the start.
+        if (window.zemmingsOffline) window.zemmingsOffline();
       } else {
         requestAnimationFrame(look);
       }
