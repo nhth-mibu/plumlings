@@ -36,6 +36,11 @@ use zemmings_core::{State, Walker};
 
 pub struct DevPlugin;
 
+/// Seconds from an environment variable, whatever somebody wrote there.
+fn after(t: f32) -> Duration {
+    Duration::try_from_secs_f32(t).unwrap_or_default()
+}
+
 #[derive(Resource, Default)]
 struct Shots(Vec<(String, f32)>);
 
@@ -80,16 +85,16 @@ impl Plugin for DevPlugin {
         }
         let at = |name: &str| std::env::var(name).ok().and_then(|v| v.parse::<f32>().ok());
         if let Some(t) = at("ZEMMINGS_NUKE") {
-            app.add_systems(Update, (move |mut game: ResMut<Game>| game.sim.nuke()).run_if(once_after_delay(Duration::from_secs_f32(t))));
+            app.add_systems(Update, (move |mut game: ResMut<Game>| game.sim.nuke()).run_if(once_after_delay(after(t))));
         }
         let wind: Vec<f32> = std::env::var("ZEMMINGS_REWIND").map(|v| v.split(',').filter_map(|n| n.parse().ok()).collect()).unwrap_or_default();
         if let [t, back] = wind[..] {
-            app.add_systems(Update, (move |mut tape: ResMut<crate::rewind::Tape>| tape.auto = back).run_if(once_after_delay(Duration::from_secs_f32(t))));
+            app.add_systems(Update, (move |mut tape: ResMut<crate::rewind::Tape>| tape.auto = back).run_if(once_after_delay(after(t))));
         }
         if let Some(t) = at("ZEMMINGS_COACH") {
-            app.add_systems(Update, (move |mut game: ResMut<Game>| game.coached = true).run_if(once_after_delay(Duration::from_secs_f32(t))));
+            app.add_systems(Update, (move |mut game: ResMut<Game>| game.coached = true).run_if(once_after_delay(after(t))));
             if std::env::var("ZEMMINGS_NOSOLVE").is_err() {
-                app.add_systems(Update, (|mut game: ResMut<Game>| game.paused = false).run_if(once_after_delay(Duration::from_secs_f32(t + 2.0))));
+                app.add_systems(Update, (|mut game: ResMut<Game>| game.paused = false).run_if(once_after_delay(after(t + 2.0))));
             }
         }
         if let Some(t) = at("ZEMMINGS_SETTINGS") {
@@ -97,7 +102,7 @@ impl Plugin for DevPlugin {
                 ui.overlay = Overlay::Settings;
                 ui.dirty = true;
             };
-            app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+            app.add_systems(Update, open.run_if(once_after_delay(after(t))));
         }
         if let Some(w) = std::env::var("ZEMMINGS_MENU").ok().and_then(|v| v.parse::<usize>().ok()) {
             app.add_systems(PostStartup, move |mut ui: ResMut<UiState>| {
@@ -116,7 +121,7 @@ impl Plugin for DevPlugin {
                 ui.dirty = true;
             };
             if let Ok(t) = v.trim_end_matches('c').parse() {
-                app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+                app.add_systems(Update, open.run_if(once_after_delay(after(t))));
             }
         }
         // ZEMMINGS_LANG=ja: play in another language without changing the settings file.
@@ -128,7 +133,7 @@ impl Plugin for DevPlugin {
                 ui.overlay = Overlay::Language;
                 ui.dirty = true;
             };
-            app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+            app.add_systems(Update, open.run_if(once_after_delay(after(t))));
         }
         if let Ok(v) = std::env::var("ZEMMINGS_HELP") {
             let touch = v.ends_with('t');
@@ -138,7 +143,7 @@ impl Plugin for DevPlugin {
                 ui.dirty = true;
             };
             if let Ok(t) = v.trim_end_matches('t').parse() {
-                app.add_systems(Update, open.run_if(once_after_delay(Duration::from_secs_f32(t))));
+                app.add_systems(Update, open.run_if(once_after_delay(after(t))));
             }
         }
         if let Some(look) = std::env::var("ZEMMINGS_FACE").ok().and_then(|v| v.parse::<usize>().ok()) {
@@ -152,7 +157,7 @@ impl Plugin for DevPlugin {
             // One number starts a row of eight; several name the costumes themselves.
             let list: Vec<usize> = list.split(',').filter_map(|v| v.parse().ok()).collect();
             let close = list.len() > 1;
-            let list = if close { list } else { list.iter().flat_map(|i| *i..*i + 8).collect() };
+            let list = if close { list } else { list.iter().flat_map(|i| *i..i.saturating_add(8)).collect() };
             let dancing = std::env::var("ZEMMINGS_DANCE").is_ok();
             app.add_systems(
                 Update,
@@ -197,7 +202,7 @@ impl Plugin for DevPlugin {
             });
         }
         if let Some(step) = std::env::var("ZEMMINGS_STEP").ok().and_then(|v| v.parse().ok()) {
-            app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(step)))
+            app.insert_resource(TimeUpdateStrategy::ManualDuration(after(step)))
                 .add_systems(Last, skip_drawing);
         }
     }
@@ -219,7 +224,7 @@ fn autoplay(mut game: ResMut<Game>, mut settings: ResMut<crate::settings::Settin
     if let Some(on) = std::env::var("ZEMMINGS_CHRISTMAS").ok().and_then(|v| v.parse::<u8>().ok()) {
         settings.christmas = on == 1;
     }
-    game.autoplay = std::env::var("ZEMMINGS_NOSOLVE").is_err();
+    game.autoplay = std::env::var("ZEMMINGS_NOSOLVE").is_err().then_some((w - 1, i - 1));
     ui.screen = Screen::Play;
     ui.overlay = Overlay::None;
     ui.dirty = true;

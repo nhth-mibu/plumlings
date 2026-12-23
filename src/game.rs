@@ -34,6 +34,14 @@ pub struct GamePlugin;
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Play;
 
+/// What the player's hand does in the level. The buttons it may have hit are still there.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Hand;
+
+/// Stays when only the scenery is rebuilt.
+#[derive(Component)]
+pub struct Keep;
+
 impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.add_event::<LoadLevel>()
@@ -72,7 +80,8 @@ impl Plugin for GamePlugin {
                         apply_graphics,
                         ink_shade,
                     )
-                        .chain(),
+                        .chain()
+                        .in_set(Hand),
                 )
                     .chain(),
             );
@@ -112,7 +121,8 @@ pub struct Game {
     pub demo_wait: f32,
     pub demo_next: usize,
     pub decor_dirty: bool,
-    pub autoplay: bool,
+    /// The level that the built-in solution plays, by itself and without a trace in the saved files.
+    pub autoplay: Option<(usize, usize)>,
     pub ticking: bool,
     /// The pen is out: dragging draws instead of picking a zemming.
     pub pen: bool,
@@ -141,6 +151,9 @@ impl Game {
     /// The kind of ground: 0 meadow, 1 frost, 2 ember. For a city event that is not its place in the menu.
     pub fn land(&self) -> usize {
         self.level().world
+    }
+    pub fn autoplaying(&self) -> bool {
+        self.autoplay == Some((self.world, self.index))
     }
     pub fn running(&self, ui: &UiState) -> bool {
         if self.demo {
@@ -804,7 +817,7 @@ pub fn setup_scene(
         demo_wait: 0.0,
         demo_next: 10,
         decor_dirty: false,
-        autoplay: false,
+        autoplay: None,
         ticking: false,
         pen: false,
         slow: false,
@@ -973,8 +986,8 @@ fn load_level(
     mut commands: Commands,
     mut ev: EventReader<LoadLevel>,
     mut game: ResMut<Game>,
-    old: Query<Entity, With<LevelEntity>>,
-    (server, mut skies): (Res<AssetServer>, ResMut<Skies>),
+    old: Query<(Entity, Has<Keep>), With<LevelEntity>>,
+    (server, mut skies, mut tape): (Res<AssetServer>, ResMut<Skies>, ResMut<crate::rewind::Tape>),
     (mut meshes, mut mattes): (ResMut<Assets<Mesh>>, ResMut<Assets<Backdrop>>),
     mut vis: ResMut<VisMap>,
     mut rig: ResMut<CamRig>,
@@ -1003,6 +1016,10 @@ fn load_level(
         if r.world >= game.levels.len() || r.index >= game.levels[r.world].len() {
             return;
         }
+        // Another try, another tape: nobody winds back into the level before.
+        *tape = default();
+        game.winding = false;
+        game.ghosts.clear();
         // Trying again keeps the hint; another level starts without.
         game.coached &= !r.demo && (r.world, r.index) == (game.world, game.index);
         game.world = r.world;
@@ -1032,8 +1049,10 @@ fn load_level(
             }
         }
     }
-    for e in old.iter() {
-        commands.entity(e).despawn();
+    for (e, keep) in old.iter() {
+        if !(keep && decor_only) {
+            commands.entity(e).despawn();
+        }
     }
     vis.0.clear();
     particles.clear();
@@ -1492,7 +1511,7 @@ fn tick_sim(
         game.acc -= 1.0;
         steps += 1;
         let g = &mut *game;
-        if g.demo || g.autoplay {
+        if g.demo || g.autoplaying() {
             g.player.update(&mut g.sim);
         }
         g.sim.step();
@@ -1513,7 +1532,9 @@ fn finish(game: &mut Game, ui: &mut UiState, progress: &mut Progress, sfx: &mut 
     let ok = game.sim.success();
     if game.outro == 0.0 {
         // Saved at once, in case the player leaves before the result is up.
-        progress.record(game.world, game.index, game.sim.saved, ok);
+        if !game.autoplaying() {
+            progress.record(game.world, game.index, game.sim.saved, ok);
+        }
     }
     game.outro += dt;
     // Whoever was lost in the last tick only appears a frame later. The limit is a safety net:
@@ -1639,7 +1660,7 @@ fn animate_props(
 
 // ---------- camera ----------
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn camera_input(
     mut rig: ResMut<CamRig>,
     keys: Res<ButtonInput<KeyCode>>,
@@ -1651,7 +1672,7 @@ fn camera_input(
     ui: Res<UiState>,
     touches: Res<Touches>,
     mut touch: ResMut<TouchState>,
-    ui_hits: Query<&Interaction>,
+    (ui_hits, buttons, window): (Query<&Interaction>, Query<(&ComputedNode, &GlobalTransform, &InheritedVisibility), With<Interaction>>, Query<&Window, With<PrimaryWindow>>),
 ) {
     let dt = time.delta_secs();
     let now = time.elapsed_secs();
@@ -1744,7 +1765,15 @@ fn camera_input(
         touch.pinch = None;
     }
     for t in touches.iter_just_released() {
-        if !touch.moved && !touch.on_ui && now - touch.start_time < 0.5 {
+        // Down and up within one slow frame: no button noticed, and nobody saw it move.
+        if active.is_empty() && touches.just_pressed(t.id()) {
+            touch.moved = t.position().distance(t.start_position()) > 14.0;
+            touch.on_ui |= buttons.iter().any(|(node, at, seen)| {
+                let far = (t.position() * window.single().map_or(1.0, |w| w.scale_factor()) - at.translation().truncate()).abs() * 2.0;
+                seen.get() && far.cmple(node.size()).all()
+            });
+        }
+        if !touch.moved && !touch.on_ui && t.position().distance(touch.start) <= 14.0 && now - touch.start_time < 0.5 {
             touch.tap = Some(t.position());
         }
     }
@@ -1789,7 +1818,7 @@ fn camera_apply(
     // about as much of the level stays in view; this re-fits instantly on fold or rotate.
     let (aspect, short) = windows
         .single()
-        .map(|w| (w.width() / w.height().max(1.0), w.width().min(w.height())))
+        .map(|w| (w.width().max(1.0) / w.height().max(1.0), w.width().min(w.height())))
         .unwrap_or((16.0 / 9.0, 900.0));
     // Phones: zoom in so the zemmings stay big enough to see and tap (drag to pan).
     let small = if game.demo {
@@ -1799,7 +1828,7 @@ fn camera_apply(
     };
     rig.small = small;
     let target_k = (1.6 / aspect).max(1.0).powf(0.75) * small;
-    if *aspect_k == 0.0 || (*aspect_k - target_k).abs() > 0.3 {
+    if *aspect_k == 0.0 || !aspect_k.is_finite() || (*aspect_k - target_k).abs() > 0.3 {
         *aspect_k = target_k;
     }
     *aspect_k += (target_k - *aspect_k) * (1.0 - (-time.delta_secs() * 8.0).exp());
@@ -1901,10 +1930,13 @@ fn pick_and_assign(
 ) {
     game.hovered = None;
     let tap = touch.tap.take();
-    if game.demo || game.pen || ui.screen != Screen::Play || ui.overlay != Overlay::None {
+    if game.demo || game.pen || game.winding || game.sim.finished || ui.screen != Screen::Play || ui.overlay != Overlay::None {
         return;
     }
     let Ok(window) = windows.single() else { return };
+    if window.width() < 1.0 || window.height() < 1.0 {
+        return;
+    }
     let Some(cursor) = tap.or(window.cursor_position()) else {
         return;
     };
@@ -1968,23 +2000,26 @@ fn keyboard_play(
     mut sfx: EventWriter<PlaySfx>,
 ) {
     if ui.screen != Screen::Play || game.demo {
+        // Escape closes whatever a menu has opened.
+        if keys.just_pressed(KeyCode::Escape) && matches!(ui.overlay, Overlay::Settings | Overlay::Help | Overlay::Language) {
+            ui.close();
+        }
         return;
     }
     if matches!(ui.overlay, Overlay::Story | Overlay::Film) {
         return;
     }
     if keys.just_pressed(KeyCode::Escape) {
-        ui.overlay = if ui.overlay == Overlay::None {
-            Overlay::Pause
-        } else if ui.overlay == Overlay::Results {
-            Overlay::Results
-        } else {
-            Overlay::None
-        };
+        match ui.overlay {
+            Overlay::None => ui.overlay = Overlay::Pause,
+            Overlay::Results => {}
+            Overlay::Pause => ui.overlay = Overlay::None,
+            _ => ui.close(),
+        }
         ui.dirty = true;
         return;
     }
-    if ui.overlay != Overlay::None {
+    if ui.overlay != Overlay::None || game.winding {
         return;
     }
     let digits = [
@@ -2000,7 +2035,7 @@ fn keyboard_play(
         KeyCode::Digit0,
     ];
     for (i, k) in digits.iter().enumerate() {
-        if keys.just_pressed(*k) {
+        if keys.just_pressed(*k) && game.level().skills[i] > 0 {
             game.selected = Skill::ALL[i];
             game.pen = false;
             sfx.write(PlaySfx(Sfx::Click));
@@ -2080,7 +2115,7 @@ fn keep_smooth(
         return;
     }
     *avg = if *avg == 0.0 { dt } else { *avg + (dt - *avg) * 0.05 };
-    let hz = monitors.iter().next().and_then(|m| m.refresh_rate_millihertz).map_or(60.0, |m| m as f32 / 1000.0);
+    let hz = monitors.iter().next().and_then(|m| m.refresh_rate_millihertz).filter(|m| *m > 0).map_or(60.0, |m| m as f32 / 1000.0);
     let goal = 1.0 / if settings.vsync { hz.min(120.0) } else { 120.0 };
     if *avg > goal * 1.12 {
         s.slow += dt;

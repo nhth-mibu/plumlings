@@ -9,7 +9,7 @@ use crate::icons::{Icon, Icons};
 use crate::library::asset;
 use crate::look::{city_of, InkLines, CITIES};
 use crate::race::{clock, versus, Race};
-use crate::game::{hex, Game, LoadLevel};
+use crate::game::{hex, Game, Hand, LoadLevel, Play};
 use crate::settings::*;
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
 use bevy::prelude::*;
@@ -19,20 +19,20 @@ use zemmings_core::*;
 
 pub struct UiPlugin;
 
+/// Pressed buttons take effect before anything else in a frame.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Buttons;
+
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, setup_ui.after(crate::game::setup_scene))
             .add_systems(
                 Update,
                 (
-                    scale_ui,
-                    ink_view,
-                    button_actions,
-                    rebuild_ui,
-                    update_hud,
-                    button_hover,
-                )
-                    .chain(),
+                    (scale_ui, ink_view, button_actions).chain().in_set(Buttons).before(Play),
+                    // After the hand, so that a click on a button never lands on what lies behind it.
+                    (rebuild_ui, update_hud, button_hover).chain().after(Play).after(Hand),
+                ),
             );
     }
 }
@@ -64,6 +64,8 @@ pub struct UiState {
     /// Story pages waiting to be read, and what comes after them.
     pub pages: std::collections::VecDeque<(String, String)>,
     pub after: Overlay,
+    /// What How to play was opened from.
+    help_from: Overlay,
     pub screen: Screen,
     pub overlay: Overlay,
     pub dirty: bool,
@@ -192,6 +194,22 @@ pub fn skill_color(i: usize) -> Color {
     ][i])
 }
 
+impl UiState {
+    /// Back from settings, help or languages to where they were opened.
+    pub fn close(&mut self) {
+        let from = self.overlay;
+        self.overlay = match from {
+            Overlay::Help => self.help_from,
+            _ if self.screen == Screen::Play => Overlay::Pause,
+            _ => Overlay::None,
+        };
+        if from == Overlay::Settings {
+            self.notice.clear();
+        }
+        self.dirty = true;
+    }
+}
+
 fn setup_ui(
     mut commands: Commands,
     mut fonts: ResMut<Assets<Font>>,
@@ -214,6 +232,7 @@ fn setup_ui(
     commands.insert_resource(UiState {
         pages: Default::default(),
         after: Overlay::None,
+        help_from: Overlay::None,
         screen: Screen::Title,
         overlay: Overlay::None,
         dirty: true,
@@ -265,8 +284,8 @@ fn scale_ui(
     let room = w.size() / s;
     if room != ui.room {
         ui.room = room;
-        // How to play is laid out for the shape of the screen.
-        ui.dirty |= ui.overlay == Overlay::Help;
+        // How to play and the settings are laid out for the shape of the screen.
+        ui.dirty |= matches!(ui.overlay, Overlay::Help | Overlay::Settings);
     }
 }
 
@@ -462,6 +481,9 @@ fn rebuild_ui(
                             TextShadow::default(),
                         ));
                     });
+                if !ui.notice.is_empty() {
+                    p.spawn((b.text(ui.notice.clone(), 18.0, GOLD), TextShadow::default(), Node { margin: UiRect::bottom(Val::Px(14.0)), ..default() }));
+                }
                 panel(p, 380.0, |q| {
                     button(q, &b, Icon::Play, "Play", Action::Play, 300.0, true);
                     let crew_label = match crew.new.len() {
@@ -837,7 +859,9 @@ fn rebuild_ui(
             let restart_needed = settings.processor != ui.processor_at_start;
             let notice = ui.notice.clone();
             commands.entity(root).with_children(|p| {
-                panel(p, 720.0, |q| {
+                // One long list where there is height for it, two short ones beside each other elsewhere.
+                let wide = ui.room.y < 900.0 && ui.room.x > 1300.0;
+                panel(p, if wide { 1260.0 } else { 720.0 }, |q| {
                     q.spawn(b.text("Settings", 40.0, Color::WHITE));
                     let mut rows: Vec<(&str, String, Key)> = vec![
                         (tr("Christmas figures"), onoff(settings.christmas), Key::Christmas),
@@ -896,36 +920,52 @@ fn rebuild_ui(
                     if WEB {
                         rows.retain(|r| !matches!(r.2, Key::Display | Key::Processor | Key::Vsync));
                     }
-                    for (label, value, key) in rows {
-                        q.spawn(Node {
-                            flex_direction: FlexDirection::Row,
-                            width: Val::Percent(100.0),
-                            justify_content: JustifyContent::SpaceBetween,
-                            align_items: AlignItems::Center,
-                            margin: UiRect::vertical(Val::Px(1.0)),
-                            ..default()
-                        })
-                        .with_children(|r| {
-                            r.spawn(b.text(label, 20.0, LIGHT));
-                            r.spawn(Node {
-                                flex_direction: FlexDirection::Row,
-                                align_items: AlignItems::Center,
-                                ..default()
-                            })
-                            .with_children(|v| {
-                                small(v, &b, "<", Action::Set(key, -1));
-                                v.spawn(Node {
-                                    width: Val::Px(260.0),
-                                    justify_content: JustifyContent::Center,
-                                    ..default()
-                                })
-                                .with_children(|t| {
-                                    t.spawn(b.text(value.as_str(), fit(&value, 19.0, 252.0), Color::WHITE));
-                                });
-                                small(v, &b, ">", Action::Set(key, 1));
+                    let list = Node {
+                        width: Val::Percent(100.0),
+                        flex_direction: if wide { FlexDirection::Row } else { FlexDirection::Column },
+                        column_gap: Val::Px(44.0),
+                        margin: UiRect::vertical(Val::Px(if wide { 14.0 } else { 0.0 })),
+                        ..default()
+                    };
+                    let half = if wide { rows.len().div_ceil(2) } else { rows.len() };
+                    let column = || Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_basis: if wide { Val::Px(0.0) } else { Val::Auto }, ..default() };
+                    q.spawn(list).with_children(|l| {
+                        for rows in rows.chunks(half) {
+                            l.spawn(column()).with_children(|q| {
+                                for (label, value, key) in rows {
+                                    let key = *key;
+                                    q.spawn(Node {
+                                        flex_direction: FlexDirection::Row,
+                                        width: Val::Percent(100.0),
+                                        justify_content: JustifyContent::SpaceBetween,
+                                        align_items: AlignItems::Center,
+                                        margin: UiRect::vertical(Val::Px(1.0)),
+                                        ..default()
+                                    })
+                                    .with_children(|r| {
+                                        r.spawn(b.text(*label, 20.0, LIGHT));
+                                        r.spawn(Node {
+                                            flex_direction: FlexDirection::Row,
+                                            align_items: AlignItems::Center,
+                                            ..default()
+                                        })
+                                        .with_children(|v| {
+                                            small(v, &b, "<", Action::Set(key, -1));
+                                            v.spawn(Node {
+                                                width: Val::Px(260.0),
+                                                justify_content: JustifyContent::Center,
+                                                ..default()
+                                            })
+                                            .with_children(|t| {
+                                                t.spawn(b.text(value.as_str(), fit(value, 19.0, 252.0), Color::WHITE));
+                                            });
+                                            small(v, &b, ">", Action::Set(key, 1));
+                                        });
+                                    });
+                                }
                             });
-                        });
-                    }
+                        }
+                    });
                     q.spawn(Node {
                         height: Val::Px(8.0),
                         ..default()
@@ -1410,7 +1450,7 @@ fn update_hud(
 
 fn button_hover(mut q: Query<(&Interaction, &mut BackgroundColor, &Action), Changed<Interaction>>) {
     for (i, mut bg, a) in q.iter_mut() {
-        if matches!(a, Action::Crew(_) | Action::CloseCrew | Action::Pen | Action::Skill(_) | Action::World(_) | Action::Level(..)) {
+        if matches!(a, Action::Crew(_) | Action::CloseCrew | Action::Pen | Action::Coach | Action::Skill(_) | Action::World(_) | Action::Level(..)) {
             continue;
         }
         if bg.0 == ALARM {
@@ -1451,17 +1491,17 @@ fn button_actions(
                 ui.screen = Screen::Worlds;
                 ui.overlay = Overlay::None;
             }
-            Action::OpenSettings => {
-                ui.overlay = Overlay::Settings;
-                ui.notice.clear();
-            }
+            Action::OpenSettings => ui.overlay = Overlay::Settings,
             Action::OpenLanguage => ui.overlay = Overlay::Language,
             Action::Speak(i) => {
                 settings.language = Some(LANGS[i].code.to_string());
                 settings.save();
                 ui.overlay = if ui.screen == Screen::Play { Overlay::Pause } else { Overlay::None };
             }
-            Action::OpenHelp => ui.overlay = Overlay::Help,
+            Action::OpenHelp => {
+                ui.help_from = ui.overlay;
+                ui.overlay = Overlay::Help;
+            }
             Action::Quit => {
                 exit.write(AppExit::Success);
             }
@@ -1529,6 +1569,7 @@ fn button_actions(
                     });
                     ui.screen = Screen::Play;
                     ui.overlay = Overlay::Help;
+                    ui.help_from = Overlay::None;
                     // An event may well be the first level somebody plays.
                     let newcomer = if w == EVENTS { progress.done.iter().flatten().all(|d| !d) } else { w == 0 && i < 2 };
                     if progress.best[w][i].is_some() || !newcomer {
@@ -1552,6 +1593,9 @@ fn button_actions(
             Action::UndoFail => {
                 ui.overlay = Overlay::None;
                 game.sim.finished = false;
+                game.recorded = false;
+                // Time stands still until it runs backwards.
+                game.winding = true;
                 tape.auto = 8.0;
             }
             Action::Film => {
@@ -1577,6 +1621,7 @@ fn button_actions(
                 }
                 sfx.write(PlaySfx(Sfx::Page));
             }
+            Action::RateDown | Action::RateUp | Action::Nuke if game.winding || game.sim.finished => continue,
             Action::RateDown => {
                 let r = game.sim.rate as i32 - 5;
                 game.sim.set_rate(r);
@@ -1632,11 +1677,7 @@ fn button_actions(
                 }
             }
             Action::CloseOverlay => {
-                ui.overlay = if ui.screen == Screen::Play && ui.overlay != Overlay::Help {
-                    Overlay::Pause
-                } else {
-                    Overlay::None
-                };
+                ui.close();
                 if ui.screen == Screen::Play && game.sim.finished && game.recorded {
                     ui.overlay = Overlay::Results;
                 }

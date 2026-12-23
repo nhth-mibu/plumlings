@@ -6,28 +6,48 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
+  # Raised by hand, so a new compiler never breaks a release on its own.
+  RUST: "1.100.1"
 
 jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
+      - run: cargo test --locked -p zemmings_core --release
+      - run: cargo test --locked -p zemmings
+
   linux:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Install system libraries
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
-      - run: cargo test -p zemmings_core --release
-      - run: cargo build --release
+      - run: cargo build --locked --release
       - name: Package
         run: |
           mkdir -p dist/Zemmings
-          cp target/release/zemmings README.md LICENSE dist/Zemmings/
+          cp target/release/zemmings README.md LICENSE THIRD_PARTY_NOTICES.md dist/Zemmings/
           tar -C dist -czf Zemmings-linux-x86_64.tar.gz Zemmings
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux
           path: Zemmings-linux-x86_64.tar.gz
@@ -35,18 +55,22 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo build --locked --release
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist/Zemmings | Out-Null
           Copy-Item target/release/zemmings.exe dist/Zemmings/Zemmings.exe
-          Copy-Item README.md, LICENSE dist/Zemmings/
+          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md dist/Zemmings/
           Compress-Archive -Path dist/Zemmings -DestinationPath Zemmings-windows-x86_64.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows
           path: Zemmings-windows-x86_64.zip
@@ -54,21 +78,24 @@ jobs:
   macos:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST }}
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release --target aarch64-apple-darwin
-      - run: cargo build --release --target x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo build --locked --release --target aarch64-apple-darwin
+      - run: cargo build --locked --release --target x86_64-apple-darwin
       - name: Package universal app
         run: |
-          APP=dist/Zemmings.app
+          APP=dist/Zemmings/Zemmings.app
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           lipo -create -output "$APP/Contents/MacOS/zemmings" \
             target/aarch64-apple-darwin/release/zemmings \
             target/x86_64-apple-darwin/release/zemmings
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
           cat > "$APP/Contents/Info.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -84,25 +111,34 @@ jobs:
             <key>NSHighResolutionCapable</key><true/>
           </dict></plist>
           PLIST
+          plutil -lint "$APP/Contents/Info.plist"
+          cp LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
           codesign --force --deep -s - "$APP"
-          cp README.md LICENSE dist/
-          cd dist && ditto -c -k --keepParent Zemmings.app ../Zemmings-macos-universal.zip
-      - uses: actions/upload-artifact@v4
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md dist/Zemmings/
+          ditto -c -k --keepParent dist/Zemmings Zemmings-macos-universal.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos
           path: Zemmings-macos-universal.zip
 
   publish:
-    # A build that fails or gets no machine does not hold back the others; re-running it adds its download.
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') }}
-    needs: [linux, windows, macos]
+    # Only what passed its tests is published. A build that fails or gets no machine does not hold back
+    # the others; re-running it adds its download.
+    if: >-
+      ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.test.result == 'success'
+      && (needs.linux.result == 'success' || needs.windows.result == 'success' || needs.macos.result == 'success') }}
+    needs: [test, linux, windows, macos]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: out
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - name: Checksums
+        run: cd out && sha256sum Zemmings-* | tee SHA256SUMS
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: out/*
           generate_release_notes: true

@@ -56,6 +56,9 @@ impl Film {
 
     /// Adds the picture with this number; numbers may skip.
     pub fn add(&mut self, at: u32, stream: &[u8]) {
+        if self.samples.last().is_some_and(|s| s.at >= at) {
+            return;
+        }
         let before = self.data.len();
         let mut key = false;
         for u in units(stream) {
@@ -105,10 +108,12 @@ impl Film {
         // The index goes first, so the clip starts while it is still loading. Its own size decides
         // where the pictures begin, and does not depend on that number.
         let index = |start: u32| {
+            // Without this list every picture counts as a place to start from, so an empty one says "nowhere".
+            let stss = if keys.len() == self.samples.len() { vec![] } else { boxed(b"stss", &[&words(&[0, keys.len() as u32]), &words(&keys)]) };
             let stbl = boxed(b"stbl", &[
                 &boxed(b"stsd", &[&words(&[0, 1]), &avc1]),
                 &boxed(b"stts", &[&words(&[0, n]), &words(&times)]),
-                &boxed(b"stss", &[&words(&[0, keys.len() as u32]), &words(&keys)]),
+                &stss,
                 &boxed(b"stsc", &[&words(&[0, 1, 1, n, 1])]),
                 &boxed(b"stsz", &[&words(&[0, 0, n]), &words(&sizes)]),
                 &boxed(b"stco", &[&words(&[0, 1, start])]),

@@ -125,19 +125,20 @@ Settings and progress are saved in your config folder under `zemmings/`.
 
 # Linux needs: libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
 cargo run --release          # or --profile quick for faster builds while editing
-cargo test -p zemmings_core   # plays all 48 level solutions
+cargo test -p zemmings_core --release   # plays all 48 level solutions
+cargo test -p zemmings                  # languages, crew, clips, saved progress
 ```
 
 ## Pictures, models and sound
 
-Everything under `assets/` except the font is made by the scripts in `tools/bake`; nothing is sampled or downloaded.
+Everything under `assets/` except the fonts is made by the scripts in `tools/bake`; nothing is sampled or downloaded.
 Run them only to change something, then rebuild the game.
 
 ```sh
-pip install bpy==5.0.1 numpy scipy pillow scikit-image    # Python 3.11; the sound scripts also need ffmpeg
+pip install bpy==5.0.1 numpy scipy pillow fast-simplification    # Python 3.11; the sound scripts also need ffmpeg
 python tools/bake/textures.py   # surface library: soil, turf, ice, basalt, cloth, skin...
 python tools/bake/figure.py     # the zemming, tools, parachute, gate, hatch
-python tools/bake/cast.py       # city outfits and Christmas figures (needs fast-simplification)
+python tools/bake/cast.py       # city outfits and Christmas figures
 python tools/bake/hats.py       # the hats to win: a souvenir and a festive one per city
 python tools/bake/foliage.py    # trees, grass, lamps
 python tools/bake/cities.py     # nine skylines and their sky light (about 10 minutes each; --fast for previews)
@@ -161,4 +162,4 @@ python tools/bake/music.py      # city music, three layers per city
 
 ## License
 
-Code: MIT. Font: Fredoka, SIL Open Font License (see `assets/fonts`).
+Code: MIT. Fonts and the desktop video encoder have their own licences: see `THIRD_PARTY_NOTICES.md`.

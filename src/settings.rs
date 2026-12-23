@@ -5,7 +5,7 @@ use chrono::Datelike;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use crate::festival::{today, FESTIVALS};
-use zemmings_core::{CLASSIC, EVENTS, PER_WORLD};
+use zemmings_core::{CLASSIC, EVENTS, PER_WORLD, STARS};
 
 pub const RESOLUTIONS: [(&str, u32); 5] = [
     ("Native (window size)", 0),
@@ -184,14 +184,24 @@ pub struct Progress {
 impl Progress {
     pub fn load() -> Progress {
         let mut p: Progress = read_json(&path("progress.json")).unwrap_or_default();
+        p.tidy();
+        p
+    }
+    /// Gives every level its place, and keeps only what a level can have.
+    fn tidy(&mut self) {
+        let p = self;
+        p.stars.truncate(EVENTS + 1);
         p.best.resize(EVENTS + 1, vec![]);
         p.done.resize(EVENTS + 1, vec![]);
         for w in 0..=EVENTS {
             let n = if w == EVENTS { FESTIVALS.len() } else { PER_WORLD };
             p.best[w].resize(n, None);
             p.done[w].resize(n, false);
+            if let Some(row) = p.stars.get_mut(w) {
+                row.truncate(n);
+                row.iter_mut().for_each(|s| *s &= (1 << STARS) - 1);
+            }
         }
-        p
     }
     pub fn save(&self) {
         write_json(&path("progress.json"), self);
@@ -257,14 +267,23 @@ pub(crate) fn path(name: &str) -> PathBuf {
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &Path) -> Option<T> {
     let text = std::fs::read_to_string(p).ok()?;
-    serde_json::from_str(&text).ok()
+    let read = serde_json::from_str(&text);
+    if read.is_err() {
+        // The next save starts afresh; what is left of the old file stays beside it.
+        let _ = std::fs::copy(p, p.with_extension("json.damaged"));
+    }
+    read.ok()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn write_json<T: Serialize>(p: &Path, v: &T) {
     let _ = std::fs::create_dir_all(dir());
     if let Ok(text) = serde_json::to_string_pretty(v) {
-        let _ = std::fs::write(p, text);
+        // Written beside it and then swapped, so a crash never leaves half a file behind.
+        let new = p.with_extension("json.new");
+        if let Err(e) = std::fs::write(&new, text).and_then(|_| std::fs::rename(&new, p)) {
+            warn!("could not save {}: {e}", p.display());
+        }
     }
 }
 
@@ -291,7 +310,22 @@ pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &Path) -> Option<T> {
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn write_json<T: Serialize>(p: &Path, v: &T) {
     if let (Some(st), Ok(text)) = (storage(), serde_json::to_string(v)) {
-        let _ = st.set_item(&key(p), &text);
+        let key = key(p);
+        if st.set_item(&key, &text).is_ok() {
+            return;
+        }
+        // The browser gives a page only so much room. Ghosts take the most and matter the least.
+        const GHOST: &str = "zemmings/ghost-";
+        if !key.starts_with(GHOST) {
+            let all: Vec<String> = (0..st.length().unwrap_or(0)).filter_map(|i| st.key(i).ok()?).collect();
+            for k in all.iter().filter(|k| k.starts_with(GHOST)) {
+                let _ = st.remove_item(k);
+            }
+            if st.set_item(&key, &text).is_ok() {
+                return;
+            }
+        }
+        warn!("could not save {key}: the browser has no room left");
     }
 }
 
@@ -327,6 +361,14 @@ mod tests {
         assert_eq!((p.stars_at(0, 0), p.stars_in(7)), (0, 0));
         p.stars = vec![vec![], vec![0, 0b101]];
         assert_eq!((p.stars_at(1, 1), p.stars_in(1), p.star_bits(1, 0)), (2, 2, 0));
+    }
+
+    #[test]
+    fn damaged_progress_is_mended() {
+        let mut p: Progress = serde_json::from_str(r#"{"done":[[true]],"stars":[[255,7,0,0,0,0,0,0,0,0,0,0,0,7,7],[],[],[],[7]]}"#).unwrap();
+        p.tidy();
+        assert_eq!((p.stars_in(0), p.stars.len(), p.done[EVENTS].len()), (6, EVENTS + 1, FESTIVALS.len()));
+        assert!(p.done[0][0] && !p.done[0][1]);
     }
 
     #[test]

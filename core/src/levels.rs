@@ -620,9 +620,14 @@ mod tests {
                     sim.assign(i, Skill::Catch);
                 }
                 sim.step();
+                // Two helpers and nobody else end the level after a while.
+                if catch && sim.walkers[i].state == State::Catch {
+                    break;
+                }
             }
             assert!(sim.assign(j, Skill::Climb), "free to go");
             run(&mut sim, 400);
+            assert_ne!(sim.walkers[j].state, State::Boost, "went on");
             assert_eq!(sim.dead == 0, catch);
         }
     }

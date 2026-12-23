@@ -17,6 +17,10 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "wasm
 dirs = "6"
 sys-locale = { version = "0.3", features = ["js"] }
 
+# Left and right, by number, are the clearest way to say it for hands and feet.
+[lints.clippy]
+needless_range_loop = "allow"
+
 [dev-dependencies]
 ttf-parser = "0.25"
 

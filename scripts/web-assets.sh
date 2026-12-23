@@ -3,7 +3,13 @@
 # the smaller pictures in assets/web (made by tools/bake/web.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-out=$1
+out=${1:?which folder?}
+# It is emptied first, so nothing but a folder called assets will do.
+case "$out" in
+  assets | ./assets) echo "$out holds the originals" >&2; exit 1 ;;
+  */assets) ;;
+  *) echo "$out is not an assets folder" >&2; exit 1 ;;
+esac
 rm -rf "$out"
 mkdir -p "$out"
 cp -r assets/audio assets/models assets/sky assets/textures "$out"/

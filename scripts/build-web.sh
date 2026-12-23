@@ -3,7 +3,14 @@
 # wasm-bindgen-cli matching the wasm-bindgen version in Cargo.lock, and optionally binaryen's wasm-opt.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo build --profile wasm-release --target wasm32-unknown-unknown
+# The glue and the game must come from the same version.
+want=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+have=$(wasm-bindgen --version | cut -d' ' -f2)
+if [ "$want" != "$have" ]; then
+  echo "wasm-bindgen $want is needed, found $have: cargo install wasm-bindgen-cli --version $want" >&2
+  exit 1
+fi
+cargo build --locked --profile wasm-release --target wasm32-unknown-unknown
 rm -rf web/pkg
 wasm-bindgen --target web --no-typescript --remove-name-section --out-dir web/pkg target/wasm32-unknown-unknown/wasm-release/zemmings.wasm
 # Optional size optimisation; needs binaryen 116 or newer (older versions break reference types).
@@ -19,6 +26,7 @@ fi
 # Pictures, models and sound are fetched as they are needed, so the first load stays small.
 scripts/web-assets.sh web/assets
 # The loading bar needs the unpacked size; servers only report the compressed one.
-sed -i.bak "s/const SIZE = [0-9]*;/const SIZE = $(wc -c < web/pkg/zemmings_bg.wasm | tr -d ' ');/" web/index.html && rm web/index.html.bak
+echo "window.zemmingsSize = $(wc -c < web/pkg/zemmings_bg.wasm | tr -d ' ');" > web/pkg/size.js
+cp LICENSE THIRD_PARTY_NOTICES.md web/pkg/
 ls -la web/pkg
 du -sh web/assets

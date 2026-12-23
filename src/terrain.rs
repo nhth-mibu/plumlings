@@ -518,9 +518,15 @@ pub fn liquid_key(sim: &Sim, kind: Cell) -> u64 {
     for (i, _) in sim.grid.iter().enumerate().filter(|(_, c)| **c == kind) {
         let (x, y) = (i as i32 % sim.w, i as i32 / sim.w);
         let walls = (sim.solid(x - 1, y) as u64) << 2 | (sim.solid(x + 1, y) as u64) << 1 | sim.solid(x, y - 1) as u64;
-        key = (key ^ ((i as u64 + 1) << 3 | walls)).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(23);
+        // A room anywhere below keeps the fall short, see `liquid_mesh`.
+        let walls = walls << 1 | (kind == Cell::Hazard && room_below(sim, kind, x, y)) as u64;
+        key = (key ^ ((i as u64 + 1) << 4 | walls)).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(23);
     }
     key
+}
+
+fn room_below(sim: &Sim, kind: Cell, x: i32, y: i32) -> bool {
+    (0..y).any(|k| sim.get(x, k) != kind && !sim.solid(x, k))
 }
 
 /// Pools and the falls that spill from them over the front edge.
@@ -571,8 +577,7 @@ pub fn liquid_mesh(sim: &Sim, kind: Cell) -> Mesh {
             }
             // Pools spill off the edge of the world, unless there is a room below them that the fall
             // would hide; running water ends where it lands.
-            let room = || (0..y).any(|k| !haz(x, k) && !sim.solid(x, k));
-            let bottom = if haz(x, y - 1) || (kind == Cell::Flood && sim.solid(x, y - 1)) || (kind == Cell::Hazard && room()) {
+            let bottom = if haz(x, y - 1) || (kind == Cell::Flood && sim.solid(x, y - 1)) || (kind == Cell::Hazard && room_below(sim, kind, x, y)) {
                 y as f32
             } else if kind == Cell::Flood {
                 y as f32 - 0.7

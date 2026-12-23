@@ -275,7 +275,9 @@ fn portrait(q: &mut ChildSpawnerCommands, b: &B, crew: &Crew, p: &Progress, sett
                 (None, Kind::Hat) => tr("Goes with the outfit"),
                 (None, Kind::Outfit) => usual,
                 (None, Kind::Dance) => tr("As the city does"),
-                (Some(k), _) => list.iter().find(|i| i.key == k.as_str()).map_or(tr("No hat"), |i| tr(i.name)),
+                (Some(k), Kind::Hat) if k == BARE => tr("No hat"),
+                // Something this version does not know is not worn either.
+                (Some(k), _) => list.iter().find(|i| i.key == k.as_str()).map_or(tr("As the city does"), |i| tr(i.name)),
             };
             q.spawn(Node { margin: UiRect::top(Val::Px(6.0)), ..row(8.0) }).with_children(|r| {
                 arrow(r, b, "<", Act::Turn(kind, -1));

@@ -147,6 +147,9 @@ fn judge(mut race: ResMut<Race>, game: Res<Game>, mut progress: ResMut<Progress>
     let sim = &game.sim;
     let out = Outcome { stars: goals.earned(sim, game.rewound), time: sim.won_at, rival: race.ghost.as_ref().map(|g| g.won_at) };
     race.result = Some(out);
+    if game.autoplaying() {
+        return;
+    }
     progress.add_stars(game.world, game.index, out.stars);
     if out.time.is_some_and(|t| out.rival.is_none_or(|r| t < r)) {
         write_json(&file(game.world, game.index), &Run::of(sim).to_text());

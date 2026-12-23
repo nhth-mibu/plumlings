@@ -16,7 +16,13 @@ pub struct StoryPlugin;
 
 impl Plugin for StoryPlugin {
     fn build(&self, app: &mut App) {
-        app.insert_resource(Story { seen: read_json(&path("story.json")).unwrap_or_default(), ..default() })
+        let mut seen: Seen = read_json(&path("story.json")).unwrap_or_default();
+        for list in [&mut seen.arrived, &mut seen.feasts, &mut seen.whole] {
+            list.retain(|c| *c < CITIES.len());
+            list.sort_unstable();
+            list.dedup();
+        }
+        app.insert_resource(Story { seen, ..default() })
             .add_systems(Update, (soak, tell).after(Play));
     }
 }
@@ -141,7 +147,7 @@ fn tell(mut story: ResMut<Story>, game: Res<Game>, progress: Res<Progress>, mut 
     let city = game.city;
     let feast = game.world == EVENTS;
     let told = if feast { &story.seen.feasts } else { &story.seen.arrived }.contains(&city);
-    if ui.screen == Screen::Play && !game.demo && !told && ui.overlay == Overlay::None && !game.autoplay {
+    if ui.screen == Screen::Play && !game.demo && !told && ui.overlay == Overlay::None && !game.autoplaying() {
         if feast {
             story.seen.feasts.push(city);
             pages.push(page(FESTIVALS[city].name, FESTIVALS[city].story));
@@ -154,7 +160,7 @@ fn tell(mut story: ResMut<Story>, game: Res<Game>, progress: Res<Progress>, mut 
     let won = game.recorded && !game.demo && game.sim.success();
     if won && !story.told {
         sfx.write(PlaySfx(Sfx::Bloom));
-        if !feast && restored(&progress, city) > 0.99 && !story.seen.whole.contains(&city) && !game.autoplay {
+        if !feast && restored(&progress, city) > 0.99 && !story.seen.whole.contains(&city) && !game.autoplaying() {
             story.seen.whole.push(city);
             pages.push((say("{0} is whole again.", &[&tr(CITIES[city].name)]), tr(WHOLE[city]).into()));
             if story.seen.whole.len() == CITIES.len() && !story.seen.end {

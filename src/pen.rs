@@ -2,7 +2,7 @@
 
 use crate::audio::{PlayAt, PlaySfx, Sfx};
 use crate::fx::{Particles, Puff, Tile};
-use crate::game::{Game, Kit, LevelEntity, MainCam, Play, RenderView};
+use crate::game::{Game, Hand, Keep, Kit, LevelEntity, MainCam, Play, RenderView};
 use crate::terrain::{liquid_key, liquid_mesh, MeshBuf};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::pbr::NotShadowCaster;
@@ -16,7 +16,7 @@ pub struct PenPlugin;
 
 impl Plugin for PenPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Pen>().add_systems(Update, (use_pen, draw_works, settle_strokes).chain().after(Play));
+        app.init_resource::<Pen>().add_systems(Update, (use_pen.in_set(Hand), draw_works, settle_strokes).chain().after(Play));
     }
 }
 
@@ -91,7 +91,7 @@ fn use_pen(
     for e in old.iter() {
         commands.entity(e).despawn();
     }
-    let playing = !game.demo && ui.screen == Screen::Play && ui.overlay == Overlay::None && !game.sim.finished;
+    let playing = !game.demo && ui.screen == Screen::Play && ui.overlay == Overlay::None && !game.sim.finished && !game.winding;
     if playing && keys.just_pressed(KeyCode::KeyI) && game.level().ink > 0 {
         game.pen = !game.pen;
         sfx.write(PlaySfx(Sfx::Click));
@@ -125,12 +125,17 @@ fn use_pen(
         return;
     }
     let (Ok(window), Ok((camera, at))) = (windows.single(), cam.single()) else { return };
+    if window.width() < 1.0 || window.height() < 1.0 {
+        return;
+    }
     if !hold {
         pen.pts.clear();
         pen.cost = 0;
         game.slow = false;
         // Pressed and let go within one frame.
-        if let (true, Some(p)) = (mouse.just_pressed(MouseButton::Left) && ui_hits.iter().all(|i| *i == Interaction::None), window.cursor_position()) {
+        let finger = touches.iter_just_released().find(|t| touches.just_pressed(t.id())).map(|t| t.position());
+        let at = finger.or(window.cursor_position().filter(|_| mouse.just_pressed(MouseButton::Left)));
+        if let (true, Some(p)) = (ui_hits.iter().all(|i| *i == Interaction::None), at) {
             taps.write(crate::landmarks::Tap(p * Vec2::new(view.size.x as f32 / window.width(), view.size.y as f32 / window.height())));
         }
         return;
@@ -149,6 +154,14 @@ fn use_pen(
     pen.at = cursor * scale;
     if pen.pts.last().is_none_or(|l| Vec2::new(l.0, l.1).distance(p) > 0.12) {
         pen.pts.push((p.x, p.y));
+        if pen.pts.len() > 400 {
+            // Somebody scribbles on and on: every other point will do.
+            let mut i = 0;
+            pen.pts.retain(|_| {
+                i += 1;
+                i % 2 == 1
+            });
+        }
     }
     game.slow = true;
     if pen.pts.len() < 2 {
@@ -203,7 +216,7 @@ fn draw_works(
     } else {
         commands.spawn((
             FloodSurface(key),
-            LevelEntity,
+            (LevelEntity, Keep),
             Mesh3d(meshes.add(liquid_mesh(sim, Cell::Flood))),
             MeshMaterial3d(kit.water[0].clone()),
             Transform::default(),
@@ -231,7 +244,7 @@ fn draw_works(
     for (i, s) in sim.strokes.iter().enumerate().filter(|(i, _)| !seen[*i]) {
         commands.spawn((
             StrokeVis { stroke: i, drop: s.drop as f32, t: 0.0 },
-            LevelEntity,
+            (LevelEntity, Keep),
             Mesh3d(meshes.add(build(s))),
             MeshMaterial3d(if s.kind == InkKind::Rope { kit.canvas.clone() } else { kit.shell.clone() }),
             Transform::from_xyz(0.0, s.drop as f32, 0.0),
@@ -333,6 +346,9 @@ fn smooth(p: &[Vec3]) -> Vec<Vec3> {
 /// A closed tube along `pts`; `r` gives its half height and half depth from 0 (start) to 1 (end).
 pub fn tube(b: &mut MeshBuf, pts: &[Vec3], r: impl Fn(f32) -> Vec2, color: [f32; 4]) {
     const N: usize = 10;
+    if pts.len() < 2 {
+        return;
+    }
     let base = b.pos.len() as u32;
     let last = pts.len() - 1;
     for (i, p) in pts.iter().enumerate() {

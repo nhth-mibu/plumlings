@@ -62,7 +62,9 @@ mod imp {
             if !self.works {
                 return Err(tr("This browser cannot record clips."));
             }
-            call("finish", &[name.into(), text.into()]);
+            if !call("finish", &[name.into(), text.into()]).is_some_and(|v| v.is_truthy()) {
+                return Err(tr("The clip could not be recorded."));
+            }
             Ok(())
         }
         /// The page shows the finished clip itself.
@@ -82,23 +84,35 @@ mod imp {
     use openh264::formats::{RgbSliceU8, YUVBuffer};
     use openh264::{OpenH264API, Timestamp};
     use std::error::Error;
-    use std::path::PathBuf;
-    use std::sync::mpsc::{channel, Receiver, Sender};
-    use std::sync::Mutex;
+    use std::io::Write;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+    use std::sync::mpsc::{channel, sync_channel, Receiver, SyncSender};
+    use std::sync::{Arc, Mutex};
 
     /// Width and height of the clip, and its pictures per second.
     const SIDE: u32 = 720;
     const FPS: f32 = 30.0;
 
-    enum Page {
-        Frame(u32, RgbImage),
-        /// The clip is complete; the last picture stays up until this one.
-        Save(PathBuf, u32),
+    /// How many pictures may wait for the encoder. When it cannot keep up, pictures are left out and
+    /// the one before stays up longer, instead of filling the memory.
+    const WAITING: usize = 6;
+
+    /// A picture and its number.
+    type Page = (u32, RgbImage);
+
+    /// What becomes of the clip.
+    #[derive(Default)]
+    struct Fate {
+        cancelled: AtomicBool,
+        /// Where a finished clip goes, and the picture until which its last one stays up.
+        save: Mutex<Option<(PathBuf, u32)>>,
     }
 
     #[derive(Resource, Default)]
     pub struct Reel {
-        to: Option<Sender<Page>>,
+        to: Option<SyncSender<Page>>,
+        fate: Arc<Fate>,
         done: Option<Mutex<Receiver<Result<PathBuf, String>>>>,
         last: Option<u32>,
     }
@@ -107,15 +121,18 @@ mod imp {
 
     impl Reel {
         pub fn start(&mut self, _: &mut Commands, _: UVec3) {
-            let (to, pages) = channel();
+            self.cancel();
+            let (to, pages) = sync_channel(WAITING);
             let (tell, done) = channel();
+            let fate = Arc::new(Fate::default());
+            let mine = fate.clone();
             std::thread::spawn(move || {
                 // Nothing to tell when the player cancelled.
-                if let Some(r) = record(pages).transpose() {
+                if let Some(r) = record(pages, &mine).transpose() {
                     let _ = tell.send(r.map_err(|e| e.to_string()));
                 }
             });
-            *self = Reel { to: Some(to), done: Some(Mutex::new(done)), last: None };
+            *self = Reel { to: Some(to), fate, done: Some(Mutex::new(done)), last: None };
         }
 
         pub fn shoot(&mut self, commands: &mut Commands, f: UVec3, secs: f32) {
@@ -129,20 +146,31 @@ mod imp {
                 let Ok(img) = shot.event().0.clone().try_into_dynamic() else { return };
                 let mut img = img.into_rgb8();
                 if f.x + f.z <= img.width() && f.y + f.z <= img.height() {
-                    let _ = to.send(Page::Frame(n, imageops::crop(&mut img, f.x, f.y, f.z, f.z).to_image()));
+                    let _ = to.try_send((n, imageops::crop(&mut img, f.x, f.y, f.z, f.z).to_image()));
                 }
             });
         }
 
         pub fn cancel(&mut self) {
+            self.fate.cancelled.store(true, Relaxed);
             *self = Reel::default();
         }
 
         pub fn finish(&mut self, name: &str, _: &str) -> Result<(), &'static str> {
             let to = self.to.take().ok_or(tr("The clip could not be recorded."))?;
-            let dir = dirs::video_dir().or_else(dirs::home_dir).unwrap_or_default().join("Zemmings");
+            let dir = dirs::video_dir().or_else(dirs::home_dir);
+            let Some(dir) = dir else {
+                self.cancel();
+                return Err(tr("The clip could not be recorded."));
+            };
+            let dir = dir.join("Zemmings");
+            let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
             let file = dir.join(format!("zemmings-{name}-{}.mp4", chrono::Local::now().format("%Y%m%d-%H%M%S")));
-            let _ = to.send(Page::Save(file, self.last.map_or(0, |l| l + 1)));
+            if let Ok(mut save) = self.fate.save.lock() {
+                *save = Some((file, self.last.map_or(0, |l| l + 1)));
+            }
+            // The clip is written once the last picture on its way has let go of its end, too.
+            drop(to);
             Ok(())
         }
 
@@ -158,32 +186,80 @@ mod imp {
     }
 
     /// Writes the clip as its pictures come in. None if it was cancelled.
-    fn record(pages: Receiver<Page>) -> Result<Option<PathBuf>, Box<dyn Error>> {
+    fn record(pages: Receiver<Page>, fate: &Fate) -> Result<Option<PathBuf>, Box<dyn Error>> {
         let config = EncoderConfig::new().bitrate(BitRate::from_bps(3_500_000)).max_frame_rate(FrameRate::from_hz(FPS));
         let mut encoder = Encoder::with_api_config(OpenH264API::from_source(), config)?;
         let mut film = crate::mp4::Film::new(SIDE, FPS as u32);
-        let (mut last, mut save) = (None, None);
+        let mut last = None;
         // Ends when the game and every picture still on its way have let go of the other end.
-        for page in pages {
-            match page {
-                Page::Frame(n, _) if last.is_some_and(|l| l >= n) => {}
-                Page::Frame(n, img) => {
-                    last = Some(n);
-                    let img = imageops::resize(&img, SIDE, SIDE, imageops::FilterType::Triangle);
-                    let yuv = YUVBuffer::from_rgb8_source(RgbSliceU8::new(img.as_raw(), (SIDE as usize, SIDE as usize)));
-                    let bits = encoder.encode_at(&yuv, Timestamp::from_millis((n as f32 * 1000.0 / FPS) as u64))?.to_vec();
-                    film.add(n, &bits);
-                }
-                Page::Save(to, end) => save = Some((to, end)),
+        for (n, img) in pages {
+            if fate.cancelled.load(Relaxed) {
+                return Ok(None);
             }
+            if last.is_some_and(|l| l >= n) {
+                continue;
+            }
+            last = Some(n);
+            let img = imageops::resize(&img, SIDE, SIDE, imageops::FilterType::Triangle);
+            let yuv = YUVBuffer::from_rgb8_source(RgbSliceU8::new(img.as_raw(), (SIDE as usize, SIDE as usize)));
+            let bits = encoder.encode_at(&yuv, Timestamp::from_millis((n as f32 * 1000.0 / FPS) as u64))?.to_vec();
+            film.add(n, &bits);
         }
+        let save = fate.save.lock().ok().and_then(|mut s| s.take());
         let Some((to, end)) = save else { return Ok(None) };
         let bytes = film.finish(end).ok_or("no pictures arrived")?;
         if let Some(dir) = to.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        std::fs::write(&to, bytes)?;
-        Ok(Some(to))
+        Ok(Some(keep(&to, &bytes)?))
+    }
+
+    /// Writes a new file, and never over one that is there already.
+    fn keep(to: &Path, bytes: &[u8]) -> std::io::Result<PathBuf> {
+        let stem = to.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let mut at = to.to_path_buf();
+        for n in 2.. {
+            match std::fs::OpenOptions::new().write(true).create_new(true).open(&at) {
+                Ok(mut file) => {
+                    return file.write_all(bytes).map(|_| at.clone()).inspect_err(|_| {
+                        // Half a clip is of no use to anybody.
+                        let _ = std::fs::remove_file(&at);
+                    });
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && n < 100 => at = to.with_file_name(format!("{stem}-{n}.mp4")),
+                Err(e) => return Err(e),
+            }
+        }
+        unreachable!()
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn clips_never_replace_each_other() {
+            let dir = std::env::temp_dir().join(format!("zemmings-test-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let to = dir.join("clip.mp4");
+            let (a, b) = (keep(&to, b"one").unwrap(), keep(&to, b"two").unwrap());
+            assert_eq!((std::fs::read(a).unwrap(), std::fs::read(b).unwrap()), (b"one".to_vec(), b"two".to_vec()));
+            std::fs::remove_dir_all(dir).unwrap();
+        }
+
+        /// A cancelled recording stops at once, even with pictures still waiting.
+        #[test]
+        fn a_cancelled_clip_is_not_encoded() {
+            let (to, pages) = sync_channel(WAITING);
+            for n in 0..WAITING as u32 {
+                to.send((n, RgbImage::new(64, 64))).unwrap();
+            }
+            assert!(to.try_send((99, RgbImage::new(64, 64))).is_err(), "no more than that wait");
+            drop(to);
+            let fate = Fate::default();
+            fate.cancelled.store(true, Relaxed);
+            assert!(record(pages, &fate).unwrap().is_none());
+        }
     }
 }
 

@@ -610,6 +610,7 @@ def glb(path, meshes, small=False):
         buf += b"\0" * (-len(buf) % 4)
         return len(accs) - 1
     for name, v, n, c, t, *pattern in meshes:
+        assert not small or len(v) < 65536, f"{name} has too many corners for small indices"
         v = v.astype(np.float32)
         rgba = c if c.shape[1] == 4 else np.concatenate([c, np.ones((len(c), 1))], -1)
         at = dict(POSITION=add(v, "VEC3", 5126, 34962, True), NORMAL=add(n.astype(np.float32), "VEC3", 5126, 34962),

@@ -102,6 +102,7 @@ def save(name, x, peak=0.89, quality=4, trim=True):
     x = np.asarray(x, np.float64)
     if trim and x.ndim == 1:
         k = np.nonzero(np.abs(x) > np.abs(x).max() * 0.0012)[0]
+        assert len(k), f"{name} is silent"
         x = x[: k[-1] + 1].copy()
         n = min(len(x), 400)
         x[-n:] *= np.linspace(1, 0, n)

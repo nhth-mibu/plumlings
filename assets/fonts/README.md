@@ -1,5 +1,5 @@
 Fredoka SemiBold, by Milena Brandão and Hafontia, from Google Fonts.
-Licensed under the SIL Open Font License 1.1: https://openfontlicense.org
+Licensed under the SIL Open Font License 1.1. Its full text and the copyright lines are in THIRD_PARTY_NOTICES.md.
 
 The other files hold only the letters the game uses. tools/bake/fonts.py makes them; run it after changing
 the texts in src/lang. All of them are licensed under the SIL Open Font License 1.1 as well:

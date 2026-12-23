@@ -10,7 +10,7 @@ use crate::fx::{Debris, Flash, Particles};
 use crate::game::{hex, CamRig, Game, Play, VisMap, VisPos, FOV};
 use crate::look::CITIES;
 use crate::reel::Reel;
-use crate::ui::{Overlay, Screen, UiFont, UiState};
+use crate::ui::{Buttons, Overlay, Screen, UiFont, UiState};
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use zemmings_core::{highlights, Beat, Death, Run, Shot, Sim, Skill, State, TPS};
@@ -23,7 +23,7 @@ impl Plugin for FilmPlugin {
         app.init_resource::<Film>()
             .init_resource::<Reel>()
             .add_event::<MakeFilm>()
-            .add_systems(Update, ((remember_cast, open, direct).chain().before(Play), (lay_out, pop, saved).after(Play)));
+            .add_systems(Update, ((remember_cast, open, direct).chain().before(Play).after(Buttons), (lay_out, pop, saved).after(Play)));
     }
 }
 
@@ -89,6 +89,9 @@ impl Film {
     }
 }
 
+/// A picture smaller than this is not worth showing, and leaves no room for the cancel button.
+const LEAST: u32 = 64;
+
 /// The square that ends up in the clip, in window pixels: left, top, side.
 fn frame(w: &Window) -> UVec3 {
     let (pw, ph) = (w.physical_width(), w.physical_height());
@@ -128,7 +131,9 @@ fn open(
     }
     let Ok(w) = windows.single() else { return };
     let shots = highlights(&Run::of(&game.sim), game.level(), SHOTS).unwrap_or_default();
-    if shots.is_empty() || w.physical_height() == 0 {
+    if shots.is_empty() || frame(w).z < LEAST {
+        film.note = Some(tr("The clip could not be recorded.").into());
+        ui.dirty = true;
         return;
     }
     let cast = film.cast.clone();
@@ -211,9 +216,6 @@ fn direct(
     let Some(s) = show else { return };
     let Ok(w) = windows.single() else { return };
     let shot = frame(w);
-    if shot.z < 64 {
-        return;
-    }
     // One 720th of the picture's side, in interface units.
     let u = shot.z as f32 / w.scale_factor() / scale.0 / 720.0;
     let pen = Pen { font: &font.0, u, thumb: 1.0 / scale.0 };
@@ -230,7 +232,8 @@ fn direct(
         Stage::Shot(i) => (s.shots[i].to as f32 - s.clock) / TPS / speed.max(0.1),
         Stage::End => END - s.t,
     };
-    let stopped = keys.just_pressed(KeyCode::Escape) || cancel.iter().any(|i| *i == Interaction::Pressed) || ui.overlay != Overlay::Film;
+    // Nor does the show go on in a window that has become too small for it.
+    let stopped = shot.z < LEAST || keys.just_pressed(KeyCode::Escape) || cancel.iter().any(|i| *i == Interaction::Pressed) || ui.overlay != Overlay::Film;
     let over = stopped || (s.stage == Stage::End && left <= 0.0);
     if over {
         if stopped {

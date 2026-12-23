@@ -32,8 +32,8 @@ struct Heard {
 }
 
 impl Heard {
-    fn new(w: &Walker) -> Self {
-        Heard { state: w.state, cell: (w.x, w.y), cells: 0, count: w.count, fall: w.fall, panic: panics(w), sad: false, again: 0.0 }
+    fn new(w: &Walker, now: f32) -> Self {
+        Heard { state: w.state, cell: (w.x, w.y), cells: 0, count: w.count, fall: w.fall, panic: panics(w), sad: false, again: now + 4.0 }
     }
 }
 
@@ -58,9 +58,9 @@ fn listen(
     mut clock: Local<f32>,
     mut last: Local<(usize, usize, bool, u32)>,
 ) {
-    // A new level or a rewind: start listening afresh, without a word about what is already going on.
+    // A new level, a rewind or a cut in a comic: start listening afresh, without a word about what is already going on.
     let now = (game.world, game.index, game.demo, game.sim.tick);
-    if (now.0, now.1, now.2) != (last.0, last.1, last.2) || now.3 < last.3 {
+    if (now.0, now.1, now.2) != (last.0, last.1, last.2) || now.3 < last.3 || now.3 > last.3 + 14 {
         heard.clear();
     }
     *last = now;
@@ -74,7 +74,7 @@ fn listen(
             heard.remove(&w.id);
             continue;
         }
-        let h = heard.entry(w.id).or_insert_with(|| Heard::new(w));
+        let h = heard.entry(w.id).or_insert_with(|| Heard::new(w, *clock));
         let mut say = |s: Sfx, loud: f32| {
             out.write(PlayAt(s, Vec3::new(w.x as f32 + 0.5, w.y as f32 + 1.0, 0.2), loud));
         };

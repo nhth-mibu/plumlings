@@ -396,7 +396,7 @@ impl Sim {
     }
 
     pub fn tap(&mut self, i: usize) -> bool {
-        let done = self.gizmos.get(i).is_some_and(|g| g.ready()) && self.set_off(i);
+        let done = !self.finished && self.gizmos.get(i).is_some_and(|g| g.ready()) && self.set_off(i);
         if done {
             self.note(Input::Tap(i));
         }

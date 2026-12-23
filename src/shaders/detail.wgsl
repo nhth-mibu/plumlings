@@ -78,8 +78,9 @@ fn hash(p: vec2<f32>) -> f32 {
 }
 
 // Woven and printed patterns, wrapped around the garment. tools/bake/cast.py packs the kind, the
-// repeats around the body and the thread colour into one number.
-fn weave(at: vec3<f32>, packed: f32) -> vec4<f32> {
+// repeats around the body and the thread colour into one number. `width` is how much of the garment a
+// pixel covers.
+fn weave(at: vec3<f32>, packed: f32, width: f32) -> vec4<f32> {
     let v = u32(packed + 0.5);
     let kind = v >> 15u;
     var repeats = array<f32, 8>(4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0);
@@ -87,9 +88,9 @@ fn weave(at: vec3<f32>, packed: f32) -> vec4<f32> {
     let c = vec3(f32((v >> 8u) & 15u), f32((v >> 4u) & 15u), f32(v & 15u)) / 15.0;
     let girth = select(0.44, 0.15, n < 9.0);
     let size = girth / n;
-    let turn = atan2(at.x, at.z) / 6.2831853 * n;
+    let turn = atan2(at.x, at.z + 1e-6) / 6.2831853 * n;
     var q = vec2(turn, at.y / size);
-    let soft = clamp(length(fwidth(at)) / size, 0.02, 0.6);
+    let soft = clamp(width / size, 0.02, 0.6);
     var d = 1.0; // below 0 = thread
     switch kind {
         case 1u: { d = abs(fract(q.y * 0.9) - 0.5) - 0.23; }
@@ -195,16 +196,24 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         let wy = dpdy(in.world_position.xyz);
         let ln = cross(lx, ly);
         let wn = cross(wx, wy);
+        // Seen edge on, a triangle has no usable derivatives: it keeps the plain normal.
+        let sound = length(ln) > 1e-4 * length(lx) * length(ly) && length(wn) > 1e-4 * length(wx) * length(wy);
         let ll = max(length(ln), 1e-12);
         let wl = max(length(wn), 1e-12);
         let n = pbr.N;
         // world -> local for the smooth normal, using the dual basis of (wx, wy, wn)
-        let nl = normalize(lx * dot(cross(wy, wn), n) / (wl * wl) + ly * dot(cross(wn, wx), n) / (wl * wl)
-            + ln / ll * dot(wn, n) / wl * sqrt(ll / wl));
+        let turned_n = lx * dot(cross(wy, wn), n) / (wl * wl) + ly * dot(cross(wn, wx), n) / (wl * wl)
+            + ln / ll * dot(wn, n) / wl * sqrt(ll / wl);
+        let steady = sound && dot(turned_n, turned_n) > 1e-12;
+        let nl = normalize(select(n, turned_n, steady));
+#ifdef VERTEX_COLORS
+        // Outside the branch: neighbouring pixels may well belong to another garment.
+        let width = length(fwidth(local));
         if in.uv_b.y > 0.5 && detail.layers.y < 0.0 {
-            let w = weave(local, in.uv_b.y);
+            let w = weave(local, in.uv_b.y, width);
             pbr.material.base_color = vec4(mix(pbr.material.base_color.rgb, w.rgb, w.a * smoothstep(0.35, 0.65, 1.0 - in.color.a)), 1.0);
         }
+#endif
         let p = local * detail.layers.z;
         let px = lx * detail.layers.z;
         let py = ly * detail.layers.z;
@@ -245,8 +254,9 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         pbr.material.perceptual_roughness = clamp(rough, 0.05, 1.0);
         let g = s.bump * detail.layers.w * 0.2 * (1.0 - detail.ink.y);
         let gw = (wx * dot(cross(ly, ln), g) + wy * dot(cross(ln, lx), g)) / (ll * ll) + wn / wl * dot(ln, g) / ll * sqrt(wl / ll);
-        pbr.N = normalize(n + (gw - n * dot(n, gw)) / max(sqrt(wl / ll), 1e-6));
-        let crack = smoothstep(0.30, 0.02, s.height);
+        let tilt = (gw - n * dot(n, gw)) / max(sqrt(wl / ll), 1e-6);
+        pbr.N = normalize(n + select(vec3(0.0), tilt, steady));
+        let crack = 1.0 - smoothstep(0.02, 0.30, s.height);
         let beat = 0.65 + 0.35 * sin(globals.time * 0.9 + in.world_position.x * 0.8 + in.world_position.y * 1.7);
         pbr.material.emissive = vec4(pbr.material.emissive.rgb + detail.glow.rgb * crack * beat, pbr.material.emissive.a);
     }

@@ -361,7 +361,7 @@ impl Sim {
     pub fn set_rate(&mut self, r: i32) {
         let min_rate = (self.level.rate as i32).clamp(1, 99);
         let r = r.clamp(min_rate, 99) as u32;
-        if r != self.rate {
+        if r != self.rate && !self.finished {
             self.rate = r;
             self.note(Input::Rate(r));
         }
@@ -388,7 +388,7 @@ impl Sim {
     }
 
     pub fn nuke(&mut self) {
-        if self.nuking {
+        if self.nuking || self.finished {
             return;
         }
         self.note(Input::Nuke);
@@ -1056,7 +1056,7 @@ impl Sim {
     }
 
     pub fn can_assign(&self, i: usize, skill: Skill) -> bool {
-        if self.skills[skill.index()] == 0 {
+        if self.finished || self.skills[skill.index()] == 0 {
             return false;
         }
         let Some(w) = self.walkers.get(i) else {

@@ -11,7 +11,7 @@ use crate::wardrobe;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use zemmings_core::{Death, Event, Skill, State, MAX_SAFE_FALL};
 
 pub struct CrewPlugin;
@@ -141,11 +141,14 @@ const NAMES: [[&str; 10]; 9] = [
     ["Bruno", "Chiara", "Enzo", "Livia", "Nino", "Ornella", "Tullio", "Pia", "Aldo", "Fiamma"],
     ["Freja", "Aksel", "Ida", "Viggo", "Karla", "Bertil", "Signe", "Otto", "Liva", "Rasmus"],
     ["Haru", "Yuki", "Sora", "Kenji", "Hana", "Riku", "Momo", "Taro", "Aoi", "Nori"],
-    ["Minjun", "Jiwoo", "Haneul", "Sora", "Dohyun", "Bora", "Yuna", "Taeho", "Narae", "Jin"],
+    ["Minjun", "Jiwoo", "Haneul", "Seoyeon", "Dohyun", "Bora", "Yuna", "Taeho", "Narae", "Jin"],
     ["Elif", "Kerem", "Defne", "Cem", "Leyla", "Emre", "Nazan", "Tarik", "Ayla", "Deniz"],
     ["Mei", "Bao", "Lan", "Jun", "Xiu", "Feng", "Lili", "Chen", "Ning", "Tao"],
     ["Linh", "Minh", "Thu", "Khoa", "Mai", "Quang", "Ngoc", "Duc", "Hoa", "Binh"],
 ];
+
+/// How many lost friends the crew remembers by name.
+const MOURNED: usize = 200;
 
 /// Every name there is, without doubles.
 fn everyone() -> impl Iterator<Item = &'static str> {
@@ -162,13 +165,31 @@ impl Crew {
     fn load() -> Crew {
         let mut c: Crew = read_json(&path("crew.json")).unwrap_or_default();
         c.seed = c.seed.max(77);
+        c.tidy();
+        c
+    }
+
+    /// Mends what an old or damaged file got wrong.
+    fn tidy(&mut self) {
+        let c = self;
+        c.members.truncate(full_crew());
+        if c.members.len() % 2 == 1 {
+            let m = c.recruit(0, c.members.len() - 1);
+            c.members.push(m);
+        }
+        let skip = c.lost.len().saturating_sub(MOURNED);
+        c.lost.drain(..skip);
+        for list in [&mut c.known, &mut c.new] {
+            let mut seen = HashSet::new();
+            list.retain(|k| seen.insert(k.clone()));
+        }
         // Friends are always neighbours, whatever an old or damaged file says.
         for (i, m) in c.members.iter_mut().enumerate() {
             m.friend = i ^ 1;
-            m.cities.retain(|c| *c < CITIES.len());
+            let mut seen = HashSet::new();
+            m.cities.retain(|c| *c < CITIES.len() && seen.insert(*c));
             m.from = m.from.min(CITIES.len() - 1);
         }
-        c
     }
 
     fn roll(&mut self, n: usize) -> usize {
@@ -208,10 +229,10 @@ impl Crew {
         let places = n.div_ceil(2);
         // With an odd number the last friend stays behind, so the strangers go one place earlier.
         let at = if new { (n / 2).saturating_sub(1) } else { places };
-        let rest = pairs.split_off(pairs.len().min(at));
-        self.members = pairs.into_iter().chain(rest).flatten().collect();
+        self.members = pairs.into_iter().flatten().collect();
         let known = self.members.len();
-        while self.members.len() < n.next_multiple_of(2) || (new && self.members.len() < known + 2 && self.names_left() > 0) {
+        // Always in pairs, even when the names run out.
+        while self.members.len() < n.next_multiple_of(2) || (new && self.members.len() < known + 2 && self.names_left() > 0) || self.members.len() % 2 == 1 {
             let i = self.members.len();
             let m = self.recruit(city, i ^ 1);
             self.members.push(m);
@@ -582,7 +603,11 @@ fn take_stock(mut crew: ResMut<Crew>, game: Res<Game>, progress: Res<Progress>, 
         crew.report.push(line);
     }
     crew.lost.extend(names);
-    crew.save();
+    let skip = crew.lost.len().saturating_sub(MOURNED);
+    crew.lost.drain(..skip);
+    if !game.autoplaying() {
+        crew.save();
+    }
 }
 
 #[derive(Component)]
@@ -690,6 +715,32 @@ mod tests {
         }
         assert!(c.members.len() <= full_crew() + 1);
         assert!(c.members.iter().filter(|m| m.name == "Pip").count() <= 1);
+    }
+
+    /// Friends stay friends when only one name is left.
+    #[test]
+    fn friends_stay_in_pairs_to_the_last_name() {
+        assert_eq!(full_crew(), NAMES.len() * NAMES[0].len(), "a name is there twice");
+        let mut c = Crew { seed: 5, ..default() };
+        c.line_up(full_crew(), 0, false);
+        rescue(&mut c, full_crew(), 0);
+        c.members.truncate(full_crew() - 2);
+        c.members[3].name = everyone().find(|n| !c.members.iter().any(|m| m.name == *n)).unwrap().into();
+        c.members[4].name = c.members[3].name.clone();
+        for i in 0..4 {
+            c.line_up(12, i, true);
+            friends_are_mutual(&c);
+        }
+    }
+
+    #[test]
+    fn damaged_crews_are_mended() {
+        let raw = r#"{"members":[{"name":"Hugo","nature":"Shy","from":99,"cities":[0,0,77],"friend":5}],"new":["a","a"]}"#;
+        let mut c: Crew = serde_json::from_str(raw).unwrap();
+        c.lost = vec!["Pia".into(); 5000];
+        c.tidy();
+        assert_eq!((c.members.len(), &c.members[0].cities[..], c.lost.len(), c.new.len()), (2, &[0][..], MOURNED, 1));
+        friends_are_mutual(&c);
     }
 
     #[test]

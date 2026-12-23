@@ -6,6 +6,7 @@ use crate::game::{Game, MainCam};
 use crate::library::asset;
 use crate::look::CITIES;
 use crate::settings::Settings;
+use crate::ui::{Overlay, Screen, UiState};
 use bevy::audio::{AudioSinkPlayback, PlaybackMode, SpatialScale, Volume};
 use bevy::prelude::*;
 use std::collections::HashMap;
@@ -144,7 +145,7 @@ impl Plugin for AudioFxPlugin {
 
 const WORLDS: [&str; 3] = ["meadow", "frost", "ember"];
 
-fn setup(mut commands: Commands, server: Res<AssetServer>) {
+fn setup(mut commands: Commands, server: Res<AssetServer>, settings: Res<Settings>) {
     let mut takes = HashMap::new();
     for (s, stem, n, ..) in SPECS {
         for (w, world) in WORLDS.iter().enumerate() {
@@ -162,8 +163,8 @@ fn setup(mut commands: Commands, server: Res<AssetServer>) {
         takes,
         last: HashMap::new(),
         seed: 9,
-        volume: 0.7,
-        music: 0.6,
+        volume: settings.volume as f32 / 10.0,
+        music: settings.music as f32 / 10.0,
         duck: 0.0,
         busy: 0.0,
         city: None,
@@ -247,13 +248,18 @@ fn change_city(
     beds: Query<(Entity, &Bed)>,
 ) {
     let looped = PlaybackSettings { volume: Volume::SILENT, ..PlaybackSettings::LOOP };
+    let moved = sounds.city != Some((game.city, game.land()));
+    if moved {
+        // Whatever was still on its way belongs to the city before.
+        sounds.next.clear();
+    }
     // All layers start in the same frame, so they stay together.
     if !sounds.next.is_empty() && sounds.next.iter().all(|h| files.contains(h)) {
         for (layer, h) in std::mem::take(&mut sounds.next).into_iter().enumerate() {
             commands.spawn((Music { layer, level: 0.0, leaving: false }, AudioPlayer::new(h), looped));
         }
     }
-    if sounds.city == Some((game.city, game.land())) {
+    if !moved {
         return;
     }
     sounds.city = Some((game.city, game.land()));
@@ -285,23 +291,25 @@ fn mix(
     game: Res<Game>,
     rig: Res<crate::game::CamRig>,
     time: Res<Time>,
-    mut music: Query<(Entity, &mut Music, &mut AudioSink)>,
+    mut music: Query<(Entity, &mut Music, Option<&mut AudioSink>)>,
     mut beds: Query<(&Bed, &mut Fade, &mut AudioSink), Without<Music>>,
-    story: Res<crate::story::Story>,
+    (story, ui): (Res<crate::story::Story>, Res<UiState>),
 ) {
     let dt = time.delta_secs().min(0.1);
     sounds.music = settings.music as f32 / 10.0;
     sounds.duck = (sounds.duck - dt * 0.8).max(0.0);
     let work = game.running_any() && !game.demo && game.sim.walkers.iter().any(|w| matches!(w.state, State::Stairs | State::Bridge | State::Tunnel | State::Drill));
     sounds.busy += (work as u8 as f32 - sounds.busy) * (1.0 - (-dt * 3.0).exp());
-    let calm = if game.paused { 0.5 } else { 1.0 };
-    for (e, mut m, mut sink) in music.iter_mut() {
+    let calm = if game.paused || (ui.screen == Screen::Play && ui.overlay != Overlay::None && ui.overlay != Overlay::Film) { 0.5 } else { 1.0 };
+    for (e, mut m, sink) in music.iter_mut() {
         let goal = if m.leaving { 0.0 } else { story.voice(m.layer) };
         m.level += (goal - m.level).clamp(-dt * 0.6, dt * 0.45);
         if m.leaving && m.level <= 0.001 {
             commands.entity(e).despawn();
             continue;
         }
+        // Computers without a loudspeaker have none.
+        let Some(mut sink) = sink else { continue };
         sink.set_volume(Volume::Linear(sounds.music * 0.62 * m.level * calm * (1.0 - 0.72 * sounds.duck) * (1.0 - 0.3 * sounds.busy)));
     }
     let active = |f: &dyn Fn(&zemmings_core::Walker) -> bool| {
@@ -329,7 +337,7 @@ fn mix(
         f.0 += (goal - f.0) * (1.0 - (-dt * rate).exp());
         // A loop nobody can hear does not need decoding.
         let level = f.0 * sounds.volume;
-        if level < 0.002 && goal == 0.0 {
+        if level < 0.002 && (goal == 0.0 || sounds.volume < 0.001) {
             if !sink.is_paused() {
                 sink.pause();
             }
@@ -347,6 +355,6 @@ pub fn ship_audio(reg: &bevy::asset::io::embedded::EmbeddedAssetRegistry) {
     use std::path::{Path, PathBuf};
     let files: &[(&str, &[u8])] = &include!(concat!(env!("OUT_DIR"), "/audio_files.rs"));
     for (name, bytes) in files {
-        reg.insert_asset(PathBuf::from(name), Path::new(name), bytes.to_vec());
+        reg.insert_asset(PathBuf::from(name), Path::new(name), *bytes);
     }
 }
