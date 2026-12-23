@@ -67,6 +67,10 @@ mod imp {
             }
             Ok(())
         }
+        /// The browser brings its own encoder.
+        pub fn ready(&mut self) -> Result<bool, String> {
+            Ok(true)
+        }
         /// The page shows the finished clip itself.
         pub fn news(&mut self) -> Option<String> {
             None
@@ -76,13 +80,14 @@ mod imp {
 
 #[cfg(not(target_arch = "wasm32"))]
 mod imp {
+    use crate::codec::{self, Codec};
     use crate::lang::{say, tr};
     use bevy::prelude::*;
     use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
     use image::{imageops, RgbImage};
     use openh264::encoder::{BitRate, Encoder, EncoderConfig, FrameRate};
     use openh264::formats::{RgbSliceU8, YUVBuffer};
-    use openh264::{OpenH264API, Timestamp};
+    use openh264::Timestamp;
     use std::error::Error;
     use std::io::Write;
     use std::path::{Path, PathBuf};
@@ -115,11 +120,17 @@ mod imp {
         fate: Arc<Fate>,
         done: Option<Mutex<Receiver<Result<PathBuf, String>>>>,
         last: Option<u32>,
+        codec: Codec,
     }
 
     pub fn plug(_: &mut App) {}
 
     impl Reel {
+        /// True once clips can be made, false while the encoder is being fetched.
+        pub fn ready(&mut self) -> Result<bool, String> {
+            self.codec.ready()
+        }
+
         pub fn start(&mut self, _: &mut Commands, _: UVec3) {
             self.cancel();
             let (to, pages) = sync_channel(WAITING);
@@ -132,7 +143,7 @@ mod imp {
                     let _ = tell.send(r.map_err(|e| e.to_string()));
                 }
             });
-            *self = Reel { to: Some(to), fate, done: Some(Mutex::new(done)), last: None };
+            *self = Reel { to: Some(to), fate, done: Some(Mutex::new(done)), last: None, codec: std::mem::take(&mut self.codec) };
         }
 
         pub fn shoot(&mut self, commands: &mut Commands, f: UVec3, secs: f32) {
@@ -153,7 +164,7 @@ mod imp {
 
         pub fn cancel(&mut self) {
             self.fate.cancelled.store(true, Relaxed);
-            *self = Reel::default();
+            *self = Reel { codec: std::mem::take(&mut self.codec), ..default() };
         }
 
         pub fn finish(&mut self, name: &str, _: &str) -> Result<(), &'static str> {
@@ -188,7 +199,7 @@ mod imp {
     /// Writes the clip as its pictures come in. None if it was cancelled.
     fn record(pages: Receiver<Page>, fate: &Fate) -> Result<Option<PathBuf>, Box<dyn Error>> {
         let config = EncoderConfig::new().bitrate(BitRate::from_bps(3_500_000)).max_frame_rate(FrameRate::from_hz(FPS));
-        let mut encoder = Encoder::with_api_config(OpenH264API::from_source(), config)?;
+        let mut encoder = None;
         let mut film = crate::mp4::Film::new(SIDE, FPS as u32);
         let mut last = None;
         // Ends when the game and every picture still on its way have let go of the other end.
@@ -200,6 +211,10 @@ mod imp {
                 continue;
             }
             last = Some(n);
+            let encoder = match &mut encoder {
+                Some(e) => e,
+                none => none.insert(Encoder::with_api_config(codec::load()?, config.clone())?),
+            };
             let img = imageops::resize(&img, SIDE, SIDE, imageops::FilterType::Triangle);
             let yuv = YUVBuffer::from_rgb8_source(RgbSliceU8::new(img.as_raw(), (SIDE as usize, SIDE as usize)));
             let bits = encoder.encode_at(&yuv, Timestamp::from_millis((n as f32 * 1000.0 / FPS) as u64))?.to_vec();
@@ -259,6 +274,27 @@ mod imp {
             let fate = Fate::default();
             fate.cancelled.store(true, Relaxed);
             assert!(record(pages, &fate).unwrap().is_none());
+        }
+
+        /// The whole way from Cisco's server to a clip. Set ZEMMINGS_CLIP to keep it.
+        #[test]
+        #[ignore = "needs the internet"]
+        fn ciscos_encoder_makes_a_clip() {
+            crate::codec::tests::fetch();
+            let dir = std::env::temp_dir().join(format!("zemmings-clip-{}", std::process::id()));
+            let fate = Fate { save: Mutex::new(Some((dir.join("clip.mp4"), 30))), ..default() };
+            let (to, pages) = sync_channel(30);
+            for n in 0..30 {
+                to.send((n, RgbImage::from_fn(360, 360, |x, y| image::Rgb([x as u8, y as u8, n as u8 * 8])))).unwrap();
+            }
+            drop(to);
+            let clip = record(pages, &fate).unwrap().unwrap();
+            let bytes = std::fs::read(&clip).unwrap();
+            assert!(bytes.len() > 2000 && &bytes[4..8] == b"ftyp", "{} bytes", bytes.len());
+            if let Ok(keep) = std::env::var("ZEMMINGS_CLIP") {
+                std::fs::copy(&clip, keep).unwrap();
+            }
+            std::fs::remove_dir_all(dir).unwrap();
         }
     }
 }

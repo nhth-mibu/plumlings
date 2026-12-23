@@ -10,6 +10,8 @@ mod dev;
 mod effort;
 mod festival;
 mod figure;
+#[cfg(not(target_arch = "wasm32"))]
+mod codec;
 mod film;
 mod fx;
 mod game;

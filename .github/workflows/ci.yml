@@ -32,6 +32,8 @@ jobs:
         run: cargo test --locked -p zemmings_core --release
       - name: Game tests
         run: cargo test --locked -p zemmings
+      - name: A clip with Cisco's encoder
+        run: cargo test --locked -p zemmings ciscos_encoder -- --ignored
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
