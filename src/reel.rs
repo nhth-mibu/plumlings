@@ -213,7 +213,7 @@ mod imp {
             last = Some(n);
             let encoder = match &mut encoder {
                 Some(e) => e,
-                none => none.insert(Encoder::with_api_config(codec::load()?, config.clone())?),
+                none => none.insert(Encoder::with_api_config(codec::load()?, config)?),
             };
             let img = imageops::resize(&img, SIDE, SIDE, imageops::FilterType::Triangle);
             let yuv = YUVBuffer::from_rgb8_source(RgbSliceU8::new(img.as_raw(), (SIDE as usize, SIDE as usize)));

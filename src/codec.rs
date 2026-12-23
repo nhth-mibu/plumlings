@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Mutex;
 use std::time::Duration;
+use ureq::tls::{RootCerts, TlsConfig};
 
 /// Cisco's terms ask for exactly these words, so they are never translated.
 pub const CREDIT: &str = "OpenH264 Video Codec provided by Cisco Systems, Inc.";
@@ -89,7 +90,10 @@ fn get() -> Result<(), Box<dyn Error>> {
     }
     let to = place()?;
     let name = to.file_name().unwrap_or_default().to_string_lossy();
-    let web = ureq::Agent::new_with_config(ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(15))).timeout_global(Some(Duration::from_secs(120))).build());
+    // Trusts whom the computer trusts, as some networks and virus scanners bring their own certificates.
+    let tls = TlsConfig::builder().root_certs(RootCerts::PlatformVerifier).build();
+    let config = ureq::Agent::config_builder().tls_config(tls).timeout_connect(Some(Duration::from_secs(15))).timeout_global(Some(Duration::from_secs(120)));
+    let web = ureq::Agent::new_with_config(config.build());
     let packed = web.get(format!("{SITE}/{name}.bz2")).call()?.into_body().into_with_config().limit(MOST).read_to_vec()?;
     store(&to, &packed)?;
     load().map(|_| ()).inspect_err(|_| {
