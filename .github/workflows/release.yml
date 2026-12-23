@@ -63,6 +63,10 @@ jobs:
           toolchain: ${{ env.RUST }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo build --locked --release
+      # Trial builds only: a release does not wait for Cisco's server.
+      - name: A clip with Cisco's encoder
+        if: github.event_name == 'workflow_dispatch'
+        run: cargo test --locked -p zemmings ciscos_encoder -- --ignored
       - name: Package
         shell: pwsh
         run: |
@@ -88,6 +92,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo build --locked --release --target aarch64-apple-darwin
       - run: cargo build --locked --release --target x86_64-apple-darwin
+      # Trial builds only: a release does not wait for Cisco's server.
+      - name: A clip with Cisco's encoder
+        if: github.event_name == 'workflow_dispatch'
+        run: cargo test --locked -p zemmings ciscos_encoder -- --ignored
       - name: Package universal app
         run: |
           APP=dist/Zemmings/Zemmings.app

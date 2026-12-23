@@ -61,6 +61,8 @@ pub struct Settings {
     pub smooth: bool,
     /// The best run so far walks along.
     pub ghost: bool,
+    /// Comic clips may use Cisco's video encoder. Only on computers.
+    pub clips: bool,
     pub unlock_all: bool,
     pub cpu_pending: bool,
 }
@@ -86,6 +88,7 @@ impl Default for Settings {
             season: 0,
             smooth: true,
             ghost: true,
+            clips: true,
             unlock_all: false,
             cpu_pending: false,
         };
@@ -143,6 +146,8 @@ impl Settings {
         if cfg!(target_arch = "wasm32") {
             // Browsers have no monitors to pick from: asking for fullscreen at the start stops the game.
             self.display = 0;
+            // Nor does the menu offer this one there.
+            self.clips = true;
         }
     }
 

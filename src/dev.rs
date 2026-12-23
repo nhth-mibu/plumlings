@@ -195,7 +195,7 @@ impl Plugin for DevPlugin {
                     *asked = true;
                     ask.write(MakeFilm);
                 }
-                if let Some(line) = film.note.as_ref().filter(|_| *asked) {
+                if let Some(line) = film.note.as_ref().filter(|_| *asked && !film.waiting) {
                     println!("{line}");
                     exit.write(AppExit::Success);
                 }

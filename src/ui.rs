@@ -167,6 +167,7 @@ pub enum Key {
     Smooth,
     Volume,
     Music,
+    Clips,
     Unlock,
 }
 
@@ -915,10 +916,11 @@ fn rebuild_ui(
                             Key::Volume,
                         ),
                         (tr("Music volume"), format!("{}%", settings.music * 10), Key::Music),
+                        (tr("Comic clips"), onoff(settings.clips), Key::Clips),
                         (tr("Unlock all levels"), onoff(settings.unlock_all), Key::Unlock),
                     ];
                     if WEB {
-                        rows.retain(|r| !matches!(r.2, Key::Display | Key::Processor | Key::Vsync));
+                        rows.retain(|r| !matches!(r.2, Key::Display | Key::Processor | Key::Vsync | Key::Clips));
                     }
                     let list = Node {
                         width: Val::Percent(100.0),
@@ -962,6 +964,10 @@ fn rebuild_ui(
                                             small(v, &b, ">", Action::Set(key, 1));
                                         });
                                     });
+                                    #[cfg(not(target_arch = "wasm32"))]
+                                    if key == Key::Clips {
+                                        q.spawn(b.text(crate::codec::CREDIT, 14.0, SOFT));
+                                    }
                                 }
                             });
                         }
@@ -1771,6 +1777,7 @@ fn change_setting(s: &mut Settings, key: Key, d: i32) {
         Key::Zoom => s.zoom = (s.zoom as i32 + d).clamp(0, ZOOMS.len() as i32 - 1) as usize,
         Key::Smooth => s.smooth = !s.smooth,
         Key::Music => s.music = (s.music as i32 + d).clamp(0, 10) as u32,
+        Key::Clips => s.clips = !s.clips,
         Key::Unlock => s.unlock_all = !s.unlock_all,
     }
 }

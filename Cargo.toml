@@ -1,6 +1,6 @@
 [package]
 name = "zemmings"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
 license = "MIT"
 description = "Zemmings: a colorful 3D puzzle game about guiding a crowd of little walkers home."
@@ -31,7 +31,10 @@ image = { version = "0.25", default-features = false, features = ["hdr"] }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 wgpu = "24"
 image = { version = "0.25", default-features = false }
-openh264 = "0.9"
+# Loads Cisco's own build, fetched by the game (src/codec.rs). Never the "source" feature: Cisco's patent licence does not cover it.
+openh264 = { version = "0.9.10", default-features = false, features = ["libloading"] }
+bzip2 = "0.6"
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3"

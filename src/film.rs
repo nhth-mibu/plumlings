@@ -10,6 +10,7 @@ use crate::fx::{Debris, Flash, Particles};
 use crate::game::{hex, CamRig, Game, Play, VisMap, VisPos, FOV};
 use crate::look::CITIES;
 use crate::reel::Reel;
+use crate::settings::Settings;
 use crate::ui::{Buttons, Overlay, Screen, UiFont, UiState};
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
@@ -79,6 +80,8 @@ pub struct Film {
     show: Option<Show>,
     /// The crew as it was during the last level: whoever is lost is replaced once a level is won.
     cast: Vec<Member>,
+    /// Asked for, but the video encoder is still on its way.
+    pub waiting: bool,
     /// What became of the last clip, for the result card.
     pub note: Option<String>,
 }
@@ -122,11 +125,39 @@ fn open(
     mut reel: ResMut<Reel>,
     mut game: ResMut<Game>,
     mut crew: ResMut<Crew>,
-    rig: Res<CamRig>,
+    (rig, settings): (Res<CamRig>, Res<Settings>),
     mut ui: ResMut<UiState>,
     windows: Query<&Window, With<PrimaryWindow>>,
 ) {
-    if ask.read().count() == 0 || film.show.is_some() || !game.sim.finished || game.demo {
+    let asked = ask.read().count() > 0;
+    if !asked && !film.waiting {
+        return;
+    }
+    // Whoever leaves the result card no longer waits for a clip.
+    film.waiting = false;
+    if film.show.is_some() || !game.sim.finished || game.demo || ui.overlay != Overlay::Results {
+        return;
+    }
+    let not_yet = if settings.clips {
+        match reel.ready() {
+            Ok(true) => None,
+            Ok(false) => {
+                film.waiting = true;
+                Some(tr("Fetching the video encoder from Cisco..."))
+            }
+            Err(e) => {
+                warn!("no video encoder: {e}");
+                Some(tr("The video encoder could not be fetched. Are you online?"))
+            }
+        }
+    } else {
+        Some(tr("Comic clips are switched off in Settings."))
+    };
+    if let Some(line) = not_yet {
+        if film.note.as_deref() != Some(line) {
+            film.note = Some(line.into());
+            ui.dirty = true;
+        }
         return;
     }
     let Ok(w) = windows.single() else { return };

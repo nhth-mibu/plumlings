@@ -1051,6 +1051,42 @@ zh: 无法录制短片。
 ja: 録画できませんでした。
 ko: 영상을 녹화하지 못했어요.
 
+Comic clips
+da: Tegneserieklip
+de: Comic-Clips
+fr: Clips BD
+vi: Phim truyện tranh
+zh: 漫画短片
+ja: コミック動画
+ko: 만화 영상
+
+Comic clips are switched off in Settings.
+da: Tegneserieklip er slået fra i Indstillinger.
+de: Comic-Clips sind in den Einstellungen ausgeschaltet.
+fr: Les clips BD sont désactivés dans les réglages.
+vi: Phim truyện tranh đang tắt trong Cài đặt.
+zh: 漫画短片已在设置中关闭。
+ja: コミック動画は設定でオフになっています。
+ko: 만화 영상이 설정에서 꺼져 있어요.
+
+Fetching the video encoder from Cisco...
+da: Henter videokoderen fra Cisco...
+de: Der Video-Encoder wird von Cisco geladen...
+fr: Téléchargement de l’encodeur vidéo de Cisco...
+vi: Đang tải bộ mã hóa video từ Cisco...
+zh: 正在从 Cisco 下载视频编码器...
+ja: Ciscoから動画エンコーダーを取得しています...
+ko: Cisco에서 동영상 인코더를 받는 중...
+
+The video encoder could not be fetched. Are you online?
+da: Videokoderen kunne ikke hentes. Er du online?
+de: Der Video-Encoder konnte nicht geladen werden. Bist du online?
+fr: Impossible de télécharger l’encodeur vidéo. Es-tu en ligne ?
+vi: Không tải được bộ mã hóa video. Bạn có đang kết nối mạng không?
+zh: 无法下载视频编码器。你在线吗？
+ja: 動画エンコーダーを取得できませんでした。オンラインですか？
+ko: 동영상 인코더를 받지 못했어요. 인터넷에 연결되어 있나요?
+
 Climb
 da: Klatr
 de: Klettern
