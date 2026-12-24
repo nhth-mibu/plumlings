@@ -208,7 +208,7 @@ impl Icons {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zemmings_core::Skill;
+    use plumlings_core::Skill;
 
     #[test]
     fn every_skill_has_its_own_picture() {

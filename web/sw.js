@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
 
 async function stored(address) {
   try {
-    return await (await caches.open('zemmings')).match(address, { ignoreVary: true });
+    return await (await caches.open('plumlings')).match(address, { ignoreVary: true });
   } catch (e) {
     return undefined; // storage is blocked: go by the network
   }

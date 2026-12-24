@@ -10,7 +10,7 @@ use crate::ui::{Overlay, Screen, UiState};
 use bevy::audio::{AudioSinkPlayback, PlaybackMode, SpatialScale, Volume};
 use bevy::prelude::*;
 use std::collections::HashMap;
-use zemmings_core::{Cell, State};
+use plumlings_core::{Cell, State};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Sfx {
@@ -312,7 +312,7 @@ fn mix(
         let Some(mut sink) = sink else { continue };
         sink.set_volume(Volume::Linear(sounds.music * 0.62 * m.level * calm * (1.0 - 0.72 * sounds.duck) * (1.0 - 0.3 * sounds.busy)));
     }
-    let active = |f: &dyn Fn(&zemmings_core::Walker) -> bool| {
+    let active = |f: &dyn Fn(&plumlings_core::Walker) -> bool| {
         let n = game.sim.walkers.iter().filter(|w| w.active() && f(w)).count() as f32;
         (n / 2.0).powf(0.25).min(1.0)
     };

@@ -1,6 +1,6 @@
 //! Turns what is on screen during a comic replay into a clip.
 //!
-//! In a browser the page does the work (`zemmingsReel` in web/index.html): it copies each finished
+//! In a browser the page does the work (`plumlingsReel` in web/index.html): it copies each finished
 //! frame to a small canvas, records that with the game's sound, and offers the clip for sharing.
 //! On a computer the frames are read back and written to an MP4 file, without sound.
 
@@ -39,7 +39,7 @@ mod imp {
 
     /// Calls the page's recorder. Pages without one answer nothing.
     fn call(name: &str, args: &[JsValue]) -> Option<JsValue> {
-        let reel = Reflect::get(&web_sys::window()?.into(), &"zemmingsReel".into()).ok()?;
+        let reel = Reflect::get(&web_sys::window()?.into(), &"plumlingsReel".into()).ok()?;
         let f: Function = Reflect::get(&reel, &name.into()).ok()?.dyn_into().ok()?;
         f.apply(&reel, &args.iter().collect::<Array>()).ok()
     }
@@ -174,9 +174,9 @@ mod imp {
                 self.cancel();
                 return Err(tr("The clip could not be recorded."));
             };
-            let dir = dir.join("Zemmings");
+            let dir = dir.join("Plumlings");
             let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-            let file = dir.join(format!("zemmings-{name}-{}.mp4", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+            let file = dir.join(format!("plumlings-{name}-{}.mp4", chrono::Local::now().format("%Y%m%d-%H%M%S")));
             if let Ok(mut save) = self.fate.save.lock() {
                 *save = Some((file, self.last.map_or(0, |l| l + 1)));
             }
@@ -254,7 +254,7 @@ mod imp {
 
         #[test]
         fn clips_never_replace_each_other() {
-            let dir = std::env::temp_dir().join(format!("zemmings-test-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("plumlings-test-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let to = dir.join("clip.mp4");
             let (a, b) = (keep(&to, b"one").unwrap(), keep(&to, b"two").unwrap());
@@ -276,12 +276,12 @@ mod imp {
             assert!(record(pages, &fate).unwrap().is_none());
         }
 
-        /// The whole way from Cisco's server to a clip. Set ZEMMINGS_CLIP to keep it.
+        /// The whole way from Cisco's server to a clip. Set PLUMLINGS_CLIP to keep it.
         #[test]
         #[ignore = "needs the internet"]
         fn ciscos_encoder_makes_a_clip() {
             crate::codec::tests::fetch();
-            let dir = std::env::temp_dir().join(format!("zemmings-clip-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("plumlings-clip-{}", std::process::id()));
             let fate = Fate { save: Mutex::new(Some((dir.join("clip.mp4"), 30))), ..default() };
             let (to, pages) = sync_channel(30);
             for n in 0..30 {
@@ -291,7 +291,7 @@ mod imp {
             let clip = record(pages, &fate).unwrap().unwrap();
             let bytes = std::fs::read(&clip).unwrap();
             assert!(bytes.len() > 2000 && &bytes[4..8] == b"ftyp", "{} bytes", bytes.len());
-            if let Ok(keep) = std::env::var("ZEMMINGS_CLIP") {
+            if let Ok(keep) = std::env::var("PLUMLINGS_CLIP") {
                 std::fs::copy(&clip, keep).unwrap();
             }
             std::fs::remove_dir_all(dir).unwrap();

@@ -275,12 +275,12 @@ mod tests {
         let mut add = |s: &str| {
             all.insert(s.to_string());
         };
-        for lv in zemmings_core::whole_game().iter().flatten() {
+        for lv in plumlings_core::whole_game().iter().flatten() {
             add(&lv.name);
             add(&lv.hint);
         }
-        zemmings_core::Skill::ALL.iter().for_each(|s| [s.name(), s.describe()].into_iter().for_each(&mut add));
-        zemmings_core::WORLD_NAMES.into_iter().for_each(&mut add);
+        plumlings_core::Skill::ALL.iter().for_each(|s| [s.name(), s.describe()].into_iter().for_each(&mut add));
+        plumlings_core::WORLD_NAMES.into_iter().for_each(&mut add);
         look::CITIES.iter().for_each(|c| add(c.name));
         festival::FESTIVALS.iter().for_each(|f| [f.name, f.story].into_iter().for_each(&mut add));
         story::pages().into_iter().for_each(&mut add);
@@ -299,7 +299,7 @@ mod tests {
     #[test]
     fn everything_is_translated() {
         let has_words = |s: &String| holes(s).iter().fold(s.clone(), |s, h| s.replace(h, "")).chars().filter(|c| c.is_alphabetic()).count() > 1;
-        let same_everywhere = ["ZEMMINGS", "Zemmings"];
+        let same_everywhere = ["PLUMLINGS", "Plumlings"];
         let missing: Vec<String> = in_code().into_iter().chain(in_data()).filter(has_words).filter(|s| !same_everywhere.contains(&s.as_str()) && !book().contains_key(s.as_str())).collect();
         assert!(missing.is_empty(), "not in src/lang: {missing:#?}");
     }

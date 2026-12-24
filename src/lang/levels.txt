@@ -115,14 +115,14 @@ zh: 第一步
 ja: はじめの一歩
 ko: 첫걸음
 
-Just watch them walk. Zemmings love the glowing gate.
-da: Bare se dem gå. Zemminger elsker den lysende port.
-de: Schau ihnen einfach beim Laufen zu. Zemmings lieben das leuchtende Tor.
-fr: Regarde-les marcher. Les Zemmings adorent le portail lumineux.
-vi: Cứ nhìn họ đi thôi. Zemming rất thích cánh cổng phát sáng.
-zh: 看着他们走就好。Zemmings 最喜欢发光的大门。
-ja: 歩くのを見ているだけで大丈夫。Zemmingsは光る門が大好き。
-ko: 걷는 모습을 지켜보세요. Zemmings는 빛나는 문을 정말 좋아해요.
+Just watch them walk. Plumlings love the glowing gate.
+da: Bare se dem gå. Plumlinger elsker den lysende port.
+de: Schau ihnen einfach beim Laufen zu. Plumlings lieben das leuchtende Tor.
+fr: Regarde-les marcher. Les Plumlings adorent le portail lumineux.
+vi: Cứ nhìn họ đi thôi. Plumling rất thích cánh cổng phát sáng.
+zh: 看着他们走就好。Plumlings 最喜欢发光的大门。
+ja: 歩くのを見ているだけで大丈夫。Plumlingsは光る門が大好き。
+ko: 걷는 모습을 지켜보세요. Plumlings는 빛나는 문을 정말 좋아해요.
 
 Mind the Gap
 da: Pas på hullet
@@ -134,13 +134,13 @@ ja: すき間に注意
 ko: 틈을 조심해
 
 Click Bridge, then click a walker right at the water's edge.
-da: Klik på Bro, og klik så på en zemming helt ude ved vandkanten.
-de: Klicke auf Brücke und dann auf einen Zemming direkt am Ufer.
+da: Klik på Bro, og klik så på en plumling helt ude ved vandkanten.
+de: Klicke auf Brücke und dann auf einen Plumling direkt am Ufer.
 fr: Clique sur Pont, puis sur un marcheur juste au bord de l’eau.
-vi: Nhấp vào Cầu, rồi nhấp vào một Zemming ngay sát mép nước.
+vi: Nhấp vào Cầu, rồi nhấp vào một Plumling ngay sát mép nước.
 zh: 点击“架桥”，再点击刚走到水边的小人。
-ja: 「橋」をクリックし、水ぎわに来たZemmingをクリックしよう。
-ko: '다리'를 누른 다음, 물가에 막 다다른 Zemming을 누르세요.
+ja: 「橋」をクリックし、水ぎわに来たPlumlingをクリックしよう。
+ko: '다리'를 누른 다음, 물가에 막 다다른 Plumling을 누르세요.
 
 Look Up
 da: Se op
@@ -265,8 +265,8 @@ de: Blocke direkt an der Wand und sprenge dann den Blocker. Vorsicht, dahinter i
 fr: Bloque juste à côté du mur, puis fais exploser le bloqueur. Attention au ruisseau derrière.
 vi: Chặn ngay cạnh tường, rồi cho người chặn Nổ. Coi chừng con suối phía sau.
 zh: 在墙边“阻挡”，再让阻挡者“爆破”。小心墙后的溪流。
-ja: 壁のすぐ横で「ブロック」し、そのZemmingを「爆発」させよう。後ろの小川に注意。
-ko: 벽 바로 옆에서 막은 다음, 막고 있는 Zemming을 폭발시키세요. 뒤쪽 시냇물을 조심하세요.
+ja: 壁のすぐ横で「ブロック」し、そのPlumlingを「爆発」させよう。後ろの小川に注意。
+ko: 벽 바로 옆에서 막은 다음, 막고 있는 Plumling을 폭발시키세요. 뒤쪽 시냇물을 조심하세요.
 
 Meadow Finale
 da: Finale på engen
@@ -283,8 +283,8 @@ de: Schick einen Kletterer voraus, der den Weg baut und den Hebel zieht. Die Men
 fr: Envoie un grimpeur en avant pour construire le chemin et tirer le levier. La foule attend derrière la porte.
 vi: Cho một người leo đi trước để xây đường và kéo cần gạt. Cả đám chờ sau cánh cửa.
 zh: 派一个攀爬者先去开路并拉下拉杆。其他人在门后等着。
-ja: のぼれるZemmingを先に行かせ、道をつくってレバーを引かせよう。みんなは扉の後ろで待つ。
-ko: 오르는 Zemming을 먼저 보내 길을 만들고 레버를 당기게 하세요. 나머지는 문 뒤에서 기다려요.
+ja: のぼれるPlumlingを先に行かせ、道をつくってレバーを引かせよう。みんなは扉の後ろで待つ。
+ko: 오르는 Plumling을 먼저 보내 길을 만들고 레버를 당기게 하세요. 나머지는 문 뒤에서 기다려요.
 
 Hot Springs
 da: Varme kilder
@@ -356,7 +356,7 @@ fr: Personne ne peut creuser la roche. Le creuseur attend là qu’un ami donne 
 vi: Không ai đào xuyên đá được. Người đào sẽ chờ ở đó cho đến khi một người bạn hy sinh để mở đường.
 zh: 没人能挖穿岩石。挖掘者会在那里等着，直到有朋友舍身开路。
 ja: 岩は誰にも掘れない。掘る役はそこで待つ。仲間がすべてをかけて道を開くまで。
-ko: 바위는 아무도 못 파요. 땅을 파던 Zemming은 친구가 온몸을 바쳐 길을 열 때까지 기다려요.
+ko: 바위는 아무도 못 파요. 땅을 파던 Plumling은 친구가 온몸을 바쳐 길을 열 때까지 기다려요.
 
 Leg Up
 da: En hjælpende hånd op
@@ -391,8 +391,8 @@ de: Es geht zweimal tief hinunter. Wer zuerst landet, kann die anderen fangen un
 fr: La chute est longue, deux fois de suite. Le premier arrivé en bas peut rattraper les autres, puis prêter son épaule.
 vi: Đường xuống rất sâu, tới hai lần. Ai xuống trước có thể đỡ những người khác, rồi cho mượn vai.
 zh: 要从很高的地方落下两次。先落地的可以接住其他人，之后再借出肩膀。
-ja: 長い落下が2回ある。最初に下りたZemmingがみんなを受け止め、そのあと肩を貸そう。
-ko: 깊은 낭떠러지가 두 번 나와요. 먼저 내려간 Zemming이 다른 친구들을 받아 주고, 그다음 어깨를 빌려줄 수 있어요.
+ja: 長い落下が2回ある。最初に下りたPlumlingがみんなを受け止め、そのあと肩を貸そう。
+ko: 깊은 낭떠러지가 두 번 나와요. 먼저 내려간 Plumling이 다른 친구들을 받아 주고, 그다음 어깨를 빌려줄 수 있어요.
 
 Do Not Touch
 da: Rør ikke
@@ -517,8 +517,8 @@ de: Hebe einen Freund zur Platte hoch. Dann schau, was der untere noch tun kann.
 fr: Hisse un ami jusqu’à la dalle. Puis vois ce que celui d’en bas peut faire d’autre.
 vi: Nâng một người bạn lên tấm bàn đạp. Rồi xem người bên dưới còn làm được gì.
 zh: 把一个朋友托到踏板上，再看看下面那个还能做什么。
-ja: 仲間を床板まで持ち上げよう。下に残ったZemmingにも、まだできることがある。
-ko: 친구를 발판까지 올려 주세요. 그런 다음 아래에 남은 Zemming이 또 무엇을 할 수 있는지 보세요.
+ja: 仲間を床板まで持ち上げよう。下に残ったPlumlingにも、まだできることがある。
+ko: 친구를 발판까지 올려 주세요. 그런 다음 아래에 남은 Plumling이 또 무엇을 할 수 있는지 보세요.
 
 The Drawbridge
 da: Vindebroen
@@ -590,7 +590,7 @@ fr: Un creuseur, quelqu’un pour faire sauter la roche, et une couverture au fo
 vi: Một người đào, một người phá đá, và một tấm chăn dưới đáy hố. Theo đúng thứ tự đó.
 zh: 一个负责挖，一个炸开岩石，再在竖井底部拉开毯子。就按这个顺序。
 ja: 掘る役、岩を爆破する役、そして縦穴の底の毛布。この順番で。
-ko: 땅을 파는 Zemming, 바위를 폭파할 Zemming, 그리고 구덩이 바닥의 담요. 이 순서대로예요.
+ko: 땅을 파는 Plumling, 바위를 폭파할 Plumling, 그리고 구덩이 바닥의 담요. 이 순서대로예요.
 
 The Fire Boat
 da: Ildbåden
@@ -680,7 +680,7 @@ fr: Touche les aiguilles de l’horloge. À l’horizontale, elles font un pont.
 vi: Chạm vào kim đồng hồ. Kim nằm ngang sẽ thành cầu. Rồi tìm một người leo qua nhà cổng.
 zh: 点击大钟的指针。指针放平就成了桥。然后找一个攀爬者翻过门楼。
 ja: 時計の針をタップ。水平になった針は橋になる。それから門番小屋をのぼる役を選ぼう。
-ko: 시곗바늘을 누르세요. 수평이 되면 다리가 돼요. 그런 다음 문루를 오를 Zemming을 고르세요.
+ko: 시곗바늘을 누르세요. 수평이 되면 다리가 돼요. 그런 다음 문루를 오를 Plumling을 고르세요.
 
 The Emperor's Column
 da: Kejserens søjle

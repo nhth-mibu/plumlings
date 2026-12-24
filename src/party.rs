@@ -5,7 +5,7 @@ use crate::pen::tube;
 use crate::terrain::MeshBuf;
 use bevy::prelude::*;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
-use zemmings_core::{Cell, Gizmo, Kind, Prop, Sim};
+use plumlings_core::{Cell, Gizmo, Kind, Prop, Sim};
 
 const LEAF: [f32; 4] = [0.10, 0.34, 0.12, 1.0];
 const LIME: [f32; 4] = [0.38, 0.56, 0.14, 1.0];

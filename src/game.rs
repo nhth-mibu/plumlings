@@ -24,9 +24,9 @@ use bevy::render::view::{NoFrustumCulling};
 use bevy::window::PrimaryWindow;
 use std::collections::{HashMap, HashSet};
 use std::f32::consts::{PI, TAU};
-use zemmings_core::State;
-use zemmings_core::*;
-use zemmings_core::Event;
+use plumlings_core::State;
+use plumlings_core::*;
+use plumlings_core::Event;
 
 pub struct GamePlugin;
 
@@ -124,7 +124,7 @@ pub struct Game {
     /// The level that the built-in solution plays, by itself and without a trace in the saved files.
     pub autoplay: Option<(usize, usize)>,
     pub ticking: bool,
-    /// The pen is out: dragging draws instead of picking a zemming.
+    /// The pen is out: dragging draws instead of picking a plumling.
     pub pen: bool,
     /// Time crawls while a stroke is being drawn.
     pub slow: bool,
@@ -134,7 +134,7 @@ pub struct Game {
     pub winding: bool,
     /// Time was turned back at least once in this try.
     pub rewound: bool,
-    /// Lost zemmings that the rewind has brought back so far. They are ghosts until it stops.
+    /// Lost plumlings that the rewind has brought back so far. They are ghosts until it stops.
     pub ghosts: HashSet<u32>,
     /// Ink, water or machinery changed since they were last drawn.
     pub works_dirty: bool,
@@ -338,7 +338,7 @@ pub struct Kit {
     pub mattes: Handle<Backdrop>,
 }
 
-/// Order of the meshes in zemming.glb (see PARTS in tools/bake/figure.py).
+/// Order of the meshes in plumling.glb (see PARTS in tools/bake/figure.py).
 impl Kit {
     pub const TORSO: usize = 0;
     pub const PELVIS: usize = 1;
@@ -509,9 +509,9 @@ pub fn setup_scene(
         packs.0.push((pack, list.clone()));
         list
     };
-    let light = load("models/zemming_lo.glb", Kit::COUNT);
+    let light = load("models/plumling_lo.glb", Kit::COUNT);
     // Phones never use the heavy copy, so they do not download it.
-    let fine = if cfg!(target_arch = "wasm32") { light.clone() } else { load("models/zemming.glb", Kit::COUNT) };
+    let fine = if cfg!(target_arch = "wasm32") { light.clone() } else { load("models/plumling.glb", Kit::COUNT) };
     let wardrobe = wardrobe();
     // The first of the hats to win follows the last Christmas figure.
     let garments = meshes_of(&wardrobe[..CITIES.len() * 2 + 6]);
@@ -882,7 +882,7 @@ fn warm_up(
     if *frames == LAST {
         #[cfg(target_arch = "wasm32")]
         if let Some(w) = web_sys::window() {
-            let _ = js_sys::Reflect::set(&w, &"zemmingsReady".into(), &true.into());
+            let _ = js_sys::Reflect::set(&w, &"plumlingsReady".into(), &true.into());
         }
     }
     if *frames != 1 {
@@ -1820,7 +1820,7 @@ fn camera_apply(
         .single()
         .map(|w| (w.width().max(1.0) / w.height().max(1.0), w.width().min(w.height())))
         .unwrap_or((16.0 / 9.0, 900.0));
-    // Phones: zoom in so the zemmings stay big enough to see and tap (drag to pan).
+    // Phones: zoom in so the plumlings stay big enough to see and tap (drag to pan).
     let small = if game.demo {
         1.0
     } else {
@@ -1855,7 +1855,7 @@ fn camera_apply(
     rig.dist += (gd - rig.dist) * k;
     rig.yaw += (gy - rig.yaw) * k;
     if let Some(t) = rig.intro {
-        // The whole level first, entrance to exit, then in to the zemmings.
+        // The whole level first, entrance to exit, then in to the plumlings.
         let wide = fit.max(gd);
         let u = ((t - INTRO_HOLD) / INTRO_EASE).clamp(0.0, 1.0);
         let u = u * u * (3.0 - 2.0 * u);

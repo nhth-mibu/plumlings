@@ -1,4 +1,4 @@
-//! Who the zemmings are: names, natures and friendships that travel from level to level,
+//! Who the plumlings are: names, natures and friendships that travel from level to level,
 //! what they feel about what happens to them, and what they shout about it.
 
 use crate::lang::{say, shown, tr, width};
@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
-use zemmings_core::{Death, Event, Skill, State, MAX_SAFE_FALL};
+use plumlings_core::{Death, Event, Skill, State, MAX_SAFE_FALL};
 
 pub struct CrewPlugin;
 

@@ -1,5 +1,5 @@
 //! Comic replays: picks the best moments of the run that just ended, plays them as a short comic and
-//! records them as a clip to share. The run itself is only a list of moves (`zemmings_core::replay`),
+//! records them as a clip to share. The run itself is only a list of moves (`plumlings_core::replay`),
 //! so nothing is recorded, and nothing slows down, while somebody plays.
 
 use crate::lang::{say, shown, tr};
@@ -14,7 +14,7 @@ use crate::settings::Settings;
 use crate::ui::{Buttons, Overlay, Screen, UiFont, UiState};
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use zemmings_core::{highlights, Beat, Death, Run, Shot, Sim, Skill, State, TPS};
+use plumlings_core::{highlights, Beat, Death, Run, Shot, Sim, Skill, State, TPS};
 
 pub struct FilmPlugin;
 
@@ -37,7 +37,7 @@ const TITLE: f32 = 1.8;
 const END: f32 = 2.6;
 /// Half the time a page takes to turn. The cut happens when it covers everything.
 const TURN: f32 = 0.24;
-pub const LINK: &str = "nhth-mibu.github.io/zemmings";
+pub const LINK: &str = "nhth-mibu.github.io/plumlings";
 
 const INK: Color = Color::srgb(0.03, 0.02, 0.06);
 const PAGE: Color = Color::srgb(0.99, 0.95, 0.85);
@@ -580,7 +580,7 @@ fn cover(commands: &mut Commands, pen: &Pen, title: &str, level: &str) -> Vec<En
         .spawn(row(pen, 66.0))
         .with_children(|p| {
             p.spawn(boxed(pen, -0.03, Color::srgb(0.95, 0.30, 0.24))).with_children(|b| {
-                b.spawn(pen.text("ZEMMINGS", 30.0, PAGE));
+                b.spawn(pen.text("PLUMLINGS", 30.0, PAGE));
             });
             p.spawn(boxed(pen, 0.012, PAGE)).with_children(|b| {
                 b.spawn(pen.text(title, 58.0, INK));

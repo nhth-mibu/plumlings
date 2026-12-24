@@ -17,7 +17,7 @@ pub(crate) fn levels(world: usize) -> Vec<Level> {
 
 fn meadow() -> Vec<Draft> {
     vec![
-        draft(0, 0, "First Steps", "Just watch them walk. Zemmings love the glowing gate.", 18, &[(13, 4), (4, 5), (7, 4), (12, 2)])
+        draft(0, 0, "First Steps", "Just watch them walk. Plumlings love the glowing gate.", 18, &[(13, 4), (4, 5), (7, 4), (12, 2)])
             .ends((3, 4), (30, 2))
             .crowd(10, 5, 50),
         draft(0, 1, "Mind the Gap", "Click Bridge, then click a walker right at the water's edge.", 18, &[(14, 4), (4, 0), (14, 4)])

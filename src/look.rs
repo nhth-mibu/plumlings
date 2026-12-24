@@ -10,7 +10,7 @@ use bevy::render::render_resource::{
     TextureViewDimension,
 };
 use std::collections::HashMap;
-use zemmings_core::EVENTS;
+use plumlings_core::EVENTS;
 
 pub type DetailMaterial = ExtendedMaterial<StandardMaterial, Detail>;
 pub type LiquidMaterial = ExtendedMaterial<StandardMaterial, Liquid>;

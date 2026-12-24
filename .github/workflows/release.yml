@@ -26,8 +26,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Install system libraries
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
-      - run: cargo test --locked -p zemmings_core --release
-      - run: cargo test --locked -p zemmings
+      - run: cargo test --locked -p plumlings_core --release
+      - run: cargo test --locked -p plumlings
 
   linux:
     runs-on: ubuntu-24.04
@@ -44,13 +44,13 @@ jobs:
       - run: cargo build --locked --release
       - name: Package
         run: |
-          mkdir -p dist/Zemmings
-          cp target/release/zemmings README.md LICENSE THIRD_PARTY_NOTICES.md dist/Zemmings/
-          tar -C dist -czf Zemmings-linux-x86_64.tar.gz Zemmings
+          mkdir -p dist/Plumlings
+          cp target/release/plumlings README.md LICENSE THIRD_PARTY_NOTICES.md dist/Plumlings/
+          tar -C dist -czf Plumlings-linux-x86_64.tar.gz Plumlings
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux
-          path: Zemmings-linux-x86_64.tar.gz
+          path: Plumlings-linux-x86_64.tar.gz
 
   windows:
     runs-on: windows-latest
@@ -66,18 +66,18 @@ jobs:
       # Trial builds only: a release does not wait for Cisco's server.
       - name: A clip with Cisco's encoder
         if: github.event_name == 'workflow_dispatch'
-        run: cargo test --locked -p zemmings ciscos_encoder -- --ignored
+        run: cargo test --locked -p plumlings ciscos_encoder -- --ignored
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist/Zemmings | Out-Null
-          Copy-Item target/release/zemmings.exe dist/Zemmings/Zemmings.exe
-          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md dist/Zemmings/
-          Compress-Archive -Path dist/Zemmings -DestinationPath Zemmings-windows-x86_64.zip
+          New-Item -ItemType Directory -Force dist/Plumlings | Out-Null
+          Copy-Item target/release/plumlings.exe dist/Plumlings/Plumlings.exe
+          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md dist/Plumlings/
+          Compress-Archive -Path dist/Plumlings -DestinationPath Plumlings-windows-x86_64.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows
-          path: Zemmings-windows-x86_64.zip
+          path: Plumlings-windows-x86_64.zip
 
   macos:
     runs-on: macos-15
@@ -95,23 +95,23 @@ jobs:
       # Trial builds only: a release does not wait for Cisco's server.
       - name: A clip with Cisco's encoder
         if: github.event_name == 'workflow_dispatch'
-        run: cargo test --locked -p zemmings ciscos_encoder -- --ignored
+        run: cargo test --locked -p plumlings ciscos_encoder -- --ignored
       - name: Package universal app
         run: |
-          APP=dist/Zemmings/Zemmings.app
+          APP=dist/Plumlings/Plumlings.app
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-          lipo -create -output "$APP/Contents/MacOS/zemmings" \
-            target/aarch64-apple-darwin/release/zemmings \
-            target/x86_64-apple-darwin/release/zemmings
+          lipo -create -output "$APP/Contents/MacOS/plumlings" \
+            target/aarch64-apple-darwin/release/plumlings \
+            target/x86_64-apple-darwin/release/plumlings
           VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
           cat > "$APP/Contents/Info.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
-            <key>CFBundleName</key><string>Zemmings</string>
-            <key>CFBundleDisplayName</key><string>Zemmings</string>
-            <key>CFBundleExecutable</key><string>zemmings</string>
-            <key>CFBundleIdentifier</key><string>io.github.zemmings</string>
+            <key>CFBundleName</key><string>Plumlings</string>
+            <key>CFBundleDisplayName</key><string>Plumlings</string>
+            <key>CFBundleExecutable</key><string>plumlings</string>
+            <key>CFBundleIdentifier</key><string>io.github.plumlings</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>CFBundleShortVersionString</key><string>${VERSION}</string>
             <key>CFBundleVersion</key><string>${VERSION}</string>
@@ -122,12 +122,12 @@ jobs:
           plutil -lint "$APP/Contents/Info.plist"
           cp LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
           codesign --force --deep -s - "$APP"
-          cp README.md LICENSE THIRD_PARTY_NOTICES.md dist/Zemmings/
-          ditto -c -k --keepParent dist/Zemmings Zemmings-macos-universal.zip
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md dist/Plumlings/
+          ditto -c -k --keepParent dist/Plumlings Plumlings-macos-universal.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos
-          path: Zemmings-macos-universal.zip
+          path: Plumlings-macos-universal.zip
 
   publish:
     # Only what passed its tests is published. A build that fails or gets no machine does not hold back
@@ -145,7 +145,7 @@ jobs:
           path: out
           merge-multiple: true
       - name: Checksums
-        run: cd out && sha256sum Zemmings-* | tee SHA256SUMS
+        run: cd out && sha256sum Plumlings-* | tee SHA256SUMS
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: out/*

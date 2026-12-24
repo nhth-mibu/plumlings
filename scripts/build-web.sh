@@ -13,16 +13,16 @@ fi
 cargo build --locked --profile wasm-release --target wasm32-unknown-unknown
 rm -rf site
 cp -r web site
-wasm-bindgen --target web --no-typescript --remove-name-section --out-dir site/pkg target/wasm32-unknown-unknown/wasm-release/zemmings.wasm
+wasm-bindgen --target web --no-typescript --remove-name-section --out-dir site/pkg target/wasm32-unknown-unknown/wasm-release/plumlings.wasm
 # Optional size optimisation; needs binaryen 116 or newer (older versions break reference types).
 if command -v wasm-opt >/dev/null && [ "$(wasm-opt --version | grep -o '[0-9]\+' | head -1)" -ge 116 ]; then
   # Only features every current browser has: --all-features also writes ones that Chrome refuses.
   wasm-opt -O2 --enable-bulk-memory --enable-bulk-memory-opt --enable-reference-types --enable-sign-ext \
-    --enable-mutable-globals --enable-nontrapping-float-to-int --enable-multivalue site/pkg/zemmings_bg.wasm -o site/pkg/zemmings_bg.opt.wasm && mv site/pkg/zemmings_bg.opt.wasm site/pkg/zemmings_bg.wasm
+    --enable-mutable-globals --enable-nontrapping-float-to-int --enable-multivalue site/pkg/plumlings_bg.wasm -o site/pkg/plumlings_bg.opt.wasm && mv site/pkg/plumlings_bg.opt.wasm site/pkg/plumlings_bg.wasm
 fi
 # Stop here rather than publish a game that browsers cannot open.
 if command -v node >/dev/null; then
-  node -e 'new WebAssembly.Module(require("fs").readFileSync("site/pkg/zemmings_bg.wasm"))'
+  node -e 'new WebAssembly.Module(require("fs").readFileSync("site/pkg/plumlings_bg.wasm"))'
 fi
 # Pictures, models and sound are fetched as they are needed, so the first load stays small.
 scripts/web-assets.sh site/assets

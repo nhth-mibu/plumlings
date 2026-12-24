@@ -3,7 +3,7 @@
 use crate::lang::{say, tr};
 use crate::look::{city_of, CITIES};
 use crate::settings::Progress;
-use zemmings_core::{CLASSIC, EVENTS, PER_WORLD};
+use plumlings_core::{CLASSIC, EVENTS, PER_WORLD};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -138,7 +138,7 @@ pub fn choices(p: &Progress, kind: Kind) -> Vec<Item> {
     hats.filter(|i| i.kind == kind && i.won(p)).collect()
 }
 
-/// The dance a zemming does: its own, or else that of the city once it is won.
+/// The dance a plumling does: its own, or else that of the city once it is won.
 pub fn dance_of(own: Option<&str>, city: usize, p: &Progress) -> Option<usize> {
     match own {
         Some(k) => DANCES.iter().position(|d| *d == k),

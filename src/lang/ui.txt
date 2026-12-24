@@ -1,11 +1,11 @@
-Guide the zemmings home
-da: Før zemmingerne hjem
-de: Bring die Zemmings nach Hause
-fr: Ramène les Zemmings à la maison
-vi: Đưa các Zemming về nhà
-zh: 带 Zemmings 回家
-ja: Zemmingsを家まで導こう
-ko: Zemmings를 집으로 데려다주세요
+Guide the plumlings home
+da: Før plumlingerne hjem
+de: Bring die Plumlings nach Hause
+fr: Ramène les Plumlings à la maison
+vi: Đưa các Plumling về nhà
+zh: 带 Plumlings 回家
+ja: Plumlingsを家まで導こう
+ko: Plumlings를 집으로 데려다주세요
 
 Play
 da: Spil
@@ -1708,14 +1708,14 @@ zh: 、
 ja: 、
 ko: , 
 
-Nobody yet. Every zemming you bring home joins your crew, and travels on with you to the next city.
-da: Ingen endnu. Hver zemming, du får hjem, kommer med på holdet og rejser med dig til næste by.
-de: Noch niemand. Jeder Zemming, den du nach Hause bringst, kommt in deine Truppe und reist mit dir in die nächste Stadt.
-fr: Personne pour l’instant. Chaque Zemming ramené à la maison rejoint ton équipe et voyage avec toi vers la ville suivante.
-vi: Chưa có ai. Mỗi Zemming bạn đưa về nhà sẽ vào đội và cùng bạn đi tới thành phố tiếp theo.
-zh: 还没有成员。你带回家的每个 Zemming 都会加入队伍，和你一起前往下一座城市。
-ja: まだ誰もいません。家まで導いたZemmingはクルーに加わり、次の街へいっしょに旅をします。
-ko: 아직 아무도 없어요. 집으로 데려온 Zemming은 모두 팀에 들어와 다음 도시로 함께 떠나요.
+Nobody yet. Every plumling you bring home joins your crew, and travels on with you to the next city.
+da: Ingen endnu. Hver plumling, du får hjem, kommer med på holdet og rejser med dig til næste by.
+de: Noch niemand. Jeder Plumling, den du nach Hause bringst, kommt in deine Truppe und reist mit dir in die nächste Stadt.
+fr: Personne pour l’instant. Chaque Plumling ramené à la maison rejoint ton équipe et voyage avec toi vers la ville suivante.
+vi: Chưa có ai. Mỗi Plumling bạn đưa về nhà sẽ vào đội và cùng bạn đi tới thành phố tiếp theo.
+zh: 还没有成员。你带回家的每个 Plumling 都会加入队伍，和你一起前往下一座城市。
+ja: まだ誰もいません。家まで導いたPlumlingはクルーに加わり、次の街へいっしょに旅をします。
+ko: 아직 아무도 없어요. 집으로 데려온 Plumling은 모두 팀에 들어와 다음 도시로 함께 떠나요.
 
 {0} of {1} have joined
 da: {0} af {1} er med
@@ -3211,14 +3211,14 @@ zh: 12月
 ja: 12月
 ko: 12월
 
-Get enough zemmings into the glowing gate before time runs out.
-da: Få nok zemminger ind i den lysende port, før tiden løber ud.
-de: Bring genug Zemmings ins leuchtende Tor, bevor die Zeit abläuft.
-fr: Fais entrer assez de Zemmings dans le portail lumineux avant la fin du temps.
-vi: Đưa đủ số Zemming vào cánh cổng phát sáng trước khi hết giờ.
-zh: 在时间用完之前，把足够多的 Zemmings 带进发光的大门。
-ja: 時間が切れる前に、必要な数のZemmingsを光る門へ導こう。
-ko: 시간이 다 되기 전에 충분한 수의 Zemmings를 빛나는 문으로 보내세요.
+Get enough plumlings into the glowing gate before time runs out.
+da: Få nok plumlinger ind i den lysende port, før tiden løber ud.
+de: Bring genug Plumlings ins leuchtende Tor, bevor die Zeit abläuft.
+fr: Fais entrer assez de Plumlings dans le portail lumineux avant la fin du temps.
+vi: Đưa đủ số Plumling vào cánh cổng phát sáng trước khi hết giờ.
+zh: 在时间用完之前，把足够多的 Plumlings 带进发光的大门。
+ja: 時間が切れる前に、必要な数のPlumlingsを光る門へ導こう。
+ko: 시간이 다 되기 전에 충분한 수의 Plumlings를 빛나는 문으로 보내세요.
 
 Tools
 da: Værktøj
@@ -3292,14 +3292,14 @@ zh: 使用工具
 ja: 使う
 ko: 사용하기
 
-Click a zemming
-da: Klik på en zemming
-de: Zemming anklicken
-fr: Clique sur un Zemming
-vi: Nhấp vào một Zemming
-zh: 点击一个 Zemming
-ja: Zemmingをクリック
-ko: Zemming 클릭
+Click a plumling
+da: Klik på en plumling
+de: Plumling anklicken
+fr: Clique sur un Plumling
+vi: Nhấp vào một Plumling
+zh: 点击一个 Plumling
+ja: Plumlingをクリック
+ko: Plumling 클릭
 
 Draw with ink
 da: Tegn med blæk
@@ -3427,14 +3427,14 @@ zh: 在底部栏点一下
 ja: 下のバーでタップ
 ko: 아래 막대에서 누르기
 
-Tap a zemming
-da: Tryk på en zemming
-de: Zemming antippen
-fr: Touche un Zemming
-vi: Chạm vào một Zemming
-zh: 点一个 Zemming
-ja: Zemmingをタップ
-ko: Zemming 누르기
+Tap a plumling
+da: Tryk på en plumling
+de: Plumling antippen
+fr: Touche un Plumling
+vi: Chạm vào một Plumling
+zh: 点一个 Plumling
+ja: Plumlingをタップ
+ko: Plumling 누르기
 
 Tap the pen, then drag
 da: Tryk på pennen, og træk

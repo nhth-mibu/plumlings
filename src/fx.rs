@@ -769,7 +769,7 @@ pub fn ambient(
         acc[3] -= 1.0;
         for _ in 0..6 {
             let x = (rig.target.x + (r.f() - 0.5) * span * 1.8) as i32;
-            let Some(y) = (0..game.sim.h).rev().find(|y| x >= 0 && x < game.sim.w && game.sim.get(x, *y) == zemmings_core::Cell::Hazard) else {
+            let Some(y) = (0..game.sim.h).rev().find(|y| x >= 0 && x < game.sim.w && game.sim.get(x, *y) == plumlings_core::Cell::Hazard) else {
                 continue;
             };
             let p = Vec3::new(x as f32 + r.f(), y as f32 + 0.7, r.r(0.2, 1.3));

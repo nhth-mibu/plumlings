@@ -7,7 +7,7 @@
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::mesh::{Indices, PrimitiveTopology};
-use zemmings_core::*;
+use plumlings_core::*;
 
 /// Half the depth of the walkable lane.
 pub const HALF: f32 = 1.2;

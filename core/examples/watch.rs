@@ -1,6 +1,6 @@
-//! Prints a level as text while its solution plays: cargo run -p zemmings_core --example watch -- 1 11 40
+//! Prints a level as text while its solution plays: cargo run -p plumlings_core --example watch -- 1 11 40
 //! World 4 holds the city events.
-use zemmings_core::*;
+use plumlings_core::*;
 
 fn main() {
     let a: Vec<usize> = std::env::args().skip(1).filter_map(|v| v.parse().ok()).collect();

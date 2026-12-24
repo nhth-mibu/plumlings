@@ -74,13 +74,25 @@ impl Codec {
 
 /// Where the encoder is kept, outside the game itself.
 fn place() -> Result<PathBuf, Box<dyn Error>> {
+    place_in("plumlings")
+}
+
+fn place_in(folder: &str) -> Result<PathBuf, Box<dyn Error>> {
     let dir = dirs::data_local_dir().ok_or("no folder for the video encoder")?;
-    Ok(dir.join("zemmings").join(FILE.ok_or("Cisco has no video encoder for this computer")?))
+    Ok(dir.join(folder).join(FILE.ok_or("Cisco has no video encoder for this computer")?))
 }
 
 /// Loads the encoder. Checks first that it is a file Cisco published.
 pub fn load() -> Result<OpenH264API, Box<dyn Error>> {
-    Ok(OpenH264API::from_blob_path(place()?)?)
+    match OpenH264API::from_blob_path(place()?) {
+        Ok(api) => Ok(api),
+        Err(e) => {
+            if let Some(api) = place_in("zemmings").ok().and_then(|p| OpenH264API::from_blob_path(p).ok()) {
+                return Ok(api);
+            }
+            Err(e.into())
+        }
+    }
 }
 
 /// Fetches the encoder, unless a sound copy is here already.
@@ -130,7 +142,7 @@ pub(crate) mod tests {
 
     #[test]
     fn only_ciscos_own_file_is_loaded() {
-        let dir = std::env::temp_dir().join(format!("zemmings-codec-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("plumlings-codec-{}", std::process::id()));
         let to = dir.join("encoder.so");
         let mut packed = Vec::new();
         bzip2::read::BzEncoder::new(&b"not an encoder"[..], bzip2::Compression::fast()).read_to_end(&mut packed).unwrap();
