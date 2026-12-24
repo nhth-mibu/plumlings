@@ -22,6 +22,8 @@ use zemmings_core::*;
 pub const SCALE: f32 = 2.7;
 /// How far from the middle of the road they walk: to the right in front, to the left behind.
 const LANE: f32 = 0.42;
+/// Where they pass the gate at the exit: in front of its pillars.
+const GATE_LANE: f32 = 0.34;
 
 const HIP: f32 = 0.24;
 const THIGH: f32 = 0.12;
@@ -672,7 +674,17 @@ pub fn sync_walkers(
         let dir = w.dir as f32;
         let ease = p * p * (3.0 - 2.0 * p);
         let mut pos = a.lerp(b, p);
+        // The way home: first to the middle of the gate, then through it.
+        let arrive = if w.state != State::Exiting || !moving { 0.0 } else if a.x != b.x { 0.5 } else { 0.2 };
+        let arriving = p < arrive;
         match w.state {
+            State::Exiting => {
+                let q = if arriving { p / arrive } else { 1.0 };
+                pos = a.lerp(b, q);
+                if b.x != a.x {
+                    pos.y = a.y + (b.y - a.y) * (q * 1.5).min(1.0);
+                }
+            }
             State::Walking if moving && b.y != a.y => pos.y = a.y + (b.y - a.y) * (p * 1.5).min(1.0),
             State::Dodge if moving && b.y > a.y => pos.y = a.y + (b.y - a.y) * (p * 1.5).min(1.0),
             State::Dodge if moving => pos.y = a.y + (b.y - a.y) * p * p,
@@ -717,7 +729,8 @@ pub fn sync_walkers(
         let steps = dance_of(crew.get(wv.id).and_then(|m| m.dance.as_deref()), game.city, &progress);
         let mut stiff: f32 = 16.0;
         let horizontal = moving && a.x != b.x && !w.riding && w.state != State::Falling && w.state != State::Climbing && w.state != State::Drill;
-        let striding = horizontal && matches!(w.state, State::Walking | State::Bridge | State::Stairs | State::Tunnel | State::Boost | State::Dodge);
+        let strolling = w.state == State::Walking || arriving;
+        let striding = horizontal && (strolling || matches!(w.state, State::Bridge | State::Stairs | State::Tunnel | State::Boost | State::Dodge));
         let working = matches!(w.state, State::Stairs | State::Bridge | State::Tunnel | State::Drill);
         let idle = w.state == State::Walking && !striding;
         let stuck = wv.stuck(w, idle, live);
@@ -745,7 +758,7 @@ pub fn sync_walkers(
         let crossed = |at: f32, was: f32, now: f32| speed > 0.0 && if now >= was { was < at && now >= at } else { now >= at || was < at };
         if striding {
             // Phase follows the ground covered, so planted feet do not slide.
-            let cells = TPS / w.period.max(1) as f32;
+            let cells = TPS / (w.period.max(1) as f32 * if arriving { arrive } else { 1.0 });
             let before = wv.phase;
             wv.phase += live * cells * 0.95;
             let half = 1.0 / 0.95 / SCALE * 0.25;
@@ -760,7 +773,7 @@ pub fn sync_walkers(
             }
             let c = (wv.phase * TAU).cos();
             let s2 = (wv.phase * TAU * 2.0 + 0.6).sin();
-            if w.state == State::Walking && glad {
+            if strolling && glad {
                 // An easy, even walk: it is on screen all the time, so nothing bobs or flails.
                 pose.hip = Vec3::new(c * 0.0035, 0.217 + s2 * 0.0035, 0.0);
                 pose.lean = Vec3::new(0.06, out * 0.25 - c * 0.13, -c * 0.025);
@@ -780,7 +793,7 @@ pub fn sync_walkers(
                     }
                 }
                 target_yaw = dir * 1.32;
-            } else if w.state == State::Walking && look == Look::Sad {
+            } else if strolling && look == Look::Sad {
                 // Trudging on bent knees: the feet never leave the ground, the toes scrape along behind.
                 for i in 0..2 {
                     let drag = (((wv.phase + i as f32 * 0.5).rem_euclid(1.0) - 0.5).max(0.0) * TAU).sin();
@@ -996,9 +1009,10 @@ pub fn sync_walkers(
                 }
                 stiff = 42.0;
             }
-            State::Exiting => {
+            State::Exiting if !arriving => {
                 target_yaw = PI;
-                pos.z -= ease * 0.95;
+                let q = (p - arrive) / (1.0 - arrive);
+                pos.z -= q * q * (3.0 - 2.0 * q) * 0.95;
                 let cyc = t * 2.4;
                 for i in 0..2 {
                     let (z, y, toe) = stride(cyc + i as f32 * 0.5, 0.085, 0.045);
@@ -1007,11 +1021,11 @@ pub fn sync_walkers(
                     pose.toe[i] = toe;
                 }
                 // Home! Both arms up and hopping.
-                hop = (p * TAU * 1.5).sin().abs() * 0.16;
+                hop = (q * PI * 2.0).sin().abs() * 0.16;
                 let wave = (t * 15.0).sin() * 0.03;
                 pose.hands = [Vec3::new(-0.120 + wave, 0.545, 0.03), Vec3::new(0.120 + wave, 0.545, 0.03)];
                 pose.head = Vec3::new(-0.10, -0.7, 0.15 * (t * 7.0).sin());
-                scale *= 1.0 - 0.9 * ((p - 0.65) / 0.35).max(0.0);
+                scale *= 1.0 - 0.9 * ((q - 0.55) / 0.45).max(0.0);
                 stiff = 24.0;
             }
             State::Falling if gliding => {
@@ -1074,6 +1088,10 @@ pub fn sync_walkers(
         } else {
             Vec2::ZERO
         };
+        let gate = game.level().exit;
+        let at_gate = (w.x - gate.0).abs() <= 2 && (w.y - gate.1).abs() <= 2;
+        let level = arriving || matches!(w.state, State::Walking | State::Dodge | State::Stairs | State::Bridge);
+        let spot = if at_gate && level && !w.lined { Vec2::new(spot.x, spot.y.max(GATE_LANE)) } else { spot };
         wv.spread += (spot - wv.spread) * (1.0 - (-live * 7.0).exp());
         pos += Vec3::new(wv.spread.x, 0.0, wv.spread.y);
         if w.state == State::Walking {
