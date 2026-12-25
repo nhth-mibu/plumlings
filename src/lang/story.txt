@@ -25,14 +25,14 @@ zh: 篝火之夜
 ja: ガイ・フォークス・ナイト
 ko: 본파이어 나이트
 
-Remember, remember the fifth of November. In 1605 there was gunpowder in the cellars of Parliament. Tonight there are only zemmings.
-da: Husk, husk den femte november. I 1605 lå der krudt i kældrene under parlamentet. I aften er der kun zemminger.
-de: Denkt an den fünften November. Im Jahr 1605 lag Schießpulver in den Kellern des Parlaments. Heute Nacht sind dort nur Zemmings.
-fr: Souviens-toi du cinq novembre. En 1605, il y avait de la poudre dans les caves du Parlement. Ce soir, il n’y a que des Zemmings.
-vi: Hãy nhớ lấy ngày mùng năm tháng mười một. Năm 1605, dưới hầm Nghị viện có thuốc súng. Đêm nay chỉ có các Zemming.
-zh: 记住，记住十一月五日。1605 年，议会的地窖里藏着火药。今晚那里只有 Zemmings。
-ja: 忘れるな、11月5日を。1605年、国会議事堂の地下には火薬があった。今夜いるのはZemmingsだけ。
-ko: 기억하라, 11월 5일을. 1605년 의회 지하실에는 화약이 있었어요. 오늘 밤에는 Zemmings뿐이에요.
+Remember, remember the fifth of November. In 1605 there was gunpowder in the cellars of Parliament. Tonight there are only plumlings.
+da: Husk, husk den femte november. I 1605 lå der krudt i kældrene under parlamentet. I aften er der kun plumlinger.
+de: Denkt an den fünften November. Im Jahr 1605 lag Schießpulver in den Kellern des Parlaments. Heute Nacht sind dort nur Plumlings.
+fr: Souviens-toi du cinq novembre. En 1605, il y avait de la poudre dans les caves du Parlement. Ce soir, il n’y a que des Plumlings.
+vi: Hãy nhớ lấy ngày mùng năm tháng mười một. Năm 1605, dưới hầm Nghị viện có thuốc súng. Đêm nay chỉ có các Plumling.
+zh: 记住，记住十一月五日。1605 年，议会的地窖里藏着火药。今晚那里只有 Plumlings。
+ja: 忘れるな、11月5日を。1605年、国会議事堂の地下には火薬があった。今夜いるのはPlumlingsだけ。
+ko: 기억하라, 11월 5일을. 1605년 의회 지하실에는 화약이 있었어요. 오늘 밤에는 Plumlings뿐이에요.
 
 Ferragosto
 da: Ferragosto
@@ -169,23 +169,23 @@ zh: 每座城市都有自己的色彩和歌曲。后来，在一个冬夜，墨�
 ja: どの街にも、その街の色と歌があった。ところがある冬の夜、インクが尽きた。パリは灰色になり、東京は静まりかえった。
 ko: 도시마다 저마다의 색과 노래가 있었어요. 그런데 어느 겨울밤, 잉크가 말라 버렸어요. 파리는 잿빛이 되고, 도쿄는 조용해졌어요.
 
-Only the zemmings kept their colour.
-da: Kun zemmingerne beholdt deres farver.
-de: Nur die Zemmings behielten ihre Farbe.
-fr: Seuls les Zemmings ont gardé leurs couleurs.
-vi: Chỉ các Zemming còn giữ được màu.
-zh: 只有 Zemmings 还保有色彩。
-ja: 色が残ったのはZemmingsだけ。
-ko: Zemmings만이 색을 간직했어요.
+Only the plumlings kept their colour.
+da: Kun plumlingerne beholdt deres farver.
+de: Nur die Plumlings behielten ihre Farbe.
+fr: Seuls les Plumlings ont gardé leurs couleurs.
+vi: Chỉ các Plumling còn giữ được màu.
+zh: 只有 Plumlings 还保有色彩。
+ja: 色が残ったのはPlumlingsだけ。
+ko: Plumlings만이 색을 간직했어요.
 
-They set out with one bottle of living ink. Whatever you draw with it becomes real, and each zemming that gets home carries a drop back into the city.
-da: De drog af sted med én flaske levende blæk. Alt, hvad du tegner med det, bliver virkeligt, og hver zemming, der når hjem, bringer en dråbe tilbage til byen.
-de: Sie zogen los mit einer Flasche lebendiger Tinte. Was du damit zeichnest, wird wirklich, und jeder Zemming, der heimkommt, bringt der Stadt einen Tropfen zurück.
-fr: Ils sont partis avec une bouteille d’encre vivante. Tout ce que tu dessines avec devient réel, et chaque Zemming qui rentre rapporte une goutte à la ville.
-vi: Họ lên đường với một lọ mực sống. Bất cứ gì bạn vẽ bằng nó đều thành thật, và mỗi Zemming về tới nhà lại mang một giọt trở lại thành phố.
-zh: 他们带着一瓶活墨水出发了。用它画出的一切都会成真，每个到家的 Zemming 都会把一滴墨水带回城市。
-ja: みんなは生きたインクをひとびん持って旅に出た。それで描いたものは本物になり、家に着いたZemmingは街にインクを一滴ずつ持ち帰る。
-ko: 모두 살아 있는 잉크 한 병을 들고 길을 나섰어요. 그 잉크로 그린 것은 무엇이든 진짜가 되고, 집에 도착한 Zemming은 저마다 도시에 잉크 한 방울을 되돌려 줘요.
+They set out with one bottle of living ink. Whatever you draw with it becomes real, and each plumling that gets home carries a drop back into the city.
+da: De drog af sted med én flaske levende blæk. Alt, hvad du tegner med det, bliver virkeligt, og hver plumling, der når hjem, bringer en dråbe tilbage til byen.
+de: Sie zogen los mit einer Flasche lebendiger Tinte. Was du damit zeichnest, wird wirklich, und jeder Plumling, der heimkommt, bringt der Stadt einen Tropfen zurück.
+fr: Ils sont partis avec une bouteille d’encre vivante. Tout ce que tu dessines avec devient réel, et chaque Plumling qui rentre rapporte une goutte à la ville.
+vi: Họ lên đường với một lọ mực sống. Bất cứ gì bạn vẽ bằng nó đều thành thật, và mỗi Plumling về tới nhà lại mang một giọt trở lại thành phố.
+zh: 他们带着一瓶活墨水出发了。用它画出的一切都会成真，每个到家的 Plumling 都会把一滴墨水带回城市。
+ja: みんなは生きたインクをひとびん持って旅に出た。それで描いたものは本物になり、家に着いたPlumlingは街にインクを一滴ずつ持ち帰る。
+ko: 모두 살아 있는 잉크 한 병을 들고 길을 나섰어요. 그 잉크로 그린 것은 무엇이든 진짜가 되고, 집에 도착한 Plumling은 저마다 도시에 잉크 한 방울을 되돌려 줘요.
 
 Bring the colour home.
 da: Bring farverne hjem.
@@ -214,14 +214,14 @@ zh: 最后一滴。
 ja: 最後の一滴。
 ko: 마지막 한 방울.
 
-Nine cities, nine songs, and not a grey street left between them. The bottle is empty. The zemmings do not mind: there is a gate, it is glowing, and nobody has looked behind it yet.
-da: Ni byer, ni sange og ikke én grå gade tilbage. Flasken er tom. Det tager zemmingerne sig ikke af: Der er en port, den lyser, og ingen har kigget bag den endnu.
-de: Neun Städte, neun Lieder und keine graue Straße mehr. Die Flasche ist leer. Den Zemmings macht das nichts: Da ist ein Tor, es leuchtet, und noch niemand hat dahintergeschaut.
-fr: Neuf villes, neuf chansons, et plus une seule rue grise. La bouteille est vide. Les Zemmings s’en moquent : il y a un portail, il brille, et personne n’a encore regardé derrière.
-vi: Chín thành phố, chín bài hát, và không còn con phố nào xám xịt. Lọ mực đã cạn. Các Zemming chẳng bận tâm: có một cánh cổng đang phát sáng, và chưa ai nhìn xem phía sau có gì.
-zh: 九座城市，九首歌，再也没有一条灰暗的街道。瓶子空了。Zemmings 并不在意：那里有一扇发光的门，还没有人看过门后有什么。
-ja: 9つの街、9つの歌。灰色の通りはもう一つもない。びんは空っぽ。でもZemmingsは気にしない。そこには光る門があり、その向こうをまだ誰も見ていないのだから。
-ko: 아홉 도시, 아홉 노래, 그리고 잿빛 거리는 이제 하나도 없어요. 병은 비었지만 Zemmings는 신경 쓰지 않아요. 저기 빛나는 문이 있고, 그 너머를 본 이는 아직 아무도 없으니까요.
+Nine cities, nine songs, and not a grey street left between them. The bottle is empty. The plumlings do not mind: there is a gate, it is glowing, and nobody has looked behind it yet.
+da: Ni byer, ni sange og ikke én grå gade tilbage. Flasken er tom. Det tager plumlingerne sig ikke af: Der er en port, den lyser, og ingen har kigget bag den endnu.
+de: Neun Städte, neun Lieder und keine graue Straße mehr. Die Flasche ist leer. Den Plumlings macht das nichts: Da ist ein Tor, es leuchtet, und noch niemand hat dahintergeschaut.
+fr: Neuf villes, neuf chansons, et plus une seule rue grise. La bouteille est vide. Les Plumlings s’en moquent : il y a un portail, il brille, et personne n’a encore regardé derrière.
+vi: Chín thành phố, chín bài hát, và không còn con phố nào xám xịt. Lọ mực đã cạn. Các Plumling chẳng bận tâm: có một cánh cổng đang phát sáng, và chưa ai nhìn xem phía sau có gì.
+zh: 九座城市，九首歌，再也没有一条灰暗的街道。瓶子空了。Plumlings 并不在意：那里有一扇发光的门，还没有人看过门后有什么。
+ja: 9つの街、9つの歌。灰色の通りはもう一つもない。びんは空っぽ。でもPlumlingsは気にしない。そこには光る門があり、その向こうをまだ誰も見ていないのだから。
+ko: 아홉 도시, 아홉 노래, 그리고 잿빛 거리는 이제 하나도 없어요. 병은 비었지만 Plumlings는 신경 쓰지 않아요. 저기 빛나는 문이 있고, 그 너머를 본 이는 아직 아무도 없으니까요.
 
 The Seine is a pencil line. Somewhere under the grey, an accordion is trying to remember a waltz.
 da: Seinen er en blyantsstreg. Et sted under det grå prøver en harmonika at huske en vals.

@@ -4,7 +4,7 @@ use crate::icons::Icon;
 use crate::lang::fit;
 use crate::ui::{button, center_root, skill_color, Action, B};
 use bevy::prelude::*;
-use zemmings_core::Skill;
+use plumlings_core::Skill;
 
 const PAPER: Color = Color::srgb(0.99, 0.95, 0.85);
 const INK: Color = Color::srgb(0.03, 0.02, 0.06);
@@ -22,7 +22,7 @@ type Row = (Icon, &'static str, &'static [By]);
 
 const PLAY: [Row; 5] = [
     (Icon::Levels, "Pick a tool", &[Key("1"), Say("to"), Key("0"), Say("or click it")]),
-    (Icon::Tap, "Use it", &[Say("Click a zemming")]),
+    (Icon::Tap, "Use it", &[Say("Click a plumling")]),
     (Icon::Pen, "Draw with ink", &[Key("I"), Say("then drag")]),
     (Icon::Landmark, "Work a landmark", &[Say("Click its gold marker")]),
     (Icon::Rewind, "Turn back time", &[Say("Hold"), Key("Z")]),
@@ -43,7 +43,7 @@ const GAME: [Row; 6] = [
 
 const PLAY_TOUCH: [Row; 5] = [
     (Icon::Levels, "Pick a tool", &[Say("Tap it in the bottom bar")]),
-    (Icon::Tap, "Use it", &[Say("Tap a zemming")]),
+    (Icon::Tap, "Use it", &[Say("Tap a plumling")]),
     (Icon::Pen, "Draw with ink", &[Say("Tap the pen, then drag")]),
     (Icon::Landmark, "Work a landmark", &[Say("Tap its gold marker")]),
     (Icon::Rewind, "Turn back time", &[Say("Hold Rewind")]),
@@ -118,7 +118,7 @@ pub fn build(commands: &mut Commands, b: &B, room: Vec2, touch: bool) {
             .with_children(|h| {
                 h.spawn(Node { flex_direction: FlexDirection::Column, flex_shrink: 1.0, ..default() }).with_children(|t| {
                     t.spawn(b.text("How to play", 34.0 * k, Color::WHITE));
-                    t.spawn(b.text("Get enough zemmings into the glowing gate before time runs out.", 19.0 * k, Color::srgb(0.90, 0.91, 0.94)));
+                    t.spawn(b.text("Get enough plumlings into the glowing gate before time runs out.", 19.0 * k, Color::srgb(0.90, 0.91, 0.94)));
                 });
                 button(h, b, Icon::Cross, "Close", Action::CloseOverlay, 170.0, true);
             });

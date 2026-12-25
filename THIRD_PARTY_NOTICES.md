@@ -1,6 +1,6 @@
 # Third-party notices
 
-Zemmings itself is under the MIT License (see `LICENSE`). These parts have their own licences.
+Plumlings itself is under the MIT License (see `LICENSE`). These parts have their own licences.
 
 ## Fonts
 

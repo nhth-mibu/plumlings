@@ -7,7 +7,7 @@ use crate::figure::WalkerVis;
 use crate::game::{Game, Play};
 use bevy::prelude::*;
 use std::collections::{HashMap, HashSet};
-use zemmings_core::{State, Walker, BUILD_STEPS, BURST_TICKS, MAX_SAFE_FALL};
+use plumlings_core::{State, Walker, BUILD_STEPS, BURST_TICKS, MAX_SAFE_FALL};
 
 pub struct EffortPlugin;
 

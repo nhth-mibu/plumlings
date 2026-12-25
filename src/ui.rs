@@ -15,7 +15,7 @@ use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
 use bevy::prelude::*;
 use bevy::ui::FocusPolicy;
 use bevy::render::renderer::RenderAdapterInfo;
-use zemmings_core::*;
+use plumlings_core::*;
 
 pub struct UiPlugin;
 
@@ -46,7 +46,7 @@ fn tell_page(ui: Res<UiState>, mut told: Local<Option<bool>>) {
     if *told != Some(playing) {
         *told = Some(playing);
         if let Some(w) = web_sys::window() {
-            let _ = js_sys::Reflect::set(&w, &"zemmingsPlaying".into(), &playing.into());
+            let _ = js_sys::Reflect::set(&w, &"plumlingsPlaying".into(), &playing.into());
         }
     }
 }
@@ -485,14 +485,14 @@ fn rebuild_ui(
                 },))
                     .with_children(|t| {
                         t.spawn((
-                            b.text("Zemmings", 112.0, Color::WHITE),
+                            b.text("Plumlings", 112.0, Color::WHITE),
                             TextShadow {
                                 offset: Vec2::new(4.0, 6.0),
                                 color: Color::srgba(0.1, 0.05, 0.25, 0.6),
                             },
                         ));
                         t.spawn((
-                            b.text("Guide the zemmings home", 30.0, Color::WHITE),
+                            b.text("Guide the plumlings home", 30.0, Color::WHITE),
                             TextShadow::default(),
                         ));
                     });

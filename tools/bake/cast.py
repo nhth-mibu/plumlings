@@ -1,6 +1,6 @@
 """Sculpts the traditional outfits of the nine cities and the Christmas figures.
 
-  assets/models/cast.glb, cast_lo.glb   garments, hats, hair and faces, worn over the zemming skeleton
+  assets/models/cast.glb, cast_lo.glb   garments, hats, hair and faces, worn over the plumling skeleton
   assets/models/cast.txt                who wears which mesh: one figure per line, slot=mesh index
 Every garment is a union of (distance field, colour, patterned?) pieces; a vertex takes the colour of
 the piece it lies on. Fine patterns (stripes, flowers, waves) are drawn by detail.wgsl: the pattern is
@@ -200,7 +200,7 @@ def combed(d, p):
 
 
 def hair(col, *extra, back=0.0, tuft=True, pieces=()):
-    """Short hair that fits under a hat, with the zemming quiff peeping out at the front."""
+    """Short hair that fits under a hat, with the plumling quiff peeping out at the front."""
     def f(p):
         d = scalp(p)
         if back:
@@ -269,7 +269,7 @@ def ring(y, r, t, c=(0, -0.010), zk=1.0):
 
 
 def faces(skin, brow, eyes=True, **k):
-    """The expressions of a figure whose head or eyebrows differ from the plain zemming, and its eyes."""
+    """The expressions of a figure whose head or eyebrows differ from the plain plumling, and its eyes."""
     d = {slot: fg.face(kind, skin, brow, **k) for slot, kind in (("brows", "glad"), ("sad", "sad"), ("gasp", "gasp"))}
     return dict(d, eyes=fg.eyes(skin)) if eyes else d
 

@@ -9,7 +9,7 @@ use crate::terrain::MeshBuf;
 use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
-use zemmings_core::{Event, Fate, Gizmo, Kind, Prop, EVENTS, HISS, SWING, TOPPLE};
+use plumlings_core::{Event, Fate, Gizmo, Kind, Prop, EVENTS, HISS, SWING, TOPPLE};
 
 pub struct LandmarkPlugin;
 
@@ -19,7 +19,7 @@ impl Plugin for LandmarkPlugin {
     }
 }
 
-/// A click or tap that hit no zemming, in pixels of the 3D view.
+/// A click or tap that hit no plumling, in pixels of the 3D view.
 #[derive(Event)]
 pub struct Tap(pub Vec2);
 

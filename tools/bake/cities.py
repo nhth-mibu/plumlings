@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 from PIL import Image, ImageChops, ImageFilter
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sky")
-TMP = os.path.join(tempfile.gettempdir(), "zemmings-cities")
+TMP = os.path.join(tempfile.gettempdir(), "plumlings-cities")
 TAU = math.tau
 
 

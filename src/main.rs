@@ -108,8 +108,8 @@ fn main() {
         _ => WindowMode::Windowed,
     };
     let window = Window {
-        title: "Zemmings".into(),
-        resolution: std::env::var("ZEMMINGS_WIN")
+        title: "Plumlings".into(),
+        resolution: std::env::var("PLUMLINGS_WIN")
             .ok()
             .and_then(|v| {
                 let (a, b) = v.split_once("x")?;
@@ -122,7 +122,7 @@ fn main() {
             PresentMode::AutoNoVsync
         },
         mode,
-        canvas: Some("#zemmings".into()),
+        canvas: Some("#plumlings".into()),
         fit_canvas_to_parent: true,
         prevent_default_event_handling: true,
         ..default()

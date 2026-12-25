@@ -122,7 +122,7 @@ impl Film {
             let minf = boxed(b"minf", &[&boxed(b"vmhd", &[&words(&[1, 0, 0])]), &dinf, &stbl]);
             let mdia = boxed(b"mdia", &[
                 &boxed(b"mdhd", &[&words(&[0, 0, 0, self.fps, long, 0x55c4_0000])]),
-                &boxed(b"hdlr", &[&words(&[0, 0]), b"vide", &[0; 12], b"Zemmings\0"]),
+                &boxed(b"hdlr", &[&words(&[0, 0]), b"vide", &[0; 12], b"Plumlings\0"]),
                 &minf,
             ]);
             let tkhd = boxed(b"tkhd", &[&words(&[3, 0, 0, 1, 0, long, 0, 0, 0, 0]), &words(&TURN), &words(&[self.side << 16, self.side << 16])]);

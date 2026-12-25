@@ -217,7 +217,7 @@ fn roll_call(q: &mut ChildSpawnerCommands, b: &B, crew: &Crew, page: &CrewPage) 
     let list: Vec<(usize, &Member)> = crew.joined().collect();
     q.spawn(b.text("My crew", 40.0, BLACK));
     if list.is_empty() {
-        q.spawn(b.text("Nobody yet. Every zemming you bring home joins your crew, and travels on with you to the next city.", 20.0, PLUM));
+        q.spawn(b.text("Nobody yet. Every plumling you bring home joins your crew, and travels on with you to the next city.", 20.0, PLUM));
     } else {
         q.spawn(b.text(say("{0} of {1} have joined", &[&list.len(), &full_crew().max(list.len())]), 18.0, FAINT));
     }
@@ -428,7 +428,7 @@ fn show_off(
 mod tests {
     use super::*;
     use crate::crew::Nature;
-    use zemmings_core::PER_WORLD;
+    use plumlings_core::PER_WORLD;
 
     fn member(name: &str, friend: usize) -> Member {
         Member { name: name.into(), nature: Nature::Shy, from: 0, cities: vec![0], friend, outfit: None, hat: None, dance: None }

@@ -11,7 +11,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::render::view::NoFrustumCulling;
 use std::collections::HashMap;
-use zemmings_core::{Ghost, GoalFinder, Goals, Run, State, TPS};
+use plumlings_core::{Ghost, GoalFinder, Goals, Run, State, TPS};
 
 pub struct RacePlugin;
 

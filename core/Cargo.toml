@@ -1,5 +1,5 @@
 [package]
-name = "zemmings_core"
+name = "plumlings_core"
 version = "0.5.2"
 edition = "2021"
 license = "MIT"

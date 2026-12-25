@@ -1,4 +1,4 @@
-//! The zemmings: assembly from sculpted parts, and motion.
+//! The plumlings: assembly from sculpted parts, and motion.
 //!
 //! Hands and feet are placed by two-bone inverse kinematics, so feet stay planted, tools stay in
 //! both hands, and every pose blends into the next at whatever frame rate the display runs.
@@ -15,10 +15,10 @@ use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
 use bevy::render::mesh::MeshTag;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
-use zemmings_core::State;
-use zemmings_core::*;
+use plumlings_core::State;
+use plumlings_core::*;
 
-/// World units per figure unit: a zemming stands almost two cells tall.
+/// World units per figure unit: a plumling stands almost two cells tall.
 pub const SCALE: f32 = 2.7;
 /// How far from the middle of the road they walk: to the right in front, to the left behind.
 const LANE: f32 = 0.42;
@@ -76,7 +76,7 @@ pub struct WalkerVis {
     wear: Wear,
 }
 
-/// The expression a zemming wears; each is one mesh with eyebrows and mouth.
+/// The expression a plumling wears; each is one mesh with eyebrows and mouth.
 #[derive(Clone, Copy, PartialEq)]
 enum Look {
     Glad,
@@ -87,7 +87,7 @@ enum Look {
 #[derive(Component)]
 pub struct Face(pub [Handle<Mesh>; 3]);
 
-/// Seconds without new ground before a zemming loses heart.
+/// Seconds without new ground before a plumling loses heart.
 const PATIENCE: f32 = 4.5;
 
 impl WalkerVis {
@@ -240,7 +240,7 @@ pub fn meshes_of(list: &[(&'static str, Wear)]) -> usize {
     list.iter().flat_map(|w| w.1 .0).flatten().max().map_or(0, |i| i + 1)
 }
 
-/// Which costume a zemming wears: what the player picked for it, or else the Christmas figure, or
+/// Which costume a plumling wears: what the player picked for it, or else the Christmas figure, or
 /// else an outfit of the city.
 pub fn costume(kit: &Kit, settings: &Settings, crew: &Crew, city: usize, id: u32) -> Wear {
     let me = crew.get(id);
@@ -336,7 +336,7 @@ fn spawn_walker(commands: &mut Commands, kit: &Kit, w: &Walker, wear: &Wear, bac
         .id()
 }
 
-/// Puts the figure together: the plain zemming, with whatever its costume replaces or adds.
+/// Puts the figure together: the plain plumling, with whatever its costume replaces or adds.
 pub fn dress(root: &mut ChildSpawnerCommands, kit: &Kit, wear: &Wear) {
     use PartKind::*;
     let m = |i: usize| Mesh3d(kit.parts[i].clone());

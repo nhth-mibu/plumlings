@@ -1,13 +1,13 @@
-# Zemmings
+# Plumlings
 
 A hand-inked 3D puzzle game written in Rust with [Bevy](https://bevyengine.org).
-Zemmings drop from a floating ring and march forward without a care.
+Plumlings drop from a floating ring and march forward without a care.
 Hand out skills so they bridge, dig, climb and glide their way to the glowing gate.
 
 | | |
 | --- | --- |
-| ![King's Guards crossing Big Ben's clock hands in London](docs/screenshots/london.jpg) | ![Zemmings parachuting past the minarets of Istanbul at sunset](docs/screenshots/istanbul.jpg) |
-| ![Zemmings in hanbok boarding a cable car in Seoul](docs/screenshots/seoul.jpg) | ![Father Christmas and friends parachuting off a cliff in Paris](docs/screenshots/paris-christmas.jpg) |
+| ![King's Guards crossing Big Ben's clock hands in London](docs/screenshots/london.jpg) | ![Plumlings parachuting past the minarets of Istanbul at sunset](docs/screenshots/istanbul.jpg) |
+| ![Plumlings in hanbok boarding a cable car in Seoul](docs/screenshots/seoul.jpg) | ![Father Christmas and friends parachuting off a cliff in Paris](docs/screenshots/paris-christmas.jpg) |
 
 - **Living ink**: draw a line and it turns real, as a bridge, a ramp, a wall or a rope. Every level gives you a few drops
 - **City events**: nine more levels that open around each city's big day, from Tet in Hanoi to Christmas in Copenhagen
@@ -50,8 +50,8 @@ Hand out skills so they bridge, dig, climb and glide their way to the glowing ga
 ## Play in the browser
 
 The web version runs on phones, tablets and foldables (iPhone, Android, Galaxy Z Fold and similar) and on desktop browsers:
-**https://nhth-mibu.github.io/zemmings/** (published by the *Web* workflow on every push to `main`).
-Tap a skill, tap a zemming to give it the skill, drag with one finger to pan, pinch to zoom.
+**https://nhth-mibu.github.io/plumlings/** (published by the *Web* workflow on every push to `main`).
+Tap a skill, tap a plumling to give it the skill, drag with one finger to pan, pinch to zoom.
 The layout re-fits instantly when you rotate, fold or unfold the device.
 
 Install it to play in full screen, also without a connection:
@@ -66,8 +66,8 @@ It looks for a newer version at every start. Progress in the installed game can 
 
 Grab the latest build for Windows, macOS (universal) or Linux from the **Releases** page.
 
-- **macOS**: the app is not notarized. Right-click `Zemmings.app` and choose *Open* the first time,
-  or run `xattr -dr com.apple.quarantine Zemmings.app`.
+- **macOS**: the app is not notarized. Right-click `Plumlings.app` and choose *Open* the first time,
+  or run `xattr -dr com.apple.quarantine Plumlings.app`.
 - **Linux**: needs Vulkan or OpenGL drivers. For CPU rendering, install Mesa's lavapipe (`mesa-vulkan-drivers`).
 
 ## Controls
@@ -75,7 +75,7 @@ Grab the latest build for Windows, macOS (universal) or Linux from the **Release
 | Action | Input |
 | --- | --- |
 | Pick a skill | `1`–`9`, `0` or click the skill bar |
-| Give a skill | Left-click a zemming |
+| Give a skill | Left-click a plumling |
 | Draw with ink | `I` or the pen button, then drag |
 | Work a landmark | Click it when it has a gold arrow |
 | Rewind | Hold `Z`, `Backspace` or the *Rewind* button |
@@ -104,7 +104,7 @@ Finish it while it is on, and it stays open all year. The dates of the moon fest
 
 ## Your crew
 
-Every zemming that gets home joins your crew and travels on with you; two strangers from the city walk along in each new
+Every plumling that gets home joins your crew and travels on with you; two strangers from the city walk along in each new
 level. *My crew* on the title screen shows who they are and lets you dress them. Each city has things to win:
 
 | Finish in a city | You win |
@@ -124,7 +124,7 @@ The processor setting is applied when the game starts (there is a *Restart now* 
 If it fails to start, the next launch falls back to automatic. Run with `--safe` to force automatic,
 or `--processor 0|1|2|3` to choose from the command line.
 
-Settings and progress are saved in your config folder under `zemmings/`.
+Settings and progress are saved in your config folder under `plumlings/`.
 
 ## Build from source
 
@@ -134,8 +134,8 @@ Settings and progress are saved in your config folder under `zemmings/`.
 
 # Linux needs: libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
 cargo run --release          # or --profile quick for faster builds while editing
-cargo test -p zemmings_core --release   # plays all 48 level solutions
-cargo test -p zemmings                  # languages, crew, clips, saved progress
+cargo test -p plumlings_core --release   # plays all 48 level solutions
+cargo test -p plumlings                  # languages, crew, clips, saved progress
 ```
 
 ## Pictures, models and sound
@@ -146,7 +146,7 @@ Run them only to change something, then rebuild the game.
 ```sh
 pip install bpy==5.0.1 numpy scipy pillow fast-simplification    # Python 3.11; the sound scripts also need ffmpeg
 python tools/bake/textures.py   # surface library: soil, turf, ice, basalt, cloth, skin...
-python tools/bake/figure.py     # the zemming, tools, parachute, gate, hatch
+python tools/bake/figure.py     # the plumling, tools, parachute, gate, hatch
 python tools/bake/cast.py       # city outfits and Christmas figures
 python tools/bake/hats.py       # the hats to win: a souvenir and a festive one per city
 python tools/bake/foliage.py    # trees, grass, lamps

@@ -10,7 +10,7 @@ use bevy::prelude::*;
 use bevy::render::view::NoFrustumCulling;
 use bevy::window::PrimaryWindow;
 use std::f32::consts::TAU;
-use zemmings_core::{Cell, Event, InkFail, InkKind, Stroke};
+use plumlings_core::{Cell, Event, InkFail, InkKind, Stroke};
 
 pub struct PenPlugin;
 
@@ -46,7 +46,7 @@ struct StrokeVis {
 #[derive(Component)]
 struct FloodSurface(u64);
 
-/// Where a point on the screen meets the lane the zemmings walk in.
+/// Where a point on the screen meets the lane the plumlings walk in.
 pub fn on_lane(cam: &Camera, at: &GlobalTransform, p: Vec2) -> Option<Vec2> {
     let ray = cam.viewport_to_world(at, p).ok()?;
     let d = ray.direction.z;

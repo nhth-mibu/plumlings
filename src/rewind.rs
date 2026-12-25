@@ -8,7 +8,7 @@ use crate::game::{Game, Play, VisMap};
 use crate::ui::{Buttons, Overlay, Screen, UiFont, UiState};
 use bevy::prelude::*;
 use std::collections::VecDeque;
-use zemmings_core::Sim;
+use plumlings_core::Sim;
 
 pub struct RewindPlugin;
 
@@ -108,7 +108,7 @@ fn wind_back(
     tape.held += dt;
     // Two seconds a second at first, up to eight.
     let speed = (2.0 + tape.held * 1.5).min(8.0);
-    tape.owed += dt * speed * zemmings_core::TPS / PAGE as f32;
+    tape.owed += dt * speed * plumlings_core::TPS / PAGE as f32;
     if tape.auto > 0.0 {
         tape.auto -= dt * speed;
         if tape.auto <= 0.0 {

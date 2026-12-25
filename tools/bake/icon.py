@@ -1,4 +1,5 @@
-"""Draws the app icons for phones into web/icons: an inked Z on the game's orange."""
+"""Draws the app icons for phones into web/icons: an inked P on the game's orange."""
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -6,17 +7,28 @@ from PIL import Image, ImageDraw
 OUT = Path(__file__).resolve().parents[2] / "web" / "icons"
 N = 2048
 ORANGE, CREAM, INK, PURPLE = "#faa842", "#fdf2d9", "#08050f", "#6b3a78"
-# The Z in a 32 x 32 square, like the small icon in web/index.html.
-Z = [(9.2, 9.6), (22.8, 9.6), (9.6, 22.4), (22.8, 22.4)]
+# The P in a 32 x 32 square, like the small icon in web/index.html.
+_CX, _CY, _R = 17.2, 13.9, 4.9
+_BOWL = [
+    (_CX + _R * math.cos(a), _CY + _R * math.sin(a))
+    for a in (-math.pi / 2 + i * math.pi / 96 for i in range(97))
+]
+_STEM = [(10.8, 23.0), (10.8, _CY - _R), (_CX, _CY - _R)]
+_BAR = [(_CX, _CY + _R), (10.8, _CY + _R)]
 
 
 def stroke(d, width, fill, scale, dx=0.0, dy=0.0):
     at = lambda p: tuple((16 + (v - 16) * scale + o) * N / 32 for v, o in zip(p, (dx, dy)))
     w = width * scale * N / 32
-    pts = [at(p) for p in Z]
-    d.line(pts, fill=fill, width=round(w))
-    for x, y in pts:
-        d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=fill)
+    r = w / 2
+    dot = lambda pt: d.ellipse((pt[0] - r, pt[1] - r, pt[0] + r, pt[1] + r), fill=fill)
+    for seg in (_STEM[:2], _STEM[1:], _BAR):
+        a, b = at(seg[0]), at(seg[1])
+        d.line((a, b), fill=fill, width=round(w))
+        dot(a)
+        dot(b)
+    for p in _BOWL:
+        dot(at(p))
 
 
 def icon(scale, round_corners):

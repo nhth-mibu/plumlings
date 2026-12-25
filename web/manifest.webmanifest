@@ -1,7 +1,7 @@
 {
-  "id": "/zemmings/",
-  "name": "Zemmings",
-  "short_name": "Zemmings",
+  "id": "/plumlings/",
+  "name": "Plumlings",
+  "short_name": "Plumlings",
   "description": "A colorful 3D puzzle game about guiding a crowd of little walkers home.",
   "start_url": "./",
   "scope": "./",

@@ -1,4 +1,4 @@
-//! The story: the world's cities lost their ink, and every zemming that gets home brings some back.
+//! The story: the world's cities lost their ink, and every plumling that gets home brings some back.
 //! Colour soaks into the city behind a level, and the local tune comes back voice by voice.
 
 use crate::lang::{say, tr};
@@ -10,7 +10,7 @@ use crate::settings::{path, read_json, write_json, Progress};
 use crate::ui::{Overlay, Screen, UiState};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
-use zemmings_core::{CLASSIC, EVENTS, PER_WORLD};
+use plumlings_core::{CLASSIC, EVENTS, PER_WORLD};
 
 pub struct StoryPlugin;
 
@@ -97,12 +97,12 @@ fn soak(mut story: ResMut<Story>, game: Res<Game>, kit: Option<Res<Kit>>, progre
 
 const INTRO: [(&str, &str); 3] = [
     ("Once, the world was drawn in ink.", "Every city had its colours and its song. Then, one winter night, the ink ran dry. Paris went grey. Tokyo fell silent."),
-    ("Only the zemmings kept their colour.", "They set out with one bottle of living ink. Whatever you draw with it becomes real, and each zemming that gets home carries a drop back into the city."),
+    ("Only the plumlings kept their colour.", "They set out with one bottle of living ink. Whatever you draw with it becomes real, and each plumling that gets home carries a drop back into the city."),
     ("Bring the colour home.", "Take care of them. They have names, and friends who will miss them."),
 ];
 
 #[rustfmt::skip]
-const LAST: (&str, &str) = ("The last drop.", "Nine cities, nine songs, and not a grey street left between them. The bottle is empty. The zemmings do not mind: there is a gate, it is glowing, and nobody has looked behind it yet.");
+const LAST: (&str, &str) = ("The last drop.", "Nine cities, nine songs, and not a grey street left between them. The bottle is empty. The plumlings do not mind: there is a gate, it is glowing, and nobody has looked behind it yet.");
 
 #[rustfmt::skip]
 const ARRIVE: [&str; 9] = [

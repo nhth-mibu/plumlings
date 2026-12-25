@@ -11,7 +11,7 @@ use bevy::pbr::NotShadowCaster;
 use bevy::prelude::*;
 use bevy::render::view::NoFrustumCulling;
 use bevy::window::PrimaryWindow;
-use zemmings_core::{plan, Mark, Plan, Sim, Skill, Todo};
+use plumlings_core::{plan, Mark, Plan, Sim, Skill, Todo};
 
 pub struct CoachPlugin;
 

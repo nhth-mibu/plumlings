@@ -966,7 +966,7 @@ impl Sim {
 pub struct Mark {
     pub tick: u32,
     pub at: (f32, f32),
-    /// The way the zemming faced.
+    /// The way the plumling faced.
     pub dir: i32,
     pub todo: Todo,
     /// Where the first vent was in its beat.

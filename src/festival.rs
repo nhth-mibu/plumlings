@@ -13,7 +13,7 @@ use crate::terrain::{liquid_key, MeshBuf};
 use bevy::prelude::*;
 use chrono::{Datelike, Days, NaiveDate};
 use std::f32::consts::TAU;
-use zemmings_core::{Cell, Prop, EVENTS};
+use plumlings_core::{Cell, Prop, EVENTS};
 
 pub struct FestivalPlugin;
 
@@ -62,7 +62,7 @@ const CHUSEOK: [(u32, u32); 25] = [
 #[rustfmt::skip]
 pub const FESTIVALS: [Festival; 9] = [
     Festival { name: "Bastille Day", day: Day::Fixed(7, 14), span: (7, 7), story: "On the fourteenth of July the whole of Paris is out on the quays, waiting for the sky to light up. Somebody has set off the ground fountains early." },
-    Festival { name: "Bonfire Night", day: Day::Fixed(11, 5), span: (7, 7), story: "Remember, remember the fifth of November. In 1605 there was gunpowder in the cellars of Parliament. Tonight there are only zemmings." },
+    Festival { name: "Bonfire Night", day: Day::Fixed(11, 5), span: (7, 7), story: "Remember, remember the fifth of November. In 1605 there was gunpowder in the cellars of Parliament. Tonight there are only plumlings." },
     Festival { name: "Ferragosto", day: Day::Fixed(8, 15), span: (7, 7), story: "In the middle of August Rome shuts its shops and goes to the sea. The holiday is as old as Emperor Augustus. The melon is this morning's." },
     Festival { name: "Christmas", day: Day::Fixed(12, 24), span: (23, 7), story: "Hearts of woven paper hang in every window, and the whole family dances round the tree. Someone has locked the door from the inside. Luckily there is another way in." },
     Festival { name: "Cherry blossom", day: Day::Fixed(3, 30), span: (10, 11), story: "For a week or so, all of Tokyo sits under the cherry trees and looks up. Then the wind comes, and the petals fly. So can you." },
@@ -104,9 +104,9 @@ impl Festival {
     }
 }
 
-/// The date on this device. ZEMMINGS_DATE=2027-02-06 sets another one.
+/// The date on this device. PLUMLINGS_DATE=2027-02-06 sets another one.
 pub fn today() -> NaiveDate {
-    std::env::var("ZEMMINGS_DATE").ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| chrono::Local::now().date_naive())
+    std::env::var("PLUMLINGS_DATE").ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| chrono::Local::now().date_naive())
 }
 
 /// What to say about a festival's dates.

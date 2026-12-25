@@ -5,7 +5,7 @@ use chrono::Datelike;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use crate::festival::{today, FESTIVALS};
-use zemmings_core::{CLASSIC, EVENTS, PER_WORLD, STARS};
+use plumlings_core::{CLASSIC, EVENTS, PER_WORLD, STARS};
 
 pub const RESOLUTIONS: [(&str, u32); 5] = [
     ("Native (window size)", 0),
@@ -262,7 +262,17 @@ impl Progress {
 
 fn dir() -> PathBuf {
     let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
-    base.join("zemmings")
+    base.join("plumlings")
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn legacy_path(p: &Path) -> Option<PathBuf> {
+    if p.parent() != Some(dir().as_path()) {
+        return None;
+    }
+    let name = p.file_name()?;
+    let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
+    Some(base.join("zemmings").join(name))
 }
 
 pub(crate) fn path(name: &str) -> PathBuf {
@@ -270,14 +280,22 @@ pub(crate) fn path(name: &str) -> PathBuf {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &Path) -> Option<T> {
-    let text = std::fs::read_to_string(p).ok()?;
+fn read_json_with_fallback<T: for<'a> Deserialize<'a>>(p: &Path, legacy: Option<&Path>) -> Option<T> {
+    let source = if p.exists() { p } else { legacy.filter(|old| old.exists())? };
+    let text = std::fs::read_to_string(source).ok()?;
     let read = serde_json::from_str(&text);
     if read.is_err() {
         // The next save starts afresh; what is left of the old file stays beside it.
-        let _ = std::fs::copy(p, p.with_extension("json.damaged"));
+        let _ = std::fs::copy(source, source.with_extension("json.damaged"));
     }
     read.ok()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &Path) -> Option<T> {
+    // Players upgrading from the old name keep their saves, crew and ghosts.
+    let legacy = legacy_path(p);
+    read_json_with_fallback(p, legacy.as_deref())
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -299,31 +317,37 @@ fn storage() -> Option<web_sys::Storage> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn key(p: &Path) -> String {
+fn key_in(prefix: &str, p: &Path) -> String {
     format!(
-        "zemmings/{}",
+        "{prefix}/{}",
         p.file_name().and_then(|f| f.to_str()).unwrap_or("data")
     )
 }
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn read_json<T: for<'a> Deserialize<'a>>(p: &Path) -> Option<T> {
-    let text = storage()?.get_item(&key(p)).ok()??;
+    let st = storage()?;
+    // Players coming over from /zemmings/ share the same origin and keep their saves.
+    let text = st
+        .get_item(&key_in("plumlings", p))
+        .ok()
+        .flatten()
+        .or_else(|| st.get_item(&key_in("zemmings", p)).ok().flatten())?;
     serde_json::from_str(&text).ok()
 }
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn write_json<T: Serialize>(p: &Path, v: &T) {
     if let (Some(st), Ok(text)) = (storage(), serde_json::to_string(v)) {
-        let key = key(p);
+        let key = key_in("plumlings", p);
         if st.set_item(&key, &text).is_ok() {
             return;
         }
         // The browser gives a page only so much room. Ghosts take the most and matter the least.
-        const GHOST: &str = "zemmings/ghost-";
-        if !key.starts_with(GHOST) {
+        const GHOSTS: [&str; 2] = ["plumlings/ghost-", "zemmings/ghost-"];
+        if !key.starts_with(GHOSTS[0]) {
             let all: Vec<String> = (0..st.length().unwrap_or(0)).filter_map(|i| st.key(i).ok()?).collect();
-            for k in all.iter().filter(|k| k.starts_with(GHOST)) {
+            for k in all.iter().filter(|k| GHOSTS.iter().any(|g| k.starts_with(g))) {
                 let _ = st.remove_item(k);
             }
             if st.set_item(&key, &text).is_ok() {
@@ -393,5 +417,22 @@ mod tests {
         assert!(s.christmas);
         s.enter_season(2028, 1);
         assert!(!s.christmas);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn legacy_save_falls_back_until_new_file_exists() {
+        let dir = std::env::temp_dir().join(format!("plumlings-settings-{}", std::process::id()));
+        let old = dir.join("zemmings").join("settings.json");
+        let new = dir.join("plumlings").join("settings.json");
+        std::fs::create_dir_all(old.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(new.parent().unwrap()).unwrap();
+        std::fs::write(&old, r#"{"volume": 4}"#).unwrap();
+        let loaded: Settings = read_json_with_fallback(&new, Some(&old)).unwrap();
+        assert_eq!(loaded.volume, 4);
+        std::fs::write(&new, r#"{"volume": 9}"#).unwrap();
+        let loaded: Settings = read_json_with_fallback(&new, Some(&old)).unwrap();
+        assert_eq!(loaded.volume, 9);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

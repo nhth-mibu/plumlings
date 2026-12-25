@@ -29,11 +29,11 @@ jobs:
       - name: Install system libraries
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
       - name: Level solutions
-        run: cargo test --locked -p zemmings_core --release
+        run: cargo test --locked -p plumlings_core --release
       - name: Game tests
-        run: cargo test --locked -p zemmings
+        run: cargo test --locked -p plumlings
       - name: A clip with Cisco's encoder
-        run: cargo test --locked -p zemmings ciscos_encoder -- --ignored
+        run: cargo test --locked -p plumlings ciscos_encoder -- --ignored
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 

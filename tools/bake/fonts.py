@@ -18,7 +18,7 @@ from fontTools.varLib import instancer
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/fonts"
 FREDOKA = OUT / "Fredoka-SemiBold.ttf"
-CACHE = Path(tempfile.gettempdir()) / "zemmings-fonts"
+CACHE = Path(tempfile.gettempdir()) / "plumlings-fonts"
 SOURCE = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 FONTS = {
     "vi": ("baloo2/Baloo2%5Bwght%5D.ttf", 700),
@@ -96,13 +96,13 @@ def main():
             for key in (up, down):
                 setattr(made[table], key, getattr(fredoka[table], key))
         made["hhea"].lineGap = fredoka["hhea"].lineGap
-        label(made, f"Zemmings {lang}")
+        label(made, f"Plumlings {lang}")
         # The same texts make the same files.
         made.recalcTimestamp = False
         made["head"].created, made["head"].modified = fredoka["head"].created, fredoka["head"].modified
         made.save(OUT / f"{lang}.ttf")
         sign = cut(load(), names[lang])
-        label(sign, f"Zemmings sign {lang}")
+        label(sign, f"Plumlings sign {lang}")
         sign.save(OUT / f"sign-{lang}.ttf")
         sizes = [(OUT / f).stat().st_size // 1024 for f in (f"{lang}.ttf", f"sign-{lang}.ttf")]
         print(lang, len(want), "letters,", *sizes, "kB")

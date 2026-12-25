@@ -1,7 +1,7 @@
-"""Sculpts the zemming, tools and props as signed-distance fields and writes them to glTF.
+"""Sculpts the plumling, tools and props as signed-distance fields and writes them to glTF.
 
-  assets/models/zemming.glb      full detail
-  assets/models/zemming_lo.glb   lighter copy for phones and the Low preset
+  assets/models/plumling.glb      full detail
+  assets/models/plumling_lo.glb   lighter copy for phones and the Low preset
 Mesh order is the PARTS list at the bottom; src/game.rs loads them by index.
 Local position is stored in TEXCOORD_0/1 so the detail shader can texture without seams.
 Usage: python tools/bake/figure.py [preview.png]
@@ -159,7 +159,7 @@ def fall(d, w):
     return np.exp(-np.maximum(d, 0) ** 2 / (w * w))
 
 
-# ---------- the zemming (body space: origin at the hips) ----------
+# ---------- the plumling (body space: origin at the hips) ----------
 # The face: eyes (x, y, width, height), mouth (y, half width), brows (y, thickness), cheeks (x, y).
 EYE, MOUTH, BROW, CHEEK = (0.0430, 0.2680, 0.0095, 0.0130), (0.2560, 0.0125), (0.2935, 0.0019), (0.0610, 0.2500)
 
@@ -619,7 +619,7 @@ def glb(path, meshes, small=False):
                   COLOR_0=add(np.round(np.clip(rgba, 0, 1) * 65535).astype(np.uint16), "VEC4", 5123, 34962, norm=True) if small else add(rgba.astype(np.float32), "VEC4", 5126, 34962))
         idx = add(t.astype(np.uint16).ravel(), "SCALAR", 5123, 34963) if small else add(t.astype(np.uint32).ravel(), "SCALAR", 5125, 34963)
         ms.append(dict(name=name, primitives=[dict(attributes=at, indices=idx)]))
-    js = json.dumps(dict(asset=dict(version="2.0", generator="zemmings figure.py"), scene=0,
+    js = json.dumps(dict(asset=dict(version="2.0", generator="plumlings figure.py"), scene=0,
                          scenes=[dict(nodes=list(range(len(ms))))], nodes=[dict(mesh=i, name=m["name"]) for i, m in enumerate(ms)],
                          meshes=ms, accessors=accs, bufferViews=views, buffers=[dict(byteLength=len(buf))])).encode()
     js += b" " * (-len(js) % 4)
@@ -643,7 +643,7 @@ def build(k):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for fn, k in (("zemming.glb", 1.65), ("zemming_lo.glb", 2.5)):
+    for fn, k in (("plumling.glb", 1.65), ("plumling_lo.glb", 2.5)):
         ms = build(k)
         glb(os.path.join(OUT, fn), ms)
         print(fn, sum(len(m[4]) for m in ms[:12]), "figure tris;", {m[0]: len(m[4]) for m in ms})
