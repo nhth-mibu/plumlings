@@ -281,13 +281,7 @@ pub(crate) fn path(name: &str) -> PathBuf {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn read_json_with_fallback<T: for<'a> Deserialize<'a>>(p: &Path, legacy: Option<&Path>) -> Option<T> {
-    let source = if p.exists() {
-        p
-    } else if let Some(old) = legacy.filter(|old| old.exists()) {
-        old
-    } else {
-        return None;
-    };
+    let source = if p.exists() { p } else { legacy.filter(|old| old.exists())? };
     let text = std::fs::read_to_string(source).ok()?;
     let read = serde_json::from_str(&text);
     if read.is_err() {
